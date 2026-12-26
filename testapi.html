@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Voice Theme Studio</title>
+  <style>
+    :root {
+      --bg: #000000;
+      --text: #f5f5f5;
+      --cols: 6;
+      --rows: 10;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      user-select: none;
+    }
+
+    /* 3D Brick Animation Grid */
+    #brick-layer {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      grid-template-columns: repeat(var(--cols), 1fr);
+      grid-template-rows: repeat(var(--rows), 1fr);
+      perspective: 900px;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .brick {
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      position: relative;
+      background: var(--bg);
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.25s ease;
+    }
+
+    .brick.flipping {
+      transform: translateZ(28px) rotateX(180deg);
+    }
+
+    /* Top Caption Bar (Heard / Spoken / Exact Error) */
+    #caption-bar {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(92vw, 680px);
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: none;
+      text-align: center;
+    }
+
+    .cap-line {
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      line-height: 1.35;
+      background: rgba(0, 0, 0, 0.72);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(8px);
+      display: none;
+      word-break: break-word;
+    }
+
+    .cap-line.show {
+      display: block;
+    }
+
+    .cap-line.error {
+      background: rgba(127, 29, 29, 0.9);
+      border-color: rgba(248, 113, 113, 0.6);
+      color: #fee2e2;
+    }
+
+    /* One-time API Key Input (disappears after tick) */
+    #api-setup {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(18, 18, 18, 0.95);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 999px;
+      padding: 6px 8px 6px 14px;
+      width: min(90vw, 400px);
+    }
+
+    #api-setup.hidden {
+      display: none;
+    }
+
+    #api-key-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #ffffff;
+      font-size: 13px;
+    }
+
+    #api-key-input::placeholder {
+      color: rgba(255, 255, 255, 0.5);
+    }
+
+    #api-save-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: none;
+      background: #22c55e;
+      color: #052e16;
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    /* Hidden Theme Options Overlay + AI Cursor */
+    #options-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 15;
+      background: rgba(0, 0, 0, 0.78);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    #options-overlay.open {
+      display: flex;
+    }
+
+    #options-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(92px, 140px));
+      gap: 14px;
+      position: relative;
+    }
+
+    .theme-tile {
+      height: 82px;
+      border-radius: 14px;
+      border: 2px solid rgba(255, 255, 255, 0.16);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #fff;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .theme-tile.active {
+      border-color: #ffffff;
+      transform: scale(1.06);
+      box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.3), 0 10px 25px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Virtual AI Cursor */
+    #ai-cursor {
+      position: fixed;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3px solid #38bdf8;
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.9);
+      pointer-events: none;
+      z-index: 25;
+      display: none;
+      transform: translate(-50%, -50%);
+      transition: left 0.28s cubic-bezier(0.22, 1, 0.36, 1), top 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #ai-cursor.visible {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 3D Brick Background -->
+  <div id="brick-layer"></div>
+
+  <!-- Top Caption Bar -->
+  <div id="caption-bar">
+    <div id="cap-heard" class="cap-line"></div>
+    <div id="cap-ai" class="cap-line"></div>
+    <div id="cap-err" class="cap-line error"></div>
+  </div>
+
+  <!-- One-time Groq API Key Placeholder -->
+  <div id="api-setup">
+    <input id="api-key-input" type="password" placeholder="यहाँ नई Groq API Key पेस्ट करें..." autocomplete="off" />
+    <button id="api-save-btn" aria-label="Save API Key">✓</button>
+  </div>
+
+  <!-- Hidden Theme Picker Grid (opens only by voice) -->
+  <div id="options-overlay">
+    <div id="options-grid"></div>
+  </div>
+
+  <!-- AI Controlled Virtual Cursor -->
+  <div id="ai-cursor"></div>
+
+  <script>
+    let GROQ_API_KEY = localStorage.getItem("GROQ_API_KEY") || "";
+    const GROQ_ENDPOINT = "https://api.groq.com/openai/v1/chat/completions";
+    const GROQ_MODEL = "llama-3.1-8b-instant";
+
+    const THEMES = [
+      { id: "black", name: "ब्लैक", hex: "#000000", match: ["black", "ब्लैक", "काला", "डार्क"] },
+      { id: "white", name: "वाइट", hex: "#f4f4f5", match: ["white", "वाइट", "सफेद", "सफ़ेद"] },
+      { id: "red", name: "रेड", hex: "#dc2626", match: ["red", "रेड", "लाल"] },
+      { id: "blue", name: "ब्लू", hex: "#2563eb", match: ["blue", "ब्लू", "नीला"] },
+      { id: "green", name: "ग्रीन", hex: "#16a34a", match: ["green", "ग्रीन", "हरा"] },
+      { id: "gray", name: "हल्का ग्रे", hex: "#9ca3af", match: ["gray", "grey", "ग्रे", "स्लेटी", "हल्का ग्रे"] },
+      { id: "purple", name: "पर्पल", hex: "#7c3aed", match: ["purple", "पर्पल", "बैंगनी"] },
+      { id: "orange", name: "ऑरेंज", hex: "#ea580c", match: ["orange", "ऑरेंज", "नारंगी"] },
+      { id: "yellow", name: "येलो", hex: "#eab308", match: ["yellow", "येलो", "पीला"] }
+    ];
+
+    const brickLayer = document.getElementById("brick-layer");
+    const capHeard = document.getElementById("cap-heard");
+    const capAi = document.getElementById("cap-ai");
+    const capErr = document.getElementById("cap-err");
+    const apiSetup = document.getElementById("api-setup");
+    const apiKeyInput = document.getElementById("api-key-input");
+    const apiSaveBtn = document.getElementById("api-save-btn");
+    const optionsOverlay = document.getElementById("options-overlay");
+    const optionsGrid = document.getElementById("options-grid");
+    const aiCursor = document.getElementById("ai-cursor");
+
+    const ROWS = 10;
+    const COLS = 6;
+    const bricks = [];
+    let currentColor = "#000000";
+    let menuOpen = false;
+    let cursorIndex = 0;
+    let isSpeaking = false;
+    let micStarted = false;
+    let recognition = null;
+
+    // Build Brick Grid
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const div = document.createElement("div");
+        div.className = "brick";
+        div.dataset.row = r;
+        div.dataset.col = c;
+        brickLayer.appendChild(div);
+        bricks.push(div);
+      }
+    }
+
+    // Build Theme Options Grid
+    THEMES.forEach((t, idx) => {
+      const tile = document.createElement("div");
+      tile.className = "theme-tile";
+      tile.style.background = t.hex;
+      tile.textContent = t.name;
+      tile.dataset.idx = idx;
+      optionsGrid.appendChild(tile);
+    });
+
+    function showCaption(el, text) {
+      if (!text) {
+        el.classList.remove("show");
+        el.textContent = "";
+        return;
+      }
+      el.textContent = text;
+      el.classList.add("show");
+    }
+
+    function clearError() {
+      showCaption(capErr, "");
+    }
+
+    // API Key setup: hide immediately after tick mark
+    if (GROQ_API_KEY) {
+      apiSetup.classList.add("hidden");
+    }
+
+    apiSaveBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const val = apiKeyInput.value.trim();
+      if (!val) {
+        showCaption(capErr, "एरर: कृपया पहले Groq API Key पेस्ट करें।");
+        return;
+      }
+      GROQ_API_KEY = val;
+      localStorage.setItem("GROQ_API_KEY", val);
+      apiSetup.classList.add("hidden");
+      clearError();
+      showCaption(capAi, "API Key सेव हो गई। स्क्रीन पर कहीं भी टैप करके माइक चालू करें।");
+      startMic();
+    });
+
+    // Top-to-Bottom 3D Brick Flip Color Animation
+    function applyThemeWithBricks(hex, label) {
+      currentColor = hex;
+      document.documentElement.style.setProperty("--bg", hex);
+      bricks.forEach((b) => {
+        const r = Number(b.dataset.row);
+        const c = Number(b.dataset.col);
+        const delay = r * 70 + c * 25;
+        setTimeout(() => {
+          b.classList.add("flipping");
+          setTimeout(() => {
+            b.style.backgroundColor = hex;
+          }, 180);
+          setTimeout(() => {
+            b.classList.remove("flipping");
+          }, 560);
+        }, delay);
+      });
+      speakText(`${label} थीम लगा दी गई है।`);
+    }
+
+    function openOptionsMenu() {
+      menuOpen = true;
+      optionsOverlay.classList.add("open");
+      aiCursor.classList.add("visible");
+      updateCursorHighlight();
+      speakText("ये विकल्प हैं। ऊपर, नीचे, लेफ्ट या राइट बोलकर चुनें और इसे लगा दो बोलें।");
+    }
+
+    function closeOptionsMenu() {
+      menuOpen = false;
+      optionsOverlay.classList.remove("open");
+      aiCursor.classList.remove("visible");
+    }
+
+    function updateCursorHighlight() {
+      const tiles = optionsGrid.querySelectorAll(".theme-tile");
+      tiles.forEach((t, i) => t.classList.toggle("active", i === cursorIndex));
+      const activeTile = tiles[cursorIndex];
+      if (!activeTile) return;
+      requestAnimationFrame(() => {
+        const rect = activeTile.getBoundingClientRect();
+        aiCursor.style.left = `${rect.left + rect.width / 2}px`;
+        aiCursor.style.top = `${rect.top + rect.height / 2}px`;
+      });
+    }
+
+    function moveCursor(dir) {
+      if (!menuOpen) openOptionsMenu();
+      const cols = 3;
+      const total = THEMES.length;
+      if (dir === "down") cursorIndex = (cursorIndex + cols) % total;
+      else if (dir === "up") cursorIndex = (cursorIndex - cols + total) % total;
+      else if (dir === "right") cursorIndex = (cursorIndex + 1) % total;
+      else if (dir === "left") cursorIndex = (cursorIndex - 1 + total) % total;
+      updateCursorHighlight();
+      const t = THEMES[cursorIndex];
+      speakText(`${t.name} पर कर्सर है।`);
+    }
+
+    function speakText(text) {
+      showCaption(capAi, `AI: ${text}`);
+      if (!("speechSynthesis" in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        isSpeaking = true;
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = "hi-IN";
+        utter.onend = () => {
+          setTimeout(() => { isSpeaking = false; }, 250);
+        };
+        utter.onerror = () => {
+          isSpeaking = false;
+        };
+        window.speechSynthesis.speak(utter);
+      } catch (err) {
+        isSpeaking = false;
+      }
+    }
+
+    async function askGroqFallback(userText) {
+      if (!GROQ_API_KEY) {
+        showCaption(capErr, "एरर: Groq API Key सेट नहीं है।");
+        return;
+      }
+      try {
+        const res = await fetch(GROQ_ENDPOINT, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${GROQ_API_KEY}`
+          },
+          body: JSON.stringify({
+            model: GROQ_MODEL,
+            messages: [
+              {
+                role: "system",
+                content: "You are a concise Hindi voice assistant for a color theme switcher app. Reply in 1 short Hindi sentence."
+              },
+              { role: "user", content: userText }
+            ],
+            temperature: 0.4,
+            max_tokens: 60
+          })
+        });
+
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          const msg = data?.error?.message || `HTTP ${res.status} (${res.statusText})`;
+          showCaption(capErr, `Groq API एरर: ${msg}`);
+          return;
+        }
+        const reply = data?.choices?.[0]?.message?.content?.trim();
+        if (!reply) {
+          showCaption(capErr, "एरर: Groq से कोई जवाब नहीं मिला (empty response)।");
+          return;
+        }
+        clearError();
+        speakText(reply);
+      } catch (err) {
+        showCaption(capErr, `नेटवर्क / API एरर: ${err.message || err}`);
+      }
+    }
+
+    function handleVoiceCommand(rawText) {
+      const text = rawText.trim().toLowerCase();
+      if (!text) return;
+      clearError();
+      showCaption(capHeard, `सुना: ${rawText}`);
+
+      // Open options
+      if (
+        text.includes("विकल्प") ||
+        text.includes("ऑप्शन") ||
+        text.includes("option") ||
+        text.includes("कौन कौन") ||
+        text.includes("कौन-कौन") ||
+        text.includes("theme list")
+      ) {
+        openOptionsMenu();
+        return;
+      }
+
+      // Apply selected option
+      if (
+        menuOpen &&
+        (text.includes("लगा दो") || text.includes("क्लिक") || text.includes("select") || text.includes("apply") || text.includes("ओके") || text.includes("यही"))
+      ) {
+        const chosen = THEMES[cursorIndex];
+        closeOptionsMenu();
+        applyThemeWithBricks(chosen.hex, chosen.name);
+        return;
+      }
+
+      // Cursor movement
+      if (text.includes("नीचे") || text.includes("down")) {
+        moveCursor("down");
+        return;
+      }
+      if (text.includes("ऊपर") || text.includes("up")) {
+        moveCursor("up");
+        return;
+      }
+      if (text.includes("दाएं") || text.includes("दाएँ") || text.includes("राइट") || text.includes("right")) {
+        moveCursor("right");
+        return;
+      }
+      if (text.includes("बाएं") || text.includes("बाएँ") || text.includes("लेफ्ट") || text.includes("left")) {
+        moveCursor("left");
+        return;
+      }
+
+      // Direct color change
+      for (const t of THEMES) {
+        if (t.match.some((m) => text.includes(m))) {
+          closeOptionsMenu();
+          applyThemeWithBricks(t.hex, t.name);
+          return;
+        }
+      }
+
+      // Otherwise ask Groq API
+      askGroqFallback(rawText);
+    }
+
+    async function startMic() {
+      if (micStarted) return;
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        showCaption(capErr, "एरर: इस ब्राउज़र में SpeechRecognition सपोर्ट नहीं है (Chrome इस्तेमाल करें)।");
+        return;
+      }
+
+      try {
+        await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true
+          }
+        });
+      } catch (err) {
+        showCaption(capErr, `माइक परमिशन एरर: ${err.message || err}`);
+        return;
+      }
+
+      micStarted = true;
+      recognition = new SpeechRecognition();
+      recognition.lang = "hi-IN";
+      recognition.continuous = true;
+      recognition.interimResults = false;
+
+      recognition.onresult = (event) => {
+        if (isSpeaking) return;
+        const last = event.results[event.results.length - 1];
+        if (last && last.isFinal) {
+          const transcript = last[0].transcript;
+          handleVoiceCommand(transcript);
+        }
+      };
+
+      recognition.onerror = (event) => {
+        if (event.error !== "no-speech" && event.error !== "aborted") {
+          showCaption(capErr, `माइक एरर: ${event.error}`);
+        }
+      };
+
+      recognition.onend = () => {
+        if (micStarted) {
+          try {
+            recognition.start();
+          } catch (_) {}
+        }
+      };
+
+      try {
+        recognition.start();
+        showCaption(capAi, "माइक चालू है। बोलें: लाल कर दो, वाइट कर दो, या विकल्प दिखाओ।");
+      } catch (err) {
+        showCaption(capErr, `माइक स्टार्ट एरर: ${err.message || err}`);
+      }
+    }
+
+    // Tap anywhere on the screen to activate/keep mic on
+    document.body.addEventListener("click", (e) => {
+      if (apiSetup.contains(e.target)) return;
+      startMic();
+    });
+  </script>
+</body>
+</html>
