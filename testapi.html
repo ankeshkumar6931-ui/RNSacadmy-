@@ -54,7 +54,7 @@
       transform: translateZ(28px) rotateX(180deg);
     }
 
-    /* Top Caption Bar (Heard / Spoken / Exact Error) */
+    /* Top Caption Bar (Live Heard / Spoken / Status / Exact Error) */
     #caption-bar {
       position: fixed;
       top: 14px;
@@ -74,9 +74,9 @@
       border-radius: 999px;
       font-size: 13px;
       line-height: 1.35;
-      background: rgba(0, 0, 0, 0.72);
+      background: rgba(0, 0, 0, 0.75);
       color: #ffffff;
-      border: 1px solid rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.16);
       backdrop-filter: blur(8px);
       display: none;
       word-break: break-word;
@@ -86,10 +86,52 @@
       display: block;
     }
 
+    .cap-line.interim {
+      border-color: rgba(56, 189, 248, 0.55);
+      color: #e0f2fe;
+    }
+
     .cap-line.error {
-      background: rgba(127, 29, 29, 0.9);
-      border-color: rgba(248, 113, 113, 0.6);
+      background: rgba(127, 29, 29, 0.92);
+      border-color: rgba(248, 113, 113, 0.65);
       color: #fee2e2;
+    }
+
+    /* Mic Status Pill */
+    #mic-pill {
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      z-index: 22;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: rgba(0, 0, 0, 0.78);
+      color: #f5f5f5;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      backdrop-filter: blur(8px);
+      pointer-events: none;
+    }
+
+    .mic-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #ef4444;
+    }
+
+    #mic-pill.listening .mic-dot {
+      background: #22c55e;
+      box-shadow: 0 0 8px #22c55e;
+    }
+
+    #mic-pill.speaking .mic-dot {
+      background: #38bdf8;
+      box-shadow: 0 0 8px #38bdf8;
     }
 
     /* One-time API Key Input (disappears after tick) */
@@ -219,6 +261,12 @@
     <div id="cap-err" class="cap-line error"></div>
   </div>
 
+  <!-- Mic Status Indicator -->
+  <div id="mic-pill">
+    <span class="mic-dot"></span>
+    <span id="mic-status-text">माइक बंद (टैप करें)</span>
+  </div>
+
   <!-- One-time Groq API Key Placeholder -->
   <div id="api-setup">
     <input id="api-key-input" type="password" placeholder="यहाँ नई Groq API Key पेस्ट करें..." autocomplete="off" />
@@ -239,8 +287,8 @@
     const GROQ_MODEL = "llama-3.1-8b-instant";
 
     const THEMES = [
-      { id: "black", name: "ब्लैक", hex: "#000000", match: ["black", "ब्लैक", "काला", "डार्क"] },
-      { id: "white", name: "वाइट", hex: "#f4f4f5", match: ["white", "वाइट", "सफेद", "सफ़ेद"] },
+      { id: "black", name: "ब्लैक", hex: "#000000", match: ["black", "ब्लैक", "काला", "डार्क", "dark"] },
+      { id: "white", name: "वाइट", hex: "#f4f4f5", match: ["white", "वाइट", "सफेद", "सफ़ेद", "लाइट", "light"] },
       { id: "red", name: "रेड", hex: "#dc2626", match: ["red", "रेड", "लाल"] },
       { id: "blue", name: "ब्लू", hex: "#2563eb", match: ["blue", "ब्लू", "नीला"] },
       { id: "green", name: "ग्रीन", hex: "#16a34a", match: ["green", "ग्रीन", "हरा"] },
@@ -254,6 +302,8 @@
     const capHeard = document.getElementById("cap-heard");
     const capAi = document.getElementById("cap-ai");
     const capErr = document.getElementById("cap-err");
+    const micPill = document.getElementById("mic-pill");
+    const micStatusText = document.getElementById("mic-status-text");
     const apiSetup = document.getElementById("api-setup");
     const apiKeyInput = document.getElementById("api-key-input");
     const apiSaveBtn = document.getElementById("api-save-btn");
@@ -268,8 +318,10 @@
     let menuOpen = false;
     let cursorIndex = 0;
     let isSpeaking = false;
-    let micStarted = false;
+    let keepMicAlive = false;
+    let isRecognitionRunning = false;
     let recognition = null;
+    let restartTimer = null;
 
     // Build Brick Grid
     for (let r = 0; r < ROWS; r++) {
@@ -293,13 +345,20 @@
       optionsGrid.appendChild(tile);
     });
 
-    function showCaption(el, text) {
+    function setMicPill(state, label) {
+      micPill.classList.remove("listening", "speaking");
+      if (state) micPill.classList.add(state);
+      micStatusText.textContent = label;
+    }
+
+    function showCaption(el, text, isInterim = false) {
       if (!text) {
-        el.classList.remove("show");
+        el.classList.remove("show", "interim");
         el.textContent = "";
         return;
       }
       el.textContent = text;
+      el.classList.toggle("interim", isInterim);
       el.classList.add("show");
     }
 
@@ -323,14 +382,14 @@
       localStorage.setItem("GROQ_API_KEY", val);
       apiSetup.classList.add("hidden");
       clearError();
-      showCaption(capAi, "API Key सेव हो गई। स्क्रीन पर कहीं भी टैप करके माइक चालू करें।");
-      startMic();
+      showCaption(capAi, "API Key सेव हो गई। माइक चालू किया जा रहा है...");
+      enableAlwaysOnMic();
     });
 
     // Top-to-Bottom 3D Brick Flip Color Animation
-    function applyThemeWithBricks(hex, label) {
-      currentColor = hex;
-      document.documentElement.style.setProperty("--bg", hex);
+    function applyThemeWithBricks(themeObj, customReply) {
+      currentColor = themeObj.hex;
+      document.documentElement.style.setProperty("--bg", themeObj.hex);
       bricks.forEach((b) => {
         const r = Number(b.dataset.row);
         const c = Number(b.dataset.col);
@@ -338,14 +397,14 @@
         setTimeout(() => {
           b.classList.add("flipping");
           setTimeout(() => {
-            b.style.backgroundColor = hex;
+            b.style.backgroundColor = themeObj.hex;
           }, 180);
           setTimeout(() => {
             b.classList.remove("flipping");
           }, 560);
         }, delay);
       });
-      speakText(`${label} थीम लगा दी गई है।`);
+      speakText(customReply || `${themeObj.name} थीम लगा दी गई है।`);
     }
 
     function openOptionsMenu() {
@@ -387,31 +446,151 @@
       speakText(`${t.name} पर कर्सर है।`);
     }
 
+    function safeStartRecognition() {
+      if (!keepMicAlive || !recognition || isSpeaking || isRecognitionRunning) return;
+      clearTimeout(restartTimer);
+      try {
+        recognition.start();
+      } catch (err) {
+        if (!String(err?.message || "").includes("already started")) {
+          restartTimer = setTimeout(safeStartRecognition, 250);
+        }
+      }
+    }
+
+    function pauseMicForSpeech() {
+      isSpeaking = true;
+      setMicPill("speaking", "AI बोल रहा है...");
+      clearTimeout(restartTimer);
+      if (recognition && isRecognitionRunning) {
+        try {
+          recognition.stop();
+        } catch (_) {}
+      }
+    }
+
+    function resumeMicAfterSpeech() {
+      isSpeaking = false;
+      if (!keepMicAlive) {
+        setMicPill("", "माइक बंद");
+        return;
+      }
+      setMicPill("listening", "माइक ऑन • सुन रहा है");
+      restartTimer = setTimeout(safeStartRecognition, 180);
+    }
+
     function speakText(text) {
       showCaption(capAi, `AI: ${text}`);
       if (!("speechSynthesis" in window)) return;
       try {
         window.speechSynthesis.cancel();
-        isSpeaking = true;
+        pauseMicForSpeech();
+
         const utter = new SpeechSynthesisUtterance(text);
         utter.lang = "hi-IN";
-        utter.onend = () => {
-          setTimeout(() => { isSpeaking = false; }, 250);
+
+        let finished = false;
+        const done = () => {
+          if (finished) return;
+          finished = true;
+          resumeMicAfterSpeech();
         };
-        utter.onerror = () => {
-          isSpeaking = false;
-        };
+
+        utter.onend = done;
+        utter.onerror = done;
+
+        // Safety fallback in case onend doesn't fire in some browsers
+        const approxMs = Math.max(1500, Math.min(7000, text.length * 95));
+        setTimeout(done, approxMs);
+
         window.speechSynthesis.speak(utter);
       } catch (err) {
-        isSpeaking = false;
+        resumeMicAfterSpeech();
       }
     }
 
-    async function askGroqFallback(userText) {
+    function matchThemeLocally(lowerText) {
+      for (const t of THEMES) {
+        if (t.match.some((m) => lowerText.includes(m))) {
+          return t;
+        }
+      }
+      return null;
+    }
+
+    function applyLocalFallback(rawText) {
+      const text = rawText.trim().toLowerCase();
+
+      if (
+        text.includes("विकल्प") ||
+        text.includes("ऑप्शन") ||
+        text.includes("option") ||
+        text.includes("कौन कौन") ||
+        text.includes("कौन-कौन") ||
+        text.includes("theme list")
+      ) {
+        openOptionsMenu();
+        return true;
+      }
+
+      if (
+        menuOpen &&
+        (text.includes("लगा दो") || text.includes("क्लिक") || text.includes("select") || text.includes("apply") || text.includes("ओके") || text.includes("यही"))
+      ) {
+        const chosen = THEMES[cursorIndex];
+        closeOptionsMenu();
+        applyThemeWithBricks(chosen);
+        return true;
+      }
+
+      if (text.includes("नीचे") || text.includes("down")) {
+        moveCursor("down");
+        return true;
+      }
+      if (text.includes("ऊपर") || text.includes("up")) {
+        moveCursor("up");
+        return true;
+      }
+      if (text.includes("दाएं") || text.includes("दाएँ") || text.includes("राइट") || text.includes("right")) {
+        moveCursor("right");
+        return true;
+      }
+      if (text.includes("बाएं") || text.includes("बाएँ") || text.includes("लेफ्ट") || text.includes("left")) {
+        moveCursor("left");
+        return true;
+      }
+
+      const localTheme = matchThemeLocally(text);
+      if (localTheme) {
+        closeOptionsMenu();
+        applyThemeWithBricks(localTheme);
+        return true;
+      }
+
+      return false;
+    }
+
+    async function interpretWithGroq(userText) {
       if (!GROQ_API_KEY) {
-        showCaption(capErr, "एरर: Groq API Key सेट नहीं है।");
+        if (!applyLocalFallback(userText)) {
+          showCaption(capErr, "एरर: Groq API Key सेट नहीं है।");
+        }
         return;
       }
+
+      const systemPrompt = [
+        "You are a Hindi voice intent router for a theme switcher studio.",
+        "Available theme IDs: black, white, red, blue, green, gray, purple, orange, yellow.",
+        "Analyze the user's Hindi/Hinglish/English speech and return ONLY a single valid JSON object (no markdown fences, no extra text):",
+        '{"action":"set_theme"|"open_options"|"move_cursor"|"apply_selected"|"chat","theme_id":string|null,"direction":"up"|"down"|"left"|"right"|null,"reply":string}',
+        "Rules:",
+        "- If user asks to change color/theme in any phrasing (e.g. 'लाल कर दो', 'रेड कर दो', 'रेड थीम कर दो', 'थोड़ा नीला कर दो', 'सफेद कर दो'), set action='set_theme' and matching theme_id.",
+        "- If user asks to see options/themes list ('विकल्प दिखाओ', 'ऑप्शन बताओ'), set action='open_options'.",
+        "- If user moves cursor ('नीचे', 'ऊपर', 'लेफ्ट', 'राइट', 'दाएं', 'बाएं'), set action='move_cursor' and direction.",
+        "- If menu is open and user confirms ('लगा दो', 'यही कर दो', 'ओके'), set action='apply_selected'.",
+        "- Otherwise set action='chat' and give a short, helpful 1-sentence Hindi reply."
+      ].join("\n");
+
       try {
         const res = await fetch(GROQ_ENDPOINT, {
           method: "POST",
@@ -422,14 +601,11 @@
           body: JSON.stringify({
             model: GROQ_MODEL,
             messages: [
-              {
-                role: "system",
-                content: "You are a concise Hindi voice assistant for a color theme switcher app. Reply in 1 short Hindi sentence."
-              },
-              { role: "user", content: userText }
+              { role: "system", content: systemPrompt },
+              { role: "user", content: `Menu open: ${menuOpen}. User said: "${userText}"` }
             ],
-            temperature: 0.4,
-            max_tokens: 60
+            temperature: 0.2,
+            max_tokens: 140
           })
         });
 
@@ -437,143 +613,160 @@
         if (!res.ok) {
           const msg = data?.error?.message || `HTTP ${res.status} (${res.statusText})`;
           showCaption(capErr, `Groq API एरर: ${msg}`);
+          applyLocalFallback(userText);
           return;
         }
-        const reply = data?.choices?.[0]?.message?.content?.trim();
-        if (!reply) {
-          showCaption(capErr, "एरर: Groq से कोई जवाब नहीं मिला (empty response)।");
+
+        const rawContent = data?.choices?.[0]?.message?.content?.trim() || "";
+        const jsonMatch = rawContent.match(/\{[\s\S]*\}/);
+        if (!jsonMatch) {
+          if (!applyLocalFallback(userText)) {
+            clearError();
+            speakText(rawContent || "मैंने आपकी बात सुन ली।");
+          }
           return;
         }
+
+        const parsed = JSON.parse(jsonMatch[0]);
         clearError();
-        speakText(reply);
+
+        if (parsed.action === "set_theme") {
+          const found = THEMES.find((t) => t.id === parsed.theme_id) || matchThemeLocally(userText.toLowerCase());
+          if (found) {
+            closeOptionsMenu();
+            applyThemeWithBricks(found, parsed.reply || `${found.name} थीम लगा दी गई है।`);
+            return;
+          }
+        }
+
+        if (parsed.action === "open_options") {
+          openOptionsMenu();
+          return;
+        }
+
+        if (parsed.action === "move_cursor" && parsed.direction) {
+          moveCursor(parsed.direction);
+          return;
+        }
+
+        if (parsed.action === "apply_selected") {
+          const chosen = THEMES[cursorIndex];
+          closeOptionsMenu();
+          applyThemeWithBricks(chosen, parsed.reply || `${chosen.name} थीम लगा दी गई है।`);
+          return;
+        }
+
+        speakText(parsed.reply || "जी, बोलिए।");
       } catch (err) {
         showCaption(capErr, `नेटवर्क / API एरर: ${err.message || err}`);
+        applyLocalFallback(userText);
       }
     }
 
-    function handleVoiceCommand(rawText) {
-      const text = rawText.trim().toLowerCase();
+    function handleFinalTranscript(rawText) {
+      const text = rawText.trim();
       if (!text) return;
-      clearError();
-      showCaption(capHeard, `सुना: ${rawText}`);
-
-      // Open options
-      if (
-        text.includes("विकल्प") ||
-        text.includes("ऑप्शन") ||
-        text.includes("option") ||
-        text.includes("कौन कौन") ||
-        text.includes("कौन-कौन") ||
-        text.includes("theme list")
-      ) {
-        openOptionsMenu();
-        return;
-      }
-
-      // Apply selected option
-      if (
-        menuOpen &&
-        (text.includes("लगा दो") || text.includes("क्लिक") || text.includes("select") || text.includes("apply") || text.includes("ओके") || text.includes("यही"))
-      ) {
-        const chosen = THEMES[cursorIndex];
-        closeOptionsMenu();
-        applyThemeWithBricks(chosen.hex, chosen.name);
-        return;
-      }
-
-      // Cursor movement
-      if (text.includes("नीचे") || text.includes("down")) {
-        moveCursor("down");
-        return;
-      }
-      if (text.includes("ऊपर") || text.includes("up")) {
-        moveCursor("up");
-        return;
-      }
-      if (text.includes("दाएं") || text.includes("दाएँ") || text.includes("राइट") || text.includes("right")) {
-        moveCursor("right");
-        return;
-      }
-      if (text.includes("बाएं") || text.includes("बाएँ") || text.includes("लेफ्ट") || text.includes("left")) {
-        moveCursor("left");
-        return;
-      }
-
-      // Direct color change
-      for (const t of THEMES) {
-        if (t.match.some((m) => text.includes(m))) {
-          closeOptionsMenu();
-          applyThemeWithBricks(t.hex, t.name);
-          return;
-        }
-      }
-
-      // Otherwise ask Groq API
-      askGroqFallback(rawText);
+      showCaption(capHeard, `सुना: ${text}`, false);
+      interpretWithGroq(text);
     }
 
-    async function startMic() {
-      if (micStarted) return;
+    async function enableAlwaysOnMic() {
+      keepMicAlive = true;
+
+      if (recognition && isRecognitionRunning) {
+        setMicPill("listening", "माइक ऑन • सुन रहा है");
+        return;
+      }
+
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SpeechRecognition) {
         showCaption(capErr, "एरर: इस ब्राउज़र में SpeechRecognition सपोर्ट नहीं है (Chrome इस्तेमाल करें)।");
+        setMicPill("", "सपोर्ट नहीं है");
         return;
       }
 
-      try {
-        await navigator.mediaDevices.getUserMedia({
-          audio: {
-            echoCancellation: true,
-            noiseSuppression: true,
-            autoGainControl: true
+      if (!recognition) {
+        try {
+          await navigator.mediaDevices.getUserMedia({
+            audio: {
+              echoCancellation: true,
+              noiseSuppression: true,
+              autoGainControl: true
+            }
+          });
+        } catch (err) {
+          showCaption(capErr, `माइक परमिशन एरर: ${err.message || err}`);
+          setMicPill("", "परमिशन नहीं मिली");
+          return;
+        }
+
+        recognition = new SpeechRecognition();
+        recognition.lang = "hi-IN";
+        recognition.continuous = true;
+        recognition.interimResults = true;
+
+        recognition.onstart = () => {
+          isRecognitionRunning = true;
+          if (!isSpeaking) {
+            setMicPill("listening", "माइक ऑन • सुन रहा है");
           }
-        });
-      } catch (err) {
-        showCaption(capErr, `माइक परमिशन एरर: ${err.message || err}`);
-        return;
-      }
+        };
 
-      micStarted = true;
-      recognition = new SpeechRecognition();
-      recognition.lang = "hi-IN";
-      recognition.continuous = true;
-      recognition.interimResults = false;
+        recognition.onresult = (event) => {
+          if (isSpeaking) return;
 
-      recognition.onresult = (event) => {
-        if (isSpeaking) return;
-        const last = event.results[event.results.length - 1];
-        if (last && last.isFinal) {
-          const transcript = last[0].transcript;
-          handleVoiceCommand(transcript);
-        }
-      };
+          let interimCombined = "";
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            const res = event.results[i];
+            const transcript = res[0]?.transcript || "";
+            if (res.isFinal) {
+              handleFinalTranscript(transcript);
+            } else {
+              interimCombined += transcript;
+            }
+          }
 
-      recognition.onerror = (event) => {
-        if (event.error !== "no-speech" && event.error !== "aborted") {
+          if (interimCombined.trim()) {
+            showCaption(capHeard, `सुन रहा हूँ...: ${interimCombined.trim()}`, true);
+          }
+        };
+
+        recognition.onerror = (event) => {
+          isRecognitionRunning = false;
+          if (event.error === "no-speech" || event.error === "aborted") {
+            if (keepMicAlive && !isSpeaking) {
+              restartTimer = setTimeout(safeStartRecognition, 150);
+            }
+            return;
+          }
           showCaption(capErr, `माइक एरर: ${event.error}`);
-        }
-      };
+          if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+            keepMicAlive = false;
+            setMicPill("", "माइक ब्लॉक है");
+          } else if (keepMicAlive && !isSpeaking) {
+            restartTimer = setTimeout(safeStartRecognition, 500);
+          }
+        };
 
-      recognition.onend = () => {
-        if (micStarted) {
-          try {
-            recognition.start();
-          } catch (_) {}
-        }
-      };
-
-      try {
-        recognition.start();
-        showCaption(capAi, "माइक चालू है। बोलें: लाल कर दो, वाइट कर दो, या विकल्प दिखाओ।");
-      } catch (err) {
-        showCaption(capErr, `माइक स्टार्ट एरर: ${err.message || err}`);
+        recognition.onend = () => {
+          isRecognitionRunning = false;
+          if (keepMicAlive && !isSpeaking) {
+            setMicPill("listening", "माइक रीस्टार्ट हो रहा है...");
+            restartTimer = setTimeout(safeStartRecognition, 120);
+          } else if (!isSpeaking) {
+            setMicPill("", "माइक बंद");
+          }
+        };
       }
+
+      safeStartRecognition();
+      showCaption(capAi, "माइक चालू है। बोलें: 'लाल कर दो', 'रेड थीम कर दो', या 'विकल्प दिखाओ'।");
     }
 
-    // Tap anywhere on the screen to activate/keep mic on
+    // Tap anywhere on the screen to start/keep mic active
     document.body.addEventListener("click", (e) => {
       if (apiSetup.contains(e.target)) return;
-      startMic();
+      enableAlwaysOnMic();
     });
   </script>
 </body>
