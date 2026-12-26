@@ -1,725 +1,3939 @@
 <!DOCTYPE html>
 <html lang="hi">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-  <title>Voice Theme Studio</title>
-  <style>
-    :root {
-      --bg: #000000;
-      --text: #f5f5f5;
-      --cols: 6;
-      --rows: 10;
-    }
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Ranjan Sir Academy - Admin Panel Pro</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
+  <style>
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
+      -webkit-user-select: none;
+      -moz-user-select: none;
+      -ms-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
       -webkit-tap-highlight-color: transparent;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    input, select, textarea {
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    :root {
+      --bg-gradient: radial-gradient(circle at 40% 30%, #dbe8df, #9cb3a8);
+      --text-dark: #1f3a2b;
+      --text-muted: #3d5e4a;
+      --card-border: rgba(255, 255, 255, 0.75);
     }
 
     html, body {
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: var(--bg);
-      color: var(--text);
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      user-select: none;
+      background: var(--bg-gradient);
+      color: var(--text-dark);
     }
 
-    /* 3D Brick Animation Grid */
-    #brick-layer {
-      position: fixed;
-      inset: 0;
-      display: grid;
-      grid-template-columns: repeat(var(--cols), 1fr);
-      grid-template-rows: repeat(var(--rows), 1fr);
-      perspective: 900px;
-      z-index: 1;
-      pointer-events: none;
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
     }
 
-    .brick {
+    .app-container {
       width: 100%;
       height: 100%;
-      transform-style: preserve-3d;
       position: relative;
-      background: var(--bg);
-      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.25s ease;
-    }
-
-    .brick.flipping {
-      transform: translateZ(28px) rotateX(180deg);
-    }
-
-    /* Top Caption Bar (Heard / Spoken / Exact Error) */
-    #caption-bar {
-      position: fixed;
-      top: 14px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: min(92vw, 680px);
-      z-index: 20;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      overflow: hidden;
+      background: var(--bg-gradient);
+    }
+
+    #global-progress-bar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, #10b981, #3b82f6, #10b981);
+      background-size: 200% 100%;
+      z-index: 999999999999;
+      display: none;
+      animation: shimmerProgress 1.5s infinite linear;
+    }
+    @keyframes shimmerProgress {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    .skeleton-shimmer {
+      background: linear-gradient(90deg, rgba(255,255,255,0.35) 25%, rgba(255,255,255,0.8) 50%, rgba(255,255,255,0.35) 75%);
+      background-size: 200% 100%;
+      animation: skeletonWave 1.3s infinite linear;
+      border-radius: 12px;
+    }
+    @keyframes skeletonWave {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    /* Smoke collapse animation */
+    @keyframes smokeCollapse {
+      0% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+        filter: blur(0px);
+      }
+      60% {
+        opacity: 0.45;
+        transform: scale(1.08) translateY(-10px);
+        filter: blur(5px);
+      }
+      100% {
+        opacity: 0;
+        transform: scale(1.18) translateY(-22px);
+        filter: blur(12px);
+      }
+    }
+    .smoke-collapsing {
+      animation: smokeCollapse 0.36s cubic-bezier(0.22, 1, 0.36, 1) forwards;
       pointer-events: none;
-      text-align: center;
     }
 
-    .cap-line {
-      padding: 7px 14px;
-      border-radius: 999px;
-      font-size: 13px;
-      line-height: 1.35;
-      background: rgba(0, 0, 0, 0.72);
-      color: #ffffff;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      backdrop-filter: blur(8px);
-      display: none;
-      word-break: break-word;
+    /* Red border + horizontal shake */
+    @keyframes redAlertShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-7px); }
+      40% { transform: translateX(7px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+    .red-shake-alert {
+      border: 2px solid #dc2626 !important;
+      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.22) !important;
+      animation: redAlertShake 0.42s ease;
     }
 
-    .cap-line.show {
-      display: block;
-    }
-
-    .cap-line.error {
-      background: rgba(127, 29, 29, 0.9);
-      border-color: rgba(248, 113, 113, 0.6);
-      color: #fee2e2;
-    }
-
-    /* One-time API Key Input (disappears after tick) */
-    #api-setup {
-      position: fixed;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      z-index: 30;
+    .top-bar {
+      padding: 14px 20px;
+      background: rgba(220, 240, 225, 0.55);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
       display: flex;
+      justify-content: space-between;
       align-items: center;
-      gap: 8px;
-      background: rgba(18, 18, 18, 0.95);
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      border-radius: 999px;
-      padding: 6px 8px 6px 14px;
-      width: min(90vw, 400px);
-    }
-
-    #api-setup.hidden {
-      display: none;
-    }
-
-    #api-key-input {
-      flex: 1;
-      background: transparent;
-      border: none;
-      outline: none;
-      color: #ffffff;
-      font-size: 13px;
-      user-select: text;
-    }
-
-    #api-key-input::placeholder {
-      color: rgba(255, 255, 255, 0.5);
-    }
-
-    #api-save-btn {
-      width: 34px;
-      height: 34px;
-      border-radius: 50%;
-      border: none;
-      background: #22c55e;
-      color: #052e16;
-      font-size: 18px;
-      font-weight: 700;
-      cursor: pointer;
-      display: grid;
-      place-items: center;
+      z-index: 20;
+      border-bottom: 1.5px solid var(--card-border);
+      box-shadow: 0 8px 20px rgba(20, 45, 30, 0.08);
       flex-shrink: 0;
     }
 
-    /* Hidden Theme Options Overlay + AI Cursor */
-    #options-overlay {
+    .brand-area { display: flex; align-items: center; gap: 8px; }
+    .top-bar h2 {
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: var(--text-dark);
+      text-shadow: 1px 1px 1px rgba(255, 255, 255, 0.8);
+    }
+
+    #custom-toast {
       position: fixed;
-      inset: 0;
-      z-index: 15;
-      background: rgba(0, 0, 0, 0.78);
-      backdrop-filter: blur(8px);
+      top: -70px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(225, 250, 230, 0.96);
+      border: 1.5px solid var(--card-border);
+      color: var(--text-dark);
+      padding: 12px 22px;
+      border-radius: 40px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: inset -4px -5px 8px rgba(30, 70, 50, 0.2), inset 4px 5px 8px rgba(255, 255, 255, 0.9), 0 12px 20px rgba(15, 35, 15, 0.15);
+      backdrop-filter: blur(16px);
+      z-index: 9999999999999;
+      transition: top 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+      pointer-events: none;
+    }
+    #custom-toast.show { top: 20px; }
+    #custom-toast i { color: #2e6618; font-size: 1.1rem; }
+
+    /* Floating Assistant Dot & Controls */
+    #assistant-floating-wrapper {
+      position: fixed;
+      right: 18px;
+      bottom: 104px;
+      z-index: 9999999998;
       display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    #assistant-sub-actions {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      align-items: center;
+    }
+    #assistant-sub-actions.expanded {
+      display: flex;
+      animation: viewIn 0.18s ease-out;
+    }
+    .assistant-mini-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1.5px solid var(--card-border);
+      background: rgba(235, 252, 238, 0.96);
+      color: var(--text-dark);
+      font-weight: 800;
+      font-size: 0.82rem;
+      cursor: pointer;
+      display: flex;
       align-items: center;
       justify-content: center;
-      padding: 24px;
+      box-shadow: 0 8px 16px rgba(15, 35, 25, 0.22);
+    }
+    #assistant-floating-dot {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #fef08a, #eab308);
+      border: 2px solid #ffffff;
+      cursor: pointer;
+      box-shadow: 0 0 10px rgba(234, 179, 8, 0.55);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    #assistant-floating-dot.voice-glow {
+      transform: scale(1.25);
+      box-shadow: 0 0 18px 6px rgba(250, 204, 21, 0.88);
     }
 
-    #options-overlay.open {
+    /* Live Caption / Transcript Box */
+    #assistant-transcript-box {
+      position: fixed;
+      left: 50%;
+      top: 72px;
+      transform: translateX(-50%);
+      width: 90%;
+      max-width: 380px;
+      background: rgba(230, 250, 235, 0.96);
+      border: 1.5px solid var(--card-border);
+      border-radius: 20px;
+      padding: 12px 14px;
+      z-index: 9999999997;
+      display: none;
+      box-shadow: 0 14px 28px rgba(15, 35, 25, 0.22);
+      backdrop-filter: blur(14px);
+    }
+    #assistant-transcript-text {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--text-dark);
+      min-height: 36px;
+      max-height: 110px;
+      overflow-y: auto;
+      line-height: 1.4;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    /* Academy AI chat */
+    .ai-chat-history-box {
+      max-height: 220px;
+      overflow-y: auto;
+      background: rgba(255, 255, 255, 0.55);
+      border: 1.5px solid var(--card-border);
+      border-radius: 18px;
+      padding: 10px;
+      margin-bottom: 10px;
       display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
-
-    #options-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(92px, 140px));
-      gap: 14px;
-      position: relative;
-    }
-
-    .theme-tile {
-      height: 82px;
+    .ai-msg-bubble {
+      padding: 8px 12px;
       border-radius: 14px;
-      border: 2px solid rgba(255, 255, 255, 0.16);
+      font-size: 0.8rem;
+      line-height: 1.38;
+      max-width: 90%;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    .ai-msg-user {
+      align-self: flex-end;
+      background: rgba(234, 179, 8, 0.85);
+      color: #000;
+      font-weight: 700;
+    }
+    .ai-msg-bot {
+      align-self: flex-start;
+      background: rgba(255, 255, 255, 0.9);
+      color: var(--text-dark);
+      border: 1px solid var(--card-border);
+      font-weight: 600;
+    }
+
+    /* Firebase 0-100% progress modal */
+    #firebase-op-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 32, 22, 0.52);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 999999999999;
+      backdrop-filter: blur(8px);
+    }
+    .fb-op-card {
+      background: rgba(225, 248, 230, 0.99);
+      border: 1.5px solid var(--card-border);
+      padding: 22px;
+      border-radius: 28px;
+      width: 88%;
+      max-width: 350px;
+      text-align: center;
+      box-shadow: 0 22px 40px rgba(0, 0, 0, 0.28);
+    }
+    .fb-op-track {
+      width: 100%;
+      height: 12px;
+      background: rgba(20, 45, 30, 0.14);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 12px 0 8px 0;
+      border: 1px solid var(--card-border);
+    }
+    .fb-op-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, #10b981, #15803d);
+      transition: width 0.2s ease;
+    }
+
+    /* Startup Top 1-2-3 Podium Spotlight */
+    #startup-podium-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 30, 22, 0.72);
+      backdrop-filter: blur(10px);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 99999999999;
+      padding: 18px;
+    }
+    .startup-podium-box {
+      width: 100%;
+      max-width: 360px;
+      background: rgba(225, 248, 230, 0.97);
+      border: 1.5px solid var(--card-border);
+      border-radius: 32px;
+      padding: 22px 16px 20px 16px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 24px 45px rgba(0, 0, 0, 0.35);
+      text-align: center;
+    }
+    .podium-cut-btn {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 1.5px solid var(--card-border);
+      background: rgba(255, 255, 255, 0.85);
+      color: var(--text-dark);
+      font-weight: 800;
+      font-size: 0.9rem;
+      cursor: pointer;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .stage-123 {
       display: flex;
       align-items: flex-end;
       justify-content: center;
-      padding: 8px;
-      font-size: 13px;
-      font-weight: 600;
-      color: #fff;
-      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
-      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+      gap: 10px;
+      margin: 22px 0 12px 0;
+      min-height: 155px;
+      position: relative;
+      z-index: 4;
     }
-
-    .theme-tile.active {
-      border-color: #ffffff;
-      transform: scale(1.06);
-      box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.3), 0 10px 25px rgba(0, 0, 0, 0.5);
-    }
-
-    /* Virtual AI Cursor */
-    #ai-cursor {
-      position: fixed;
-      width: 22px;
-      height: 22px;
-      border-radius: 50%;
-      background: #ffffff;
-      border: 3px solid #38bdf8;
-      box-shadow: 0 0 18px rgba(56, 189, 248, 0.9);
-      pointer-events: none;
-      z-index: 25;
-      display: none;
-      transform: translate(-50%, -50%);
-      transition: left 0.28s cubic-bezier(0.22, 1, 0.36, 1), top 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    #ai-cursor.visible {
-      display: block;
-    }
-
-    /* Glowing Yellow Dot & Typing Input Bar */
-    #dot-widget {
-      position: fixed;
-      bottom: 24px;
-      right: 22px;
-      z-index: 40;
+    .stage-slot {
+      flex: 1;
       display: flex;
+      flex-direction: column;
       align-items: center;
-      justify-content: flex-end;
-      gap: 8px;
-      max-width: calc(100vw - 44px);
+      position: relative;
+    }
+    .stage-slot.slot-2 { order: 1; transform: translateY(14px); }
+    .stage-slot.slot-1 { order: 2; transform: translateY(-12px); }
+    .stage-slot.slot-3 { order: 3; transform: translateY(18px); }
+
+    .stage-avatar-wrap {
+      position: relative;
+      display: inline-block;
+    }
+    .stage-avatar {
+      border-radius: 50%;
+      object-fit: cover;
+      border: 3px solid #fff;
+      box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+      background: #fff;
+    }
+    .slot-1 .stage-avatar { width: 78px; height: 78px; border-color: #eab308; }
+    .slot-2 .stage-avatar { width: 60px; height: 60px; border-color: #94a3b8; }
+    .slot-3 .stage-avatar { width: 56px; height: 56px; border-color: #d97706; }
+
+    .stage-rank-tag {
+      margin-top: 6px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 2px 9px;
+      border-radius: 999px;
+      color: #fff;
+    }
+    .tag-r1 { background: #eab308; color: #000; }
+    .tag-r2 { background: #64748b; }
+    .tag-r3 { background: #b45309; }
+
+    /* Birthday pop celebration particles */
+    .pop-burst-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 3;
+    }
+    @keyframes popParticleFly {
+      0% {
+        opacity: 1;
+        transform: translate(0, 0) scale(0.4) rotate(0deg);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(var(--dx), var(--dy)) scale(1.25) rotate(240deg);
+      }
+    }
+    .pop-confetti {
+      position: absolute;
+      left: 50%;
+      top: 42%;
+      width: 9px;
+      height: 9px;
+      border-radius: 2px;
+      animation: popParticleFly 1.35s cubic-bezier(0.16, 1, 0.3, 1) infinite;
     }
 
-    #glow-dot {
-      width: 22px;
-      height: 22px;
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 45, 30, 0.45);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 9999999999 !important;
+      backdrop-filter: blur(8px);
+    }
+    #top-layer-profile-modal {
+      z-index: 9999999999999 !important;
+    }
+    .modal-card {
+      background: rgba(225, 248, 230, 0.99);
+      border: 1.5px solid var(--card-border);
+      padding: 22px;
+      border-radius: 32px;
+      width: 90%;
+      max-width: 390px;
+      text-align: center;
+      box-shadow: inset -6px -8px 12px rgba(30, 70, 50, 0.2), inset 6px 8px 12px rgba(255, 255, 255, 0.9), 0 25px 40px rgba(15, 35, 15, 0.35);
+      z-index: 10000000000 !important;
+      position: relative;
+    }
+
+    .content-area {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      padding-bottom: 100px;
+      scroll-behavior: smooth;
+      z-index: 10;
+      -webkit-overflow-scrolling: touch;
+      position: relative;
+    }
+    .content-area::-webkit-scrollbar { display: none; }
+
+    .view-section { display: none; }
+    .view-section.active { display: block; animation: viewIn 0.2s ease-out; }
+
+    #view-chat.active {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      padding-bottom: 115px;
+    }
+
+    @keyframes viewIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .card {
+      background: rgba(215, 242, 222, 0.45);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1.5px solid var(--card-border);
+      border-radius: 28px;
+      padding: 18px;
+      margin-bottom: 18px;
+      box-shadow: inset -6px -8px 12px rgba(30, 70, 50, 0.15), inset 6px 8px 12px rgba(255, 255, 255, 0.85), 0 12px 20px -4px rgba(20, 45, 30, 0.12);
+    }
+
+    .form-group { margin-bottom: 14px; text-align: left; }
+    .form-group label { display: block; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 6px; font-weight: 700; }
+
+    .input-field {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.65);
+      border: 1.5px solid var(--card-border);
+      border-radius: 18px;
+      padding: 12px 16px;
+      color: var(--text-dark);
+      outline: none;
+      font-size: 0.9rem;
+      font-weight: 600;
+      box-shadow: inset 2px 3px 6px rgba(20, 45, 30, 0.1);
+    }
+
+    .btn-submit {
+      width: 100%;
+      padding: 14px;
+      border-radius: 20px;
+      border: 1.5px solid rgba(255, 255, 255, 0.85);
+      background: rgba(200, 240, 208, 0.75);
+      backdrop-filter: blur(12px);
+      color: #1f3a2b;
+      font-weight: 800;
+      font-size: 0.92rem;
+      cursor: pointer;
+      box-shadow: inset -4px -5px 8px rgba(30, 70, 50, 0.2), inset 4px 5px 8px rgba(255, 255, 255, 0.9), 0 8px 15px -3px rgba(20, 45, 30, 0.15);
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .btn-submit:active { transform: translateY(3px) scale(0.97); }
+
+    .btn-disabled-publish {
+      background: rgba(200, 200, 200, 0.35) !important;
+      border-color: rgba(180, 180, 180, 0.5) !important;
+      color: #8e8e93 !important;
+      opacity: 0.65;
+      cursor: not-allowed !important;
+      pointer-events: none !important;
+      box-shadow: none !important;
+    }
+
+    .btn-upload-video {
+      background: rgba(16, 185, 129, 0.85);
+      color: #ffffff;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+      margin-top: 10px;
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.25);
+      border-color: rgba(239, 68, 68, 0.5);
+      color: #b91c1c;
+      margin-top: 10px;
+      padding: 8px 12px;
+      font-size: 0.8rem;
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.65);
+      color: var(--text-dark);
+      margin-top: 10px;
+      padding: 10px 14px;
+      font-size: 0.82rem;
+    }
+
+    .btn-warning {
+      background: rgba(234, 179, 8, 0.3);
+      border-color: rgba(234, 179, 8, 0.6);
+      color: #854d0e;
+    }
+
+    .btn-lock-red {
+      background: rgba(239, 68, 68, 0.25) !important;
+      border-color: rgba(239, 68, 68, 0.6) !important;
+      color: #b91c1c !important;
+    }
+
+    .btn-lock-green {
+      background: rgba(16, 185, 129, 0.25) !important;
+      border-color: rgba(16, 185, 129, 0.6) !important;
+      color: #047857 !important;
+    }
+
+    .nav-bar {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 85px;
+      background: rgba(220, 242, 225, 0.55);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-top: 1.5px solid var(--card-border);
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      z-index: 9999;
+      padding: 0 6px;
+    }
+
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-dark);
+      cursor: pointer;
+      width: 52px;
+      height: 52px;
+      position: relative;
+      border: 1.5px solid var(--card-border);
+      background: rgba(200, 238, 208, 0.55);
+      backdrop-filter: blur(12px);
+      box-shadow: inset -4px -5px 8px rgba(30, 70, 50, 0.2), inset 4px 5px 8px rgba(255, 255, 255, 0.9), 0 6px 12px -3px rgba(20, 45, 30, 0.15);
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .nav-item i { font-size: 1.1rem; pointer-events: none; }
+    .nav-item span { font-size: 0.52rem; margin-top: 2px; font-weight: 800; pointer-events: none; }
+
+    .nav-pebble-1 { border-radius: 48% 52% 45% 55% / 53% 47% 53% 47%; }
+    .nav-pebble-2 { border-radius: 54% 46% 58% 42% / 44% 56% 44% 56%; }
+    .nav-pebble-3 { border-radius: 45% 55% 48% 52% / 55% 45% 55% 45%; }
+    .nav-pebble-4 { border-radius: 52% 48% 54% 46% / 47% 53% 47% 53%; }
+    .nav-pebble-5 { border-radius: 49% 51% 52% 48% / 46% 54% 46% 54%; }
+
+    .nav-item.active {
+      transform: translateY(-3px) scale(1.05);
+      border-color: rgba(255, 255, 255, 0.95);
+      background: rgba(185, 232, 198, 0.85);
+    }
+    .nav-item:active { transform: translateY(6px) scale(0.92) !important; }
+
+    /* Chat */
+    .chat-container {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px 0 15px 0;
+      -webkit-overflow-scrolling: touch;
+    }
+    .chat-container::-webkit-scrollbar { display: none; }
+
+    .chat-message {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      max-width: 86%;
+      position: relative;
+    }
+    .chat-message.my-message { align-self: flex-end; flex-direction: row-reverse; }
+    .chat-message.other-message { align-self: flex-start; flex-direction: row; }
+
+    .chat-avatar {
+      width: 40px;
+      height: 40px;
       border-radius: 50%;
-      border: none;
-      background: #facc15;
-      box-shadow: 0 0 10px #facc15, 0 0 22px rgba(250, 204, 21, 0.85);
+      object-fit: cover;
+      border: 2px solid var(--card-border);
       cursor: pointer;
       flex-shrink: 0;
-      animation: dotPulse 1.8s infinite ease-in-out;
-      transition: transform 0.2s ease;
+      background: #fff;
     }
-
-    #glow-dot:active {
-      transform: scale(0.9);
-    }
-
-    @keyframes dotPulse {
-      0%, 100% {
-        box-shadow: 0 0 8px #facc15, 0 0 18px rgba(250, 204, 21, 0.7);
-      }
-      50% {
-        box-shadow: 0 0 14px #fde047, 0 0 30px rgba(250, 204, 21, 1);
-      }
-    }
-
-    #text-input-bar {
-      display: none;
-      align-items: center;
-      gap: 6px;
-      background: rgba(18, 18, 18, 0.94);
-      border: 1px solid rgba(250, 204, 21, 0.55);
-      border-radius: 999px;
-      padding: 5px 6px 5px 14px;
-      width: min(82vw, 380px);
-      backdrop-filter: blur(10px);
-      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
-    }
-
-    #dot-widget.open #text-input-bar {
+    .chat-bubble-wrapper {
       display: flex;
+      flex-direction: column;
+      max-width: 100%;
+      position: relative;
+      touch-action: pan-y;
     }
 
-    #chat-text-input {
+    .chat-bubble {
+      padding: 12px 16px;
+      border-radius: 22px;
+      font-size: 0.9rem;
+      border: 1.5px solid var(--card-border);
+      box-shadow: inset -4px -5px 8px rgba(30, 70, 50, 0.12), inset 4px 5px 8px rgba(255, 255, 255, 0.8);
+      word-break: break-word;
+      transition: transform 0.15s ease-out, background 0.25s ease;
+    }
+
+    .my-message .chat-bubble { background: rgba(234, 179, 8, 0.9); color: #000; font-weight: 700; border-bottom-right-radius: 4px; }
+    .other-message .chat-bubble { background: rgba(255, 255, 255, 0.78); color: var(--text-dark); border-bottom-left-radius: 4px; }
+    .chat-bubble.sir-msg-bubble {
+      background: rgba(255, 165, 0, 0.24) !important;
+      border-color: rgba(255, 165, 0, 0.85) !important;
+      color: #6b21a8 !important;
+      font-weight: 700;
+    }
+    .sir-badge-pill {
+      display: inline-block;
+      font-size: 0.58rem;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 8px;
+      background: #FFA500;
+      color: #1f1300;
+      margin-left: 4px;
+      vertical-align: middle;
+    }
+
+    .chat-photo-thumb {
+      max-width: 210px;
+      max-height: 210px;
+      border-radius: 14px;
+      object-fit: cover;
+      display: block;
+      margin-top: 6px;
+      border: 2px solid rgba(255,255,255,0.85);
+      cursor: pointer;
+    }
+
+    .chat-input-bar {
+      display: none;
+      gap: 8px;
+      padding: 10px 14px;
+      background: rgba(220, 242, 225, 0.95);
+      backdrop-filter: blur(16px);
+      border-top: 1.5px solid var(--card-border);
+      position: absolute;
+      bottom: 85px;
+      left: 0;
+      right: 0;
+      z-index: 1000;
+      box-shadow: 0 -6px 20px rgba(0,0,0,0.08);
+      flex-direction: column;
+    }
+    .send-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: rgba(200, 240, 210, 0.85);
+      border: 1.5px solid rgba(255, 255, 255, 0.85);
+      color: #1f3a2b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    /* Side action bar when chat messages are selected */
+    #chat-side-action-bar {
+      position: fixed;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      background: rgba(225, 248, 230, 0.97);
+      border: 1.5px solid var(--card-border);
+      padding: 10px;
+      border-radius: 22px;
+      z-index: 9999999;
+      box-shadow: 0 14px 28px rgba(0,0,0,0.25);
+      backdrop-filter: blur(14px);
+    }
+
+    .seen-list-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(0,0,0,0.08);
+      text-align: left;
+      position: relative;
+    }
+    .seen-list-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1.5px solid var(--card-border);
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .graph-container {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-around;
+      height: 175px;
+      background: rgba(255, 255, 255, 0.45);
+      border: 1.5px solid var(--card-border);
+      border-radius: 20px;
+      padding: 15px 10px 10px 10px;
+      margin-top: 10px;
+      gap: 8px;
+    }
+    .graph-bar-col {
       flex: 1;
-      background: transparent;
-      border: none;
-      outline: none;
-      color: #ffffff;
-      font-size: 14px;
-      user-select: text;
-      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      height: 100%;
+      justify-content: flex-end;
+      max-width: 52px;
+    }
+    .graph-bar-value {
+      font-size: 0.65rem;
+      font-weight: 800;
+      color: var(--text-dark);
+      margin-bottom: 4px;
+    }
+    .graph-building-bar {
+      width: 100%;
+      border-top-left-radius: 8px;
+      border-top-right-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.7);
+      box-shadow: inset 2px 2px 4px rgba(255,255,255,0.4), 0 4px 10px rgba(0,0,0,0.1);
+      transition: height 0.4s ease-in-out;
+      min-height: 6px;
+      cursor: pointer;
+    }
+    .graph-bar-label {
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: var(--text-dark);
+      margin-top: 6px;
+      text-align: center;
+      width: 100%;
     }
 
-    #chat-text-input::placeholder {
-      color: rgba(255, 255, 255, 0.5);
+    .straight-line-connector {
+      position: fixed;
+      height: 2.5px;
+      background: linear-gradient(90deg, #15803d, #10b981);
+      transform-origin: 0 50%;
+      z-index: 99999990;
+      pointer-events: none;
+      box-shadow: 0 0 8px rgba(16, 185, 129, 0.55);
+      border-radius: 4px;
     }
 
-    #chat-send-btn {
+    .connected-voter-card {
+      position: fixed;
+      left: 50%;
+      top: 14%;
+      transform: translateX(-50%);
+      width: 90%;
+      max-width: 375px;
+      max-height: 54vh;
+      background: rgba(230, 250, 235, 0.98);
+      border: 1.5px solid var(--card-border);
+      border-radius: 24px;
+      padding: 14px;
+      z-index: 99999995;
+      box-shadow: 0 20px 38px rgba(15, 35, 15, 0.28);
+      backdrop-filter: blur(16px);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .gold-dot-btn {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #fde047, #eab308);
+      border: 2px solid #fff;
+      box-shadow: 0 2px 8px rgba(234, 179, 8, 0.6);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .sub-tab-bar {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .sub-tab-btn {
+      flex: 1;
+      padding: 10px 6px;
+      border-radius: 16px;
+      border: 1.5px solid var(--card-border);
+      background: rgba(255, 255, 255, 0.5);
+      color: var(--text-dark);
+      font-weight: 800;
+      font-size: 0.78rem;
+      cursor: pointer;
+      text-align: center;
+    }
+    .sub-tab-btn.active {
+      background: rgba(185, 232, 198, 0.92);
+      border-color: rgba(255, 255, 255, 0.95);
+    }
+
+    .paper-panel-viewport {
+      position: relative;
+      overflow: hidden;
+      width: 100%;
+    }
+    .paper-panel-track {
+      display: flex;
+      width: 200%;
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .paper-panel-track.slid-to-students {
+      transform: translateX(-50%);
+    }
+    .paper-panel-page {
+      width: 50%;
+      flex-shrink: 0;
+    }
+
+    .inline-ring-wrap {
+      position: relative;
       width: 34px;
       height: 34px;
-      border-radius: 50%;
-      border: none;
-      background: #facc15;
-      color: #111827;
-      font-size: 15px;
-      font-weight: 700;
-      cursor: pointer;
-      display: grid;
-      place-items: center;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       flex-shrink: 0;
     }
-
-    #chat-send-btn:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
+    .inline-ring-pct {
+      position: absolute;
+      font-size: 0.52rem;
+      font-weight: 800;
+      color: #047857;
     }
   </style>
 </head>
 <body>
 
-  <!-- 3D Brick Background -->
-  <div id="brick-layer"></div>
+  <div id="global-progress-bar"></div>
 
-  <!-- Top Caption Bar -->
-  <div id="caption-bar">
-    <div id="cap-heard" class="cap-line"></div>
-    <div id="cap-ai" class="cap-line"></div>
-    <div id="cap-err" class="cap-line error"></div>
+  <div id="custom-toast">
+    <i class="fa-solid fa-circle-check"></i>
+    <span id="toast-message">Action Completed!</span>
   </div>
 
-  <!-- One-time Groq API Key Placeholder -->
-  <div id="api-setup">
-    <input id="api-key-input" type="password" placeholder="यहाँ नई Groq API Key पेस्ट करें..." autocomplete="off" />
-    <button id="api-save-btn" aria-label="Save API Key">✓</button>
-  </div>
-
-  <!-- Hidden Theme Picker Grid (opens by voice or text) -->
-  <div id="options-overlay">
-    <div id="options-grid"></div>
-  </div>
-
-  <!-- AI Controlled Virtual Cursor -->
-  <div id="ai-cursor"></div>
-
-  <!-- Glowing Yellow Dot + Expandable Typing Box -->
-  <div id="dot-widget">
-    <div id="text-input-bar">
-      <input id="chat-text-input" type="text" placeholder="यहाँ लिखें या सवाल पूछें..." autocomplete="off" />
-      <button id="chat-send-btn" aria-label="Send">➤</button>
+  <!-- Live Caption / Transcript Box -->
+  <div id="assistant-transcript-box">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+      <span style="font-size:0.74rem; font-weight:800; color:var(--text-dark);">
+        <i class="fa-solid fa-closed-captioning" style="color:#15803d;"></i> Live Caption & Transcript
+      </span>
+      <button type="button" onclick="closeAssistantTranscriptBox()" style="border:none; background:rgba(0,0,0,0.08); width:24px; height:24px; border-radius:50%; font-weight:800; cursor:pointer;">×</button>
     </div>
-    <button id="glow-dot" aria-label="Toggle typing box" title="Type karne ke liye tap karein"></button>
+    <div id="assistant-transcript-text">बोलना शुरू करें...</div>
+  </div>
+
+  <!-- Floating Yellow Dot + Cut & Mic Controls -->
+  <div id="assistant-floating-wrapper">
+    <div id="assistant-sub-actions">
+      <button type="button" class="assistant-mini-btn" onclick="shutdownAssistant()" title="Close Assistant">×</button>
+      <button type="button" id="assistant-mic-toggle-btn" class="assistant-mini-btn" onclick="toggleAssistantMic()" title="Mic On/Off">
+        <i id="assistant-mic-icon" class="fa-solid fa-microphone"></i>
+      </button>
+    </div>
+    <div id="assistant-floating-dot" onclick="toggleAssistantDotMenu()" title="Ranjan Sir Academy Assistant"></div>
+  </div>
+
+  <!-- Firebase 0-100% progress modal -->
+  <div id="firebase-op-modal">
+    <div class="fb-op-card" onclick="event.stopPropagation()">
+      <h3 id="fb-op-title" style="font-size: 1rem; font-weight: 800; color: var(--text-dark);">Syncing with Firebase...</h3>
+      <p id="fb-op-sub" style="font-size: 0.74rem; color: var(--text-muted); margin-top: 4px;">Communicating with database...</p>
+      <div class="fb-op-track">
+        <div id="fb-op-fill" class="fb-op-fill"></div>
+      </div>
+      <div id="fb-op-pct" style="font-size: 0.85rem; font-weight: 800; color: #15803d;">0%</div>
+    </div>
+  </div>
+
+  <!-- Startup Top 1-2-3 Podium Spotlight -->
+  <div id="startup-podium-overlay">
+    <div id="startup-podium-card" class="startup-podium-box" onclick="event.stopPropagation()">
+      <button type="button" class="podium-cut-btn" onclick="dismissStartupPodium()" title="Close">×</button>
+      <div class="pop-burst-layer" id="startup-pop-layer"></div>
+      <div style="font-size: 0.95rem; font-weight: 800; color: var(--text-dark); position: relative; z-index: 4;">
+        <i class="fa-solid fa-crown" style="color: #eab308;"></i> Top Ranks Spotlight
+      </div>
+
+      <div id="startup-podium-skeleton" style="margin: 22px 0;">
+        <div style="display:flex; justify-content:center; align-items:flex-end; gap:12px;">
+          <div class="skeleton-shimmer" style="width:62px; height:62px; border-radius:50%;"></div>
+          <div class="skeleton-shimmer" style="width:80px; height:80px; border-radius:50%; transform:translateY(-10px);"></div>
+          <div class="skeleton-shimmer" style="width:58px; height:58px; border-radius:50%;"></div>
+        </div>
+      </div>
+
+      <div id="startup-podium-stage" class="stage-123" style="display:none;"></div>
+    </div>
+  </div>
+
+  <!-- Chat multi-select side action bar -->
+  <div id="chat-side-action-bar">
+    <div id="chat-sel-count-label" style="font-size:0.68rem; font-weight:800; text-align:center; color:var(--text-dark);">0 sel</div>
+    <button type="button" class="btn-submit btn-danger" style="margin:0; padding:8px 10px; font-size:0.72rem;" onclick="promptConfirmChatAction('delete')">
+      <i class="fa-solid fa-trash"></i> Delete
+    </button>
+    <button type="button" class="btn-submit btn-warning" style="margin:0; padding:8px 10px; font-size:0.72rem;" onclick="promptConfirmChatAction('block')">
+      <i class="fa-solid fa-ban"></i> Block
+    </button>
+  </div>
+
+  <div class="app-container">
+    <div class="top-bar">
+      <div class="brand-area">
+        <h2>Ranjan Sir Admin</h2>
+      </div>
+      <div style="display: flex; gap: 8px; align-items: center;">
+        <button class="btn-submit" style="width: auto; padding: 6px 10px; font-size: 0.72rem;" onclick="wakeAssistantManual()" title="Wake Assistant"><i class="fa-solid fa-microphone"></i> AI</button>
+        <button class="btn-submit" style="width: auto; padding: 6px 12px; font-size: 0.75rem;" onclick="openGlobalRankingsModal()"><i class="fa-solid fa-trophy" style="color: #eab308;"></i> Rankings</button>
+      </div>
+    </div>
+
+    <div class="content-area" id="main-content-scroll">
+
+      <!-- 1. VIDEOS -->
+      <div id="view-videos" class="view-section active">
+        <div class="card">
+          <h3 style="font-size: 1rem; font-weight: 800; margin-bottom: 12px; color: var(--text-dark);"><i class="fa-solid fa-video"></i> Post Video Lecture</h3>
+          <div class="form-group"><label>Title</label><input type="text" id="v-title" class="input-field" placeholder="Video Title"></div>
+          <div class="form-group"><label>YouTube Video ID</label><input type="text" id="v-id" class="input-field" placeholder="e.g. dQw4w9WgXcQ"></div>
+          <button class="btn-submit" type="button" onclick="postVideo()">Publish Video</button>
+
+          <button class="btn-submit btn-upload-video" type="button" onclick="triggerExternalVideoUpload()">
+            <i class="fa-solid fa-cloud-arrow-up"></i> Upload Video
+          </button>
+        </div>
+        <div id="videos-list-container"></div>
+      </div>
+
+      <!-- 2. QUIZZES, PAPERS & ACADEMY AI -->
+      <div id="view-quizzes" class="view-section">
+        <div class="sub-tab-bar">
+          <div id="subtab-btn-single" class="sub-tab-btn active" onclick="switchQuizSubTab('single')">Single Quiz</div>
+          <div id="subtab-btn-papers" class="sub-tab-btn" onclick="switchQuizSubTab('papers')">Papers (HTML)</div>
+          <div id="subtab-btn-gemini" class="sub-tab-btn" onclick="switchQuizSubTab('gemini')"><i class="fa-solid fa-robot"></i> Academy AI</div>
+        </div>
+
+        <div id="quiz-subview-single">
+          <div class="card">
+            <h3 style="font-size: 1rem; font-weight: 800; margin-bottom: 12px; color: var(--text-dark);"><i class="fa-solid fa-file-pen"></i> Create Quiz & Select Answer</h3>
+            <div class="form-group"><textarea id="q-text" class="input-field" style="height: 60px; resize: none;" placeholder="Question text..."></textarea></div>
+            <div class="form-group">
+              <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 8px;"><input type="radio" name="quizCorrect" value="0" checked><input type="text" id="q-opt-0" class="input-field" placeholder="Option A"></div>
+              <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 8px;"><input type="radio" name="quizCorrect" value="1"><input type="text" id="q-opt-1" class="input-field" placeholder="Option B"></div>
+              <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 8px;"><input type="radio" name="quizCorrect" value="2"><input type="text" id="q-opt-2" class="input-field" placeholder="Option C"></div>
+              <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 8px;"><input type="radio" name="quizCorrect" value="3"><input type="text" id="q-opt-3" class="input-field" placeholder="Option D"></div>
+            </div>
+            <button class="btn-submit" type="button" onclick="postQuiz()">Publish Quiz</button>
+          </div>
+          <div id="quizzes-list-container"></div>
+        </div>
+
+        <div id="quiz-subview-papers" style="display: none;">
+          <div class="card">
+            <h3 style="font-size: 1rem; font-weight: 800; margin-bottom: 8px; color: var(--text-dark);"><i class="fa-solid fa-newspaper"></i> Publish Bulk Question Paper Set</h3>
+            <p style="font-size: 0.72rem; color: var(--text-muted); margin-bottom: 12px;">Paste AI-generated HTML containing multiple MCQ or Text-Input questions.</p>
+
+            <div class="form-group">
+              <label>Paper Title / Chapter Name</label>
+              <input type="text" id="paper-title-input" class="input-field" placeholder="e.g. Science Chapter 1 Mock Test">
+            </div>
+
+            <div class="form-group">
+              <label>Time Limit (Minutes)</label>
+              <div style="display:flex; gap:8px; align-items:center;">
+                <input type="number" id="paper-time-limit" class="input-field" value="15" min="1" placeholder="e.g. 15 minutes" style="flex:1;">
+                <button type="button" class="btn-submit btn-secondary" style="width:auto; margin:0; padding:12px 14px;" onclick="openClockTimerModal()" title="Set Time via 12-Hour Clock">
+                  <i class="fa-solid fa-clock"></i>
+                </button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Paper HTML Code</label>
+              <textarea id="paper-html-input" class="input-field" style="height: 120px; font-family: monospace; font-size: 0.8rem;" placeholder="Paste HTML questions here..."></textarea>
+            </div>
+
+            <button class="btn-submit" type="button" onclick="postPaperSet()">Publish Paper Set</button>
+            <button class="btn-submit btn-secondary" type="button" onclick="showAIPromptGuide()"><i class="fa-solid fa-robot"></i> View AI Prompt Format</button>
+          </div>
+          <div id="papers-list-container"></div>
+        </div>
+
+        <div id="quiz-subview-gemini" style="display: none;">
+          <div class="card" style="min-height: 300px;">
+            <div style="font-weight: 800; font-size: 0.92rem; color: var(--text-dark); margin-bottom: 8px;">
+              <i class="fa-solid fa-robot" style="color:#15803d;"></i> Ranjan Sir Academy AI (Created by Ankesh)
+            </div>
+            <div id="academy-ai-history" class="ai-chat-history-box"></div>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <input type="text" id="academy-ai-text-input" class="input-field" placeholder="यहाँ लिखकर भेजें..." style="flex:1;" onkeypress="if(event.key==='Enter') sendAcademyAiText()">
+              <button type="button" class="send-btn" onclick="sendAcademyAiText()"><i class="fa-solid fa-paper-plane"></i></button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. POLLS -->
+      <div id="view-polls" class="view-section">
+        <div class="card">
+          <h3 style="font-size: 1rem; font-weight: 800; margin-bottom: 12px; color: var(--text-dark);"><i class="fa-solid fa-square-poll-vertical"></i> Create Voting Poll (Max 10)</h3>
+          <div class="form-group"><input type="text" id="poll-title" class="input-field" placeholder="Poll Question..."></div>
+
+          <div id="poll-options-dynamic-box">
+            <div class="poll-opt-input-row" style="display:flex; gap:8px; align-items:center; margin-bottom:8px;"><input type="text" class="input-field poll-opt-val" placeholder="Option 1"></div>
+            <div class="poll-opt-input-row" style="display:flex; gap:8px; align-items:center; margin-bottom:8px;"><input type="text" class="input-field poll-opt-val" placeholder="Option 2"></div>
+          </div>
+
+          <div style="display: flex; gap: 10px; margin-bottom: 14px;">
+            <button class="btn-submit" style="background: rgba(255,255,255,0.6);" type="button" onclick="addPollOptionInput()"><i class="fa-solid fa-plus"></i> Add Option</button>
+          </div>
+          <button class="btn-submit" type="button" onclick="postPoll()">Publish Poll</button>
+        </div>
+        <div id="polls-list-container"></div>
+      </div>
+
+      <!-- 4. LIVE CLASS, GAME MODE & GIVE SIR TAG -->
+      <div id="view-live" class="view-section">
+        <div class="card">
+          <h3 style="font-size: 1rem; font-weight: 800; margin-bottom: 12px; color: var(--text-dark);"><i class="fa-solid fa-tower-broadcast"></i> Live Class Control</h3>
+          <div class="form-group">
+            <label>YouTube Live Stream Title</label>
+            <input type="text" id="live-stream-title" class="input-field" placeholder="e.g. Chapter 4 Special Live Class">
+          </div>
+          <div class="form-group">
+            <label>YouTube Live Video ID / URL</label>
+            <input type="text" id="live-stream-id" class="input-field" placeholder="e.g. dQw4w9WgXcQ">
+          </div>
+          <button class="btn-submit" type="button" onclick="startLiveStream()">Start Live Broadcast</button>
+          <button class="btn-submit btn-danger" type="button" onclick="endLiveStream()">Stop & Save Live Class</button>
+        </div>
+
+        <div class="card">
+          <h3 style="font-size: 1rem; font-weight: 800; margin-bottom: 12px; color: var(--text-dark);"><i class="fa-solid fa-gamepad"></i> Game Mode Live</h3>
+          <div class="form-group">
+            <label>Game URL / Link</label>
+            <input type="text" id="game-mode-url-input" class="input-field" placeholder="https://...">
+          </div>
+          <label style="display:flex; align-items:center; justify-content:space-between; background:rgba(255,255,255,0.6); padding:12px 14px; border-radius:18px; border:1.5px solid var(--card-border); font-weight:800; font-size:0.86rem; cursor:pointer;">
+            <span>Live Game Mode (Tick)</span>
+            <input type="checkbox" id="game-mode-tick-checkbox" onchange="toggleGameModeTick()" style="width:20px; height:20px; accent-color:#15803d; cursor:pointer;">
+          </label>
+        </div>
+
+        <div class="card">
+          <h3 style="font-size: 1rem; font-weight: 800; margin-bottom: 10px; color: var(--text-dark);"><i class="fa-solid fa-chalkboard-user"></i> Give Sir Tag</h3>
+          <div class="form-group" style="margin-bottom:10px;">
+            <input type="text" id="sir-tag-search-input" class="input-field" placeholder="Search user name..." oninput="renderGiveSirTagList()">
+          </div>
+          <div id="give-sir-tag-list" style="max-height:260px; overflow-y:auto;"></div>
+        </div>
+
+        <h3 style="font-size: 0.95rem; font-weight: 800; margin: 15px 0 10px 4px; color: var(--text-dark);">Past Ended Live Classes (Saved)</h3>
+        <div id="past-lives-container"></div>
+      </div>
+
+      <!-- 5. GROUP CHAT VIEW -->
+      <div id="view-chat" class="view-section">
+        <div class="chat-container" id="chat-messages-container"></div>
+      </div>
+
+    </div>
+
+    <!-- CHAT INPUT BAR WITH + PHOTO UPLOAD AND REPLY PREVIEW -->
+    <div id="chat-bar-wrapper" class="chat-input-bar">
+      <div id="reply-preview-box" style="display:none; width:100%; background:rgba(255,255,255,0.85); padding:6px 12px; border-radius:12px; margin-bottom:4px; font-size:0.78rem; justify-content:space-between; align-items:center; border:1px solid var(--card-border);">
+        <span id="reply-preview-text" style="font-weight:700; color:var(--text-dark); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Replying to...</span>
+        <i class="fa-solid fa-xmark" style="cursor:pointer;" onclick="cancelReplyMessage()"></i>
+      </div>
+      <div style="display:flex; width:100%; gap:8px; align-items:center;">
+        <button type="button" class="send-btn" onclick="document.getElementById('chat-photo-file-input').click()" title="Send Photo">
+          <i class="fa-solid fa-plus"></i>
+        </button>
+        <input type="file" id="chat-photo-file-input" accept="image/*" style="display:none;" onchange="handleAdminChatPhotoSelected(event)">
+        <input type="text" id="chat-input-msg" class="input-field" placeholder="Type as Principal..." style="flex:1;" onkeypress="handleChatKeyPress(event)">
+        <button class="send-btn" type="button" onclick="sendAdminMessage()"><i class="fa-solid fa-paper-plane"></i></button>
+      </div>
+    </div>
+
+    <!-- 12-Hour Minute-Hand Clock Modal for Paper Timer -->
+    <div id="clock-timer-modal" class="modal-overlay" onclick="closeClockTimerModal()">
+      <div class="modal-card" onclick="event.stopPropagation()">
+        <h3 style="font-size:1rem; font-weight:800; margin-bottom:4px;">Set End Time (12-Hr Clock)</h3>
+        <p id="clock-live-now-label" style="font-size:0.72rem; color:var(--text-muted); margin-bottom:10px;">Current Time: --:--</p>
+
+        <div style="font-size:1.25rem; font-weight:800; color:#15803d; margin-bottom:8px;">
+          <span id="clock-selected-time-display">12:00</span> <span id="clock-ampm-label">AM</span>
+        </div>
+
+        <canvas id="clock-dial-canvas" width="210" height="210" style="margin:0 auto 10px auto; display:block; touch-action:none; cursor:pointer; background:rgba(255,255,255,0.75); border-radius:50%; border:2px solid var(--card-border);"></canvas>
+
+        <div style="display:flex; justify-content:center; gap:10px; margin-bottom:12px;">
+          <button type="button" id="btn-ampm-am" class="sub-tab-btn active" style="max-width:85px;" onclick="setClockAmPm('AM')">AM</button>
+          <button type="button" id="btn-ampm-pm" class="sub-tab-btn" style="max-width:85px;" onclick="setClockAmPm('PM')">PM</button>
+        </div>
+
+        <div id="clock-calc-mins-preview" style="font-size:0.8rem; font-weight:800; color:var(--text-dark); margin-bottom:12px;">Minutes: 0 min</div>
+
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn-submit btn-secondary" style="margin-top:0;" onclick="closeClockTimerModal()">Cancel</button>
+          <button type="button" class="btn-submit" style="margin-top:0;" onclick="applyClockTimerToInput()">Set Minutes</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Diagram Full-Photo Upload Modal (+ icon) -->
+    <div id="admin-diagram-modal" class="modal-overlay" onclick="closeAdminDiagramModal()">
+      <div class="modal-card" onclick="event.stopPropagation()">
+        <h3 style="font-size: 1rem; font-weight: 800; margin-bottom: 6px; color: var(--text-dark);">Upload Question Diagram</h3>
+        <p style="font-size: 0.74rem; color: var(--text-muted); margin-bottom: 10px;">Tap + to choose photo from gallery</p>
+
+        <div style="margin-bottom:10px;">
+          <button type="button" class="btn-submit btn-secondary" style="width:auto; margin:0 auto; padding:8px 16px;" onclick="document.getElementById('diagram-file-input').click()">
+            <i class="fa-solid fa-plus"></i> Choose Photo
+          </button>
+          <input type="file" id="diagram-file-input" accept="image/*" style="display:none;" onchange="handleDiagramFileSelected(event)">
+        </div>
+
+        <div id="diagram-full-preview-wrap" style="display:none; margin-bottom:12px;">
+          <img id="diagram-full-preview-img" src="" style="width:100%; max-height:190px; object-fit:contain; border-radius:16px; border:1.5px solid var(--card-border); background:#fff;">
+        </div>
+
+        <div style="display: flex; gap: 8px; margin-top: 10px;">
+          <button class="btn-submit btn-secondary" style="margin-top:0;" onclick="closeAdminDiagramModal()">Cancel</button>
+          <button class="btn-submit" style="margin-top:0; background: rgba(16, 185, 129, 0.85); color:#fff;" onclick="uploadAndSaveDiagramPhoto()">Upload</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Full-Photo Diagram Viewer Modal -->
+    <div id="diagram-photo-view-modal" class="modal-overlay" onclick="closeDiagramPhotoViewModal()">
+      <div class="modal-card" onclick="event.stopPropagation()">
+        <h3 style="font-size:1rem; font-weight:800; margin-bottom:10px;">Diagram Preview</h3>
+        <img id="diagram-photo-view-img" src="" style="width:100%; max-height:60vh; object-fit:contain; border-radius:16px; border:1.5px solid var(--card-border); background:#fff;">
+        <button type="button" class="btn-submit btn-secondary" onclick="closeDiagramPhotoViewModal()">Close</button>
+      </div>
+    </div>
+
+    <!-- Student Submitted Paper Grading Modal -->
+    <div id="student-paper-grade-modal" class="modal-overlay" onclick="closeStudentPaperGradeModal()">
+      <div class="modal-card" style="width:94%; max-width:420px; max-height:85vh; overflow-y:auto; text-align:left;" onclick="event.stopPropagation()">
+        <div style="display:flex; align-items:center; gap:10px; margin-bottom:12px;">
+          <img id="spg-avatar" src="" style="width:44px; height:44px; border-radius:50%; object-fit:cover; border:2px solid var(--card-border);">
+          <div>
+            <h3 id="spg-student-name" style="font-size:0.95rem; font-weight:800;">Student</h3>
+            <p id="spg-paper-title" style="font-size:0.72rem; color:var(--text-muted);">Paper</p>
+          </div>
+        </div>
+        <div id="spg-questions-container"></div>
+        <button type="button" class="btn-submit btn-secondary" onclick="closeStudentPaperGradeModal()">Close</button>
+      </div>
+    </div>
+
+    <!-- Publish Result Preview + Celebration Modal -->
+    <div id="publish-result-modal" class="modal-overlay" onclick="closePublishResultModal()">
+      <div class="modal-card" style="max-height: 82vh; overflow-y: auto; position:relative;" onclick="event.stopPropagation()">
+        <div class="pop-burst-layer" id="publish-celebration-layer"></div>
+        <h3 style="font-size: 1.05rem; font-weight: 800; margin-bottom: 4px; color: var(--text-dark); position:relative; z-index:4;"><i class="fa-solid fa-bullhorn" style="color: #2563eb;"></i> Publish Result</h3>
+        <p style="font-size: 0.72rem; color: var(--text-muted); margin-bottom: 12px; position:relative; z-index:4;">All text answers must be approved before publishing.</p>
+        <div id="publish-result-list-container" style="text-align: left; max-height: 48vh; overflow-y: auto; position:relative; z-index:4;"></div>
+        <div style="display: flex; gap: 8px; margin-top: 15px; position:relative; z-index:4;">
+          <button class="btn-submit btn-secondary" style="margin-top:0;" onclick="closePublishResultModal()">Close</button>
+          <button id="btn-confirm-publish-final" class="btn-submit" style="margin-top:0; background: rgba(16, 185, 129, 0.9); color:#fff;" onclick="confirmPublishResultFinal()">Publish Now</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Score Manager Modal (+ / - delta only) -->
+    <div id="score-manager-modal" class="modal-overlay" onclick="closeScoreManagerModal()">
+      <div class="modal-card" onclick="event.stopPropagation()">
+        <img id="sm-dp" src="" style="width: 72px; height: 72px; border-radius: 50%; border: 2px solid var(--card-border); margin-bottom: 8px; object-fit: cover;">
+        <h3 id="sm-name" style="font-weight: 800; font-size: 1.05rem;">Student Name</h3>
+        <p id="sm-roll" style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 10px;">Roll: -</p>
+
+        <div id="sm-score-chain-box" style="text-align:left; background:rgba(255,255,255,0.65); padding:10px 12px; border-radius:16px; border:1px solid var(--card-border); font-size:0.78rem; font-weight:700; margin-bottom:12px;"></div>
+
+        <div style="display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:12px;">
+          <input type="number" id="sm-delta-input" class="input-field" value="1" min="0" style="width:92px; text-align:center; padding:8px;">
+          <button type="button" class="btn-submit" style="width:auto; padding:10px 14px; background:rgba(16,185,129,0.25); color:#047857;" onclick="applyScoreDelta(1)">+ Plus</button>
+          <button type="button" class="btn-submit btn-danger" style="width:auto; margin:0; padding:10px 14px;" onclick="applyScoreDelta(-1)">- Minus</button>
+        </div>
+
+        <button class="btn-submit" type="button" onclick="saveStudentScore()"><i class="fa-solid fa-floppy-disk"></i> Save Score</button>
+        <button class="btn-submit btn-danger" type="button" onclick="confirmDeleteProfilePrompt()"><i class="fa-solid fa-trash"></i> Delete Profile</button>
+      </div>
+    </div>
+
+    <!-- Confirmation Modal -->
+    <div id="confirm-delete-modal" class="modal-overlay">
+      <div class="modal-card" style="padding: 25px;" onclick="event.stopPropagation()">
+        <i class="fa-solid fa-triangle-exclamation" style="font-size: 2.2rem; color: #b91c1c; margin-bottom: 10px;"></i>
+        <h3 id="confirm-modal-title" style="font-size: 1.1rem; font-weight: 800; margin-bottom: 8px;">Are you sure?</h3>
+        <p id="confirm-modal-desc" style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 20px; font-weight: 600;">Confirm this action?</p>
+        <div style="display: flex; gap: 10px;">
+          <button id="confirm-modal-cancel-btn" class="btn-submit btn-secondary" style="margin-top:0;" onclick="closeConfirmDeleteModal()">Cancel</button>
+          <button id="confirm-modal-ok-btn" class="btn-submit btn-danger" style="margin-top:0;" onclick="executeConfirmAction()">OK</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Top-Layer Student / Sir Details Modal -->
+    <div id="top-layer-profile-modal" class="modal-overlay" onclick="closeTopLayerProfileModal()">
+      <div class="modal-card" onclick="event.stopPropagation()">
+        <img id="m-dp" src="" style="width: 82px; height: 82px; border-radius: 50%; border: 2px solid var(--card-border); margin-bottom: 8px; object-fit: cover;">
+        <h3 id="m-name" style="margin-bottom: 4px; font-weight:800;">Name</h3>
+        <p id="m-role" style="font-size: 0.75rem; color: #2e6618; font-weight:800; margin-bottom: 12px;">Student</p>
+        <div id="m-details-body" style="text-align: left; background: rgba(255,255,255,0.6); padding: 14px; border-radius: 18px; font-size: 0.82rem; border: 1px solid var(--card-border);"></div>
+        <button type="button" class="btn-submit btn-secondary" onclick="closeTopLayerProfileModal()">Close</button>
+      </div>
+    </div>
+
+    <!-- Global Rankings Modal -->
+    <div id="rankings-modal" class="modal-overlay" onclick="closeRankingsModal()">
+      <div class="modal-card" style="max-height: 78vh; overflow-y: auto;" onclick="event.stopPropagation()">
+        <h3 style="font-size: 1.1rem; font-weight: 800; margin-bottom: 4px; color: var(--text-dark);"><i class="fa-solid fa-trophy" style="color: #eab308;"></i> Class Rankings</h3>
+        <p style="font-size: 0.7rem; color: var(--text-muted); margin-bottom: 12px;">Long-press a student to + / - Score or Delete Profile</p>
+        <div id="rankings-list-container"></div>
+        <button class="btn-submit" style="margin-top: 15px; padding: 10px;" type="button" onclick="closeRankingsModal()">Close</button>
+      </div>
+    </div>
+
+    <!-- AI Prompt Guide Modal -->
+    <div id="ai-prompt-modal" class="modal-overlay" onclick="closeAIPromptGuide()">
+      <div class="modal-card" style="max-height: 85vh; overflow-y: auto; text-align: left;" onclick="event.stopPropagation()">
+        <h3 style="font-size: 1.05rem; font-weight: 800; margin-bottom: 8px; color: var(--text-dark);"><i class="fa-solid fa-robot"></i> Smart AI Prompt Template</h3>
+        <textarea class="input-field" style="height: 190px; font-size: 0.72rem; font-family: monospace;" readonly>Hello AI! Generate questions strictly in this HTML format:
+
+For MCQ:
+&lt;div class="question-block" data-type="mcq" data-correct="0"&gt;
+  &lt;p class="q-text"&gt;1. Question text here?&lt;/p&gt;
+  &lt;div class="q-opt"&gt;Option A&lt;/div&gt;
+  &lt;div class="q-opt"&gt;Option B&lt;/div&gt;
+&lt;/div&gt;
+
+For Text-Input:
+&lt;div class="question-block" data-type="text"&gt;
+  &lt;p class="q-text"&gt;1. What is the capital of India?&lt;/p&gt;
+  &lt;div class="q-opt"&gt;[TEXT_INPUT]&lt;/div&gt;
+&lt;/div&gt;</textarea>
+        <button class="btn-submit" style="margin-top: 15px; padding: 10px;" type="button" onclick="closeAIPromptGuide()">Got It</button>
+      </div>
+    </div>
+
+    <!-- Nav Bar -->
+    <div class="nav-bar">
+      <div class="nav-item nav-pebble-1 active" onclick="switchTab('videos')"><i class="fa-solid fa-video"></i><span>Videos</span></div>
+      <div class="nav-item nav-pebble-2" onclick="switchTab('quizzes')"><i class="fa-solid fa-file-pen"></i><span>Quizzes</span></div>
+      <div class="nav-item nav-pebble-3" onclick="switchTab('polls')"><i class="fa-solid fa-square-poll-vertical"></i><span>Polls</span></div>
+      <div class="nav-item nav-pebble-4" onclick="switchTab('live')"><i class="fa-solid fa-tower-broadcast"></i><span>Live</span></div>
+      <div class="nav-item nav-pebble-5" onclick="switchTab('chat')"><i class="fa-solid fa-comment-dots"></i><span>Chat</span></div>
+    </div>
   </div>
 
   <script>
-    let GROQ_API_KEY = localStorage.getItem("GROQ_API_KEY") || "";
-    const GROQ_ENDPOINT = "https://api.groq.com/openai/v1/chat/completions";
-    const GROQ_MODEL = "openai/gpt-oss-120b";
+    const FIREBASE_URL = "https://live-app-bdba9-default-rtdb.firebaseio.com/";
+    const TARGET_UPLOADER_URL = "https://ankeshkumar6931-ui.github.io/RNS-live/RNSadmin.html";
+    const CLOUDINARY_CLOUD_NAME = "vijvpsmy";
+    const CLOUDINARY_UPLOAD_PRESET = "MrAnkesh";
 
-    const THEMES = [
-      { id: "black", name: "ब्लैक", hex: "#000000", match: ["black", "ब्लैक", "काला", "डार्क", "kaala", "kala"] },
-      { id: "white", name: "वाइट", hex: "#f4f4f5", match: ["white", "वाइट", "सफेद", "सफ़ेद", "safed"] },
-      { id: "red", name: "रेड", hex: "#dc2626", match: ["red", "रेड", "लाल", "laal", "lal"] },
-      { id: "blue", name: "ब्लू", hex: "#2563eb", match: ["blue", "ब्लू", "नीला", "neela", "nila"] },
-      { id: "green", name: "ग्रीन", hex: "#16a34a", match: ["green", "ग्रीन", "हरा", "hara"] },
-      { id: "gray", name: "हल्का ग्रे", hex: "#9ca3af", match: ["gray", "grey", "ग्रे", "स्लेटी", "हल्का ग्रे"] },
-      { id: "purple", name: "पर्पल", hex: "#7c3aed", match: ["purple", "पर्पल", "बैंगनी", "baingani"] },
-      { id: "orange", name: "ऑरेंज", hex: "#ea580c", match: ["orange", "ऑरेंज", "नारंगी", "narangi"] },
-      { id: "yellow", name: "येलो", hex: "#eab308", match: ["yellow", "येलो", "पीला", "peela", "pila"] }
+    // Groq API configuration & Academy Assistant personality
+    const GROQ_API_KEY = ""; // सुरक्षित उपयोग के लिए अपनी Groq key यहाँ भरें (पब्लिक में न डालें)
+    const GROQ_MODEL = "openai/gpt-oss-120b";
+    const ASSISTANT_SYSTEM_PROMPT = `
+You are the voice & chat assistant for Ranjan Sir Academy Admin App.
+Creator: Ankesh.
+Role: Help the admin (Ranjan Sir) in Ranjan Sir Academy Admin App, explain what you can do clearly, and follow app commands/workflows (wake word "Hey Assistant" / "हे असिस्टेंट", shutdown phrases like "बंद हो जाओ", "क्लोज हो जाओ", "ओके बाय", live caption/transcript display, switching tabs, chat messaging, and paper controls).
+Keep answers clear, concise, and helpful in Hindi/Hinglish as requested by the user.
+`.trim();
+
+    let isAssistantAwake = false;
+    let isAssistantMicActive = false;
+    let isDotMenuExpanded = false;
+    let isSpeakingNow = false;
+    let speechRecInstance = null;
+    let academyAiMessages = [
+      {
+        role: 'bot',
+        text: 'नमस्ते! मैं Ranjan Sir Academy Admin App का असिस्टेंट हूँ। मुझे Ankesh ने बनाया है। "हे असिस्टेंट" बोलकर या AI बटन दबाकर वेक करें।'
+      }
     ];
 
-    const brickLayer = document.getElementById("brick-layer");
-    const capHeard = document.getElementById("cap-heard");
-    const capAi = document.getElementById("cap-ai");
-    const capErr = document.getElementById("cap-err");
-    const apiSetup = document.getElementById("api-setup");
-    const apiKeyInput = document.getElementById("api-key-input");
-    const apiSaveBtn = document.getElementById("api-save-btn");
-    const optionsOverlay = document.getElementById("options-overlay");
-    const optionsGrid = document.getElementById("options-grid");
-    const aiCursor = document.getElementById("ai-cursor");
+    const SPECTRUM_7_COLORS = [
+      "#ef4444",
+      "#f97316",
+      "#eab308",
+      "#22c55e",
+      "#06b6d4",
+      "#3b82f6",
+      "#8b5cf6"
+    ];
 
-    const dotWidget = document.getElementById("dot-widget");
-    const glowDot = document.getElementById("glow-dot");
-    const chatTextInput = document.getElementById("chat-text-input");
-    const chatSendBtn = document.getElementById("chat-send-btn");
+    let homePosts = [];
+    let quizzesList = [];
+    let papersList = [];
+    let pollsList = [];
+    let savedLivesList = [];
+    let currentLiveObj = null;
+    let gameModeState = { enabled: false, url: "" };
+    let userProfilesMap = {};
+    let currentChatList = [];
+    let lastRenderedChatSignature = "";
 
-    const ROWS = 10;
-    const COLS = 6;
-    const bricks = [];
-    let currentColor = "#000000";
-    let menuOpen = false;
-    let cursorIndex = 0;
-    let isSpeaking = false;
-    let micStarted = false;
-    let recognition = null;
+    let isChatSelectMode = false;
+    let selectedMessageIds = new Set();
+    let replyingToMsg = null;
+    let chatHoldTimer = null;
 
-    // Build Brick Grid
-    for (let r = 0; r < ROWS; r++) {
-      for (let c = 0; c < COLS; c++) {
-        const div = document.createElement("div");
-        div.className = "brick";
-        div.dataset.row = r;
-        div.dataset.col = c;
-        brickLayer.appendChild(div);
-        bricks.push(div);
+    let currentSelectedStudentUid = null;
+    let pendingScoreDelta = 0;
+    let rankHoldTimer = null;
+
+    let activeDiagramPaperId = null;
+    let activeDiagramQIdx = null;
+    let selectedDiagramFile = null;
+
+    let publishingPaperId = null;
+    let pendingConfirmAction = null;
+
+    let connectedOverlayEl = null;
+    let connectedLineEl = null;
+    let activeConnectedState = null;
+
+    let hasShownStartupPodium = false;
+    let audioCtx = null;
+
+    const adminUser = {
+      id: 'admin_ranjan_sir',
+      name: 'Ranjan Sir',
+      dp: 'https://res.cloudinary.com/vijvpsmy/image/upload/v1793725017/c8w7dvm0gwstvsjcibxh.jpg',
+      isAdmin: true
+    };
+
+    /* Voice Assistant, Live Captions, Tabs, Chat & Groq AI */
+    function pulseAssistantDotGlow() {
+      const dot = document.getElementById('assistant-floating-dot');
+      if (!dot) return;
+      dot.classList.add('voice-glow');
+      setTimeout(() => dot.classList.remove('voice-glow'), 260);
+    }
+
+    function updateLiveCaptionDisplay(text) {
+      const txtEl = document.getElementById('assistant-transcript-text');
+      if (txtEl && text) {
+        txtEl.innerText = text;
       }
     }
 
-    // Build Theme Options Grid
-    THEMES.forEach((t, idx) => {
-      const tile = document.createElement("div");
-      tile.className = "theme-tile";
-      tile.style.background = t.hex;
-      tile.textContent = t.name;
-      tile.dataset.idx = idx;
-      optionsGrid.appendChild(tile);
-    });
-
-    function showCaption(el, text) {
-      if (!text) {
-        el.classList.remove("show");
-        el.textContent = "";
-        return;
-      }
-      el.textContent = text;
-      el.classList.add("show");
-    }
-
-    function clearError() {
-      showCaption(capErr, "");
-    }
-
-    // API Key setup: hide immediately after tick mark
-    if (GROQ_API_KEY) {
-      apiSetup.classList.add("hidden");
-    }
-
-    apiSaveBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      const val = apiKeyInput.value.trim();
-      if (!val) {
-        showCaption(capErr, "एरर: कृपया पहले Groq API Key पेस्ट करें।");
-        return;
-      }
-      GROQ_API_KEY = val;
-      localStorage.setItem("GROQ_API_KEY", val);
-      apiSetup.classList.add("hidden");
-      clearError();
-      showCaption(capAi, "API Key सेव हो गई। पीले डॉट पर टैप करके लिखें या स्क्रीन पर टैप करके बोलें।");
-    });
-
-    // Yellow Dot Toggle
-    glowDot.addEventListener("click", (e) => {
-      e.stopPropagation();
-      const isOpen = dotWidget.classList.toggle("open");
-      if (isOpen) {
-        setTimeout(() => chatTextInput.focus(), 50);
-      }
-    });
-
-    // Prevent clicks inside dotWidget from triggering mic
-    dotWidget.addEventListener("click", (e) => {
-      e.stopPropagation();
-    });
-
-    function submitTypedText() {
-      const text = chatTextInput.value.trim();
+    function speakAssistantReply(text) {
       if (!text) return;
-      chatTextInput.value = "";
-      handleVoiceCommand(text);
-    }
-
-    chatSendBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      submitTypedText();
-    });
-
-    chatTextInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        submitTypedText();
+      pulseAssistantDotGlow();
+      if (document.getElementById('assistant-transcript-box').style.display === 'block') {
+        updateLiveCaptionDisplay(`AI: ${text}`);
       }
-    });
-
-    // Top-to-Bottom 3D Brick Flip Color Animation
-    function applyThemeWithBricks(hex, label) {
-      currentColor = hex;
-      document.documentElement.style.setProperty("--bg", hex);
-      bricks.forEach((b) => {
-        const r = Number(b.dataset.row);
-        const c = Number(b.dataset.col);
-        const delay = r * 70 + c * 25;
-        setTimeout(() => {
-          b.classList.add("flipping");
-          setTimeout(() => {
-            b.style.backgroundColor = hex;
-          }, 180);
-          setTimeout(() => {
-            b.classList.remove("flipping");
-          }, 560);
-        }, delay);
-      });
-      speakText(`${label} थीम लगा दी गई है।`);
-    }
-
-    function openOptionsMenu() {
-      menuOpen = true;
-      optionsOverlay.classList.add("open");
-      aiCursor.classList.add("visible");
-      updateCursorHighlight();
-      speakText("ये विकल्प हैं। ऊपर, नीचे, लेफ्ट या राइट बोलकर चुनें और इसे लगा दो बोलें।");
-    }
-
-    function closeOptionsMenu() {
-      menuOpen = false;
-      optionsOverlay.classList.remove("open");
-      aiCursor.classList.remove("visible");
-    }
-
-    function updateCursorHighlight() {
-      const tiles = optionsGrid.querySelectorAll(".theme-tile");
-      tiles.forEach((t, i) => t.classList.toggle("active", i === cursorIndex));
-      const activeTile = tiles[cursorIndex];
-      if (!activeTile) return;
-      requestAnimationFrame(() => {
-        const rect = activeTile.getBoundingClientRect();
-        aiCursor.style.left = `${rect.left + rect.width / 2}px`;
-        aiCursor.style.top = `${rect.top + rect.height / 2}px`;
-      });
-    }
-
-    function moveCursor(dir) {
-      if (!menuOpen) openOptionsMenu();
-      const cols = 3;
-      const total = THEMES.length;
-      if (dir === "down") cursorIndex = (cursorIndex + cols) % total;
-      else if (dir === "up") cursorIndex = (cursorIndex - cols + total) % total;
-      else if (dir === "right") cursorIndex = (cursorIndex + 1) % total;
-      else if (dir === "left") cursorIndex = (cursorIndex - 1 + total) % total;
-      updateCursorHighlight();
-      const t = THEMES[cursorIndex];
-      speakText(`${t.name} पर कर्सर है।`);
-    }
-
-    function speakText(text) {
-      showCaption(capAi, `AI: ${text}`);
-      if (!("speechSynthesis" in window)) return;
       try {
-        window.speechSynthesis.cancel();
-        isSpeaking = true;
-        const utter = new SpeechSynthesisUtterance(text);
-        utter.lang = "hi-IN";
-        utter.onend = () => {
-          setTimeout(() => { isSpeaking = false; }, 250);
-        };
-        utter.onerror = () => {
-          isSpeaking = false;
-        };
-        window.speechSynthesis.speak(utter);
-      } catch (err) {
-        isSpeaking = false;
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+          isSpeakingNow = true;
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.lang = 'hi-IN';
+          utter.onstart = () => {
+            isSpeakingNow = true;
+            pulseAssistantDotGlow();
+          };
+          utter.onend = () => {
+            setTimeout(() => { isSpeakingNow = false; }, 220);
+          };
+          utter.onerror = () => {
+            isSpeakingNow = false;
+          };
+          window.speechSynthesis.speak(utter);
+        }
+      } catch (e) {
+        isSpeakingNow = false;
       }
     }
 
-    async function askGroqFallback(userText) {
-      if (!GROQ_API_KEY) {
-        showCaption(capErr, "एरर: Groq API Key सेट नहीं है।");
+    function wakeAssistantManual() {
+      isAssistantAwake = true;
+      isAssistantMicActive = true;
+      document.getElementById('assistant-floating-wrapper').style.display = 'flex';
+      const icon = document.getElementById('assistant-mic-icon');
+      if (icon) icon.className = 'fa-solid fa-microphone';
+      pulseAssistantDotGlow();
+      startSpeechRecognitionEngine(true);
+      const greet = 'मैं Ranjan Sir Academy Admin App का असिस्टेंट हूँ। मुझे Ankesh ने बनाया है। बताइए क्या करना है?';
+      appendAcademyAiMessage('bot', greet);
+      speakAssistantReply(greet);
+      showToast('Assistant Awake');
+    }
+
+    function shutdownAssistant() {
+      const byeText = 'ठीक है, बंद हो रहा हूँ।';
+      appendAcademyAiMessage('bot', byeText);
+      speakAssistantReply(byeText);
+      isAssistantAwake = false;
+      isAssistantMicActive = false;
+      isDotMenuExpanded = false;
+      document.getElementById('assistant-sub-actions').classList.remove('expanded');
+      document.getElementById('assistant-floating-wrapper').style.display = 'none';
+      document.getElementById('assistant-transcript-box').style.display = 'none';
+      showToast('Assistant Closed');
+    }
+
+    function toggleAssistantDotMenu() {
+      isDotMenuExpanded = !isDotMenuExpanded;
+      pulseAssistantDotGlow();
+      document.getElementById('assistant-sub-actions').classList.toggle('expanded', isDotMenuExpanded);
+    }
+
+    function toggleAssistantMic() {
+      isAssistantMicActive = !isAssistantMicActive;
+      pulseAssistantDotGlow();
+      const icon = document.getElementById('assistant-mic-icon');
+      if (isAssistantMicActive) {
+        icon.className = 'fa-solid fa-microphone';
+        startSpeechRecognitionEngine(true);
+        showToast('Mic On');
+      } else {
+        icon.className = 'fa-solid fa-microphone-slash';
+        showToast('Mic Off');
+      }
+    }
+
+    function openAssistantTranscriptBox(initialText = '') {
+      const box = document.getElementById('assistant-transcript-box');
+      const txt = document.getElementById('assistant-transcript-text');
+      box.style.display = 'block';
+      if (initialText) txt.innerText = initialText;
+    }
+
+    function closeAssistantTranscriptBox() {
+      document.getElementById('assistant-transcript-box').style.display = 'none';
+    }
+
+    function extractChatMessageFromCommand(spoken) {
+      // Match patterns like "चैट वाले पे जाओ एंड हाय लिख करके सेंड कर दो" or "चैट में हाय भेज दो"
+      const afterMarkers = spoken.split(/(?:लिख(?:\s*कर|\s*करके)?|बोल(?:\s*कर|\s*करके)?|टाइप(?:\s*कर|\s*करके)?|मैसेज|संदेश)/i);
+      if (afterMarkers.length > 1) {
+        let candidate = afterMarkers[afterMarkers.length - 1]
+          .replace(/(?:सेंड\s*कर\s*दो|भेज\s*दो|भेजो|सेंड\s*करो|कर\s*दो|करो|दो)\s*$/i, '')
+          .trim();
+        if (candidate) return candidate;
+      }
+      if (/हाय|hi|hello|हेलो/i.test(spoken)) {
+        return 'Hi';
+      }
+      return '';
+    }
+
+    function handleSpokenPhrase(spoken) {
+      const clean = (spoken || '').trim();
+      if (!clean) return;
+      const lower = clean.toLowerCase();
+
+      pulseAssistantDotGlow();
+
+      if (document.getElementById('assistant-transcript-box').style.display === 'block') {
+        updateLiveCaptionDisplay(`सुना: ${clean}`);
+      }
+
+      // Shutdown commands
+      if (
+        lower.includes('बंद हो जाओ') ||
+        lower.includes('क्लोज हो जाओ') ||
+        lower.includes('ओके बाय') ||
+        lower.includes('ok bye') ||
+        lower.includes('close assistant') ||
+        (isAssistantAwake && (lower.includes('बंद कर दो') || lower.includes('बंद करो')))
+      ) {
+        shutdownAssistant();
         return;
       }
-      chatSendBtn.disabled = true;
-      showCaption(capAi, "सोच रहा हूँ...");
+
+      // Wake word
+      if (
+        lower.includes('हे असिस्टेंट') ||
+        lower.includes('hey assistant') ||
+        lower.includes('हे अस्सिटेंट')
+      ) {
+        wakeAssistantManual();
+        return;
+      }
+
+      if (!isAssistantAwake || !isAssistantMicActive) return;
+
+      // Show caption / live transcript on command
+      if (
+        lower.includes('कैप्शन दिखाओ') ||
+        lower.includes('caption dikhao') ||
+        lower.includes('टेक्स्ट में लिख करके दिखाओ') ||
+        lower.includes('टेक्स्ट में दिखाओ') ||
+        lower.includes('ट्रांसक्रिप्ट दिखाओ') ||
+        lower.includes('show transcript') ||
+        lower.includes('show caption')
+      ) {
+        openAssistantTranscriptBox(`कैप्शन चालू: ${clean}`);
+        speakAssistantReply('कैप्शन स्क्रीन पर दिखा दिया है।');
+        return;
+      }
+
+      // Hide caption / live transcript on command
+      if (
+        lower.includes('कैप्शन बंद') ||
+        lower.includes('caption band') ||
+        lower.includes('ट्रांसक्रिप्ट बंद') ||
+        lower.includes('टेक्स्ट बंद करो') ||
+        lower.includes('hide transcript') ||
+        lower.includes('hide caption')
+      ) {
+        closeAssistantTranscriptBox();
+        speakAssistantReply('कैप्शन बंद कर दिया है।');
+        return;
+      }
+
+      // Chat tab + type & send command
+      if (
+        (lower.includes('चैट') || lower.includes('chat')) &&
+        (lower.includes('सेंड') || lower.includes('भेज') || lower.includes('लिख') || lower.includes('send') || lower.includes('हाय') || lower.includes('hi'))
+      ) {
+        const msgToSend = extractChatMessageFromCommand(clean);
+        switchTab('chat');
+        const inputEl = document.getElementById('chat-input-msg');
+        if (msgToSend && inputEl) {
+          inputEl.value = msgToSend;
+          sendAdminMessage();
+          speakAssistantReply(`चैट में ${msgToSend} भेज दिया है।`);
+        } else {
+          speakAssistantReply('चैट खोल दिया है।');
+        }
+        return;
+      }
+
+      // Direct Tab Navigation Commands
+      if (lower.includes('वीडियो') || lower.includes('video')) {
+        switchTab('videos');
+        speakAssistantReply('वीडियो टैब खोल दिया है।');
+        return;
+      }
+      if (lower.includes('पोल') || lower.includes('poll')) {
+        switchTab('polls');
+        speakAssistantReply('पोल टैब खोल दिया है।');
+        return;
+      }
+      if (lower.includes('लाइव') || lower.includes('live')) {
+        switchTab('live');
+        speakAssistantReply('लाइव टैब खोल दिया है।');
+        return;
+      }
+      if (lower.includes('चैट') || lower.includes('chat')) {
+        switchTab('chat');
+        speakAssistantReply('चैट टैब खोल दिया है।');
+        return;
+      }
+      if (lower.includes('रैंकिंग') || lower.includes('ranking')) {
+        openGlobalRankingsModal();
+        speakAssistantReply('रैंकिंग खोल दी है।');
+        return;
+      }
+      if (lower.includes('क्विज़') || lower.includes('quiz') || lower.includes('पेपर') || lower.includes('paper')) {
+        switchTab('quizzes');
+        if (lower.includes('पेपर') || lower.includes('paper')) {
+          switchQuizSubTab('papers');
+        } else if (lower.includes('ai') || lower.includes('एआई')) {
+          switchQuizSubTab('gemini');
+        } else {
+          switchQuizSubTab('single');
+        }
+        speakAssistantReply('क्विज़ सेक्शन खोल दिया है।');
+        return;
+      }
+
+      // Otherwise send spoken prompt to Academy AI (Groq or personality fallback)
+      switchTab('quizzes');
+      switchQuizSubTab('gemini');
+      sendAcademyAiPrompt(clean);
+    }
+
+    function startSpeechRecognitionEngine(showStatusToast = false) {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        if (showStatusToast) showToast('Browser does not support SpeechRecognition');
+        return;
+      }
       try {
-        const res = await fetch(GROQ_ENDPOINT, {
-          method: "POST",
+        if (!speechRecInstance) {
+          speechRecInstance = new SR();
+          speechRecInstance.lang = 'hi-IN';
+          speechRecInstance.continuous = true;
+          speechRecInstance.interimResults = true;
+
+          speechRecInstance.onresult = (event) => {
+            if (isSpeakingNow) return;
+            let finalChunk = '';
+            let interimChunk = '';
+            for (let i = event.resultIndex; i < event.results.length; i++) {
+              const t = event.results[i][0].transcript;
+              if (event.results[i].isFinal) finalChunk += t + ' ';
+              else interimChunk += t + ' ';
+            }
+            pulseAssistantDotGlow();
+            const liveText = (finalChunk + interimChunk).trim();
+            if (document.getElementById('assistant-transcript-box').style.display === 'block' && liveText) {
+              updateLiveCaptionDisplay(liveText);
+            }
+            if (finalChunk.trim()) {
+              handleSpokenPhrase(finalChunk.trim());
+            }
+          };
+
+          speechRecInstance.onerror = (event) => {
+            if (event.error === 'not-allowed' && showStatusToast) {
+              showToast('Mic permission denied');
+            }
+          };
+
+          speechRecInstance.onend = () => {
+            if (isAssistantMicActive || !isAssistantAwake) {
+              setTimeout(() => {
+                try { speechRecInstance.start(); } catch (e) {}
+              }, 250);
+            }
+          };
+        }
+        speechRecInstance.start();
+      } catch (e) {}
+    }
+
+    document.addEventListener('pointerdown', () => {
+      if (!speechRecInstance) {
+        startSpeechRecognitionEngine(false);
+      }
+    }, { once: true });
+
+    function renderAcademyAiHistory() {
+      const box = document.getElementById('academy-ai-history');
+      if (!box) return;
+      box.innerHTML = academyAiMessages.map(m => `
+        <div class="ai-msg-bubble ${m.role === 'user' ? 'ai-msg-user' : 'ai-msg-bot'}">${m.text}</div>
+      `).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function appendAcademyAiMessage(role, text) {
+      academyAiMessages.push({ role, text });
+      renderAcademyAiHistory();
+    }
+
+    async function sendAcademyAiText() {
+      const inp = document.getElementById('academy-ai-text-input');
+      const txt = inp.value.trim();
+      if (!txt) return;
+      inp.value = '';
+      await sendAcademyAiPrompt(txt);
+    }
+
+    async function sendAcademyAiPrompt(userText) {
+      appendAcademyAiMessage('user', userText);
+
+      if (!GROQ_API_KEY) {
+        const lower = userText.toLowerCase();
+        let reply = 'मैं Ranjan Sir Academy Admin App का असिस्टेंट हूँ, जिसे Ankesh ने बनाया है। Groq API key जुड़ने पर मैं पूरा AI उत्तर दूँगा।';
+        if (lower.includes('किसने बनाया') || lower.includes('who made') || lower.includes('बनाया है')) {
+          reply = 'मुझे Ankesh ने बनाया है, और मैं Ranjan Sir Academy Admin App के लिए काम करता हूँ।';
+        } else if (lower.includes('क्या कर सकते') || lower.includes('capabilities') || lower.includes('काम')) {
+          reply = 'मैं Ranjan Sir Academy Admin App में टैब खोलने, चैट भेजने, कैप्शन दिखाने/बंद करने और सवालों के जवाब देने में मदद करता हूँ।';
+        }
+        appendAcademyAiMessage('bot', reply);
+        speakAssistantReply(reply);
+        return;
+      }
+
+      try {
+        const recentHistory = academyAiMessages.slice(-8).map(m => ({
+          role: m.role === 'user' ? 'user' : 'assistant',
+          content: m.text
+        }));
+
+        const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+          method: 'POST',
           headers: {
-            "Content-Type": "application/json",
-            "Authorization": `Bearer ${GROQ_API_KEY}`
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${GROQ_API_KEY}`
           },
           body: JSON.stringify({
             model: GROQ_MODEL,
             messages: [
-              {
-                role: "system",
-                content: "You are a helpful Hindi/Hinglish voice assistant. Give clear, short answers in 1 to 2 sentences."
-              },
-              { role: "user", content: userText }
+              { role: 'system', content: ASSISTANT_SYSTEM_PROMPT },
+              ...recentHistory
             ],
-            temperature: 0.5,
-            max_tokens: 200
+            max_tokens: 250
           })
         });
-
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          const msg = data?.error?.message || `HTTP ${res.status} (${res.statusText})`;
-          showCaption(capErr, `Groq API एरर: ${msg}`);
-          showCaption(capAi, "");
-          return;
-        }
-        const reply = data?.choices?.[0]?.message?.content?.trim();
-        if (!reply) {
-          showCaption(capErr, "एरर: Groq से कोई जवाब नहीं मिला (empty response)।");
-          showCaption(capAi, "");
-          return;
-        }
-        clearError();
-        speakText(reply);
+        const data = await res.json();
+        const aiText = data?.choices?.[0]?.message?.content?.trim() || 'उत्तर नहीं मिल सका।';
+        appendAcademyAiMessage('bot', aiText);
+        speakAssistantReply(aiText);
       } catch (err) {
-        showCaption(capErr, `नेटवर्क / API एरर: ${err.message || err}`);
-        showCaption(capAi, "");
-      } finally {
-        chatSendBtn.disabled = false;
+        const errMsg = 'Groq API से संपर्क करने में समस्या आई।';
+        appendAcademyAiMessage('bot', errMsg);
+        speakAssistantReply(errMsg);
       }
     }
 
-    function handleVoiceCommand(rawText) {
-      const text = rawText.trim().toLowerCase();
-      if (!text) return;
-      clearError();
-      showCaption(capHeard, `आप: ${rawText}`);
-
-      // Open options
-      if (
-        text.includes("विकल्प") ||
-        text.includes("ऑप्शन") ||
-        text.includes("option") ||
-        text.includes("कौन कौन") ||
-        text.includes("कौन-कौन") ||
-        text.includes("theme list")
-      ) {
-        openOptionsMenu();
-        return;
-      }
-
-      // Apply selected option
-      if (
-        menuOpen &&
-        (text.includes("लगा दो") || text.includes("क्लिक") || text.includes("select") || text.includes("apply") || text.includes("ओके") || text.includes("यही"))
-      ) {
-        const chosen = THEMES[cursorIndex];
-        closeOptionsMenu();
-        applyThemeWithBricks(chosen.hex, chosen.name);
-        return;
-      }
-
-      // Cursor movement
-      if (text.includes("नीचे") || text.includes("down")) {
-        moveCursor("down");
-        return;
-      }
-      if (text.includes("ऊपर") || text.includes("up")) {
-        moveCursor("up");
-        return;
-      }
-      if (text.includes("दाएं") || text.includes("दाएँ") || text.includes("राइट") || text.includes("right")) {
-        moveCursor("right");
-        return;
-      }
-      if (text.includes("बाएं") || text.includes("बाएँ") || text.includes("लेफ्ट") || text.includes("left")) {
-        moveCursor("left");
-        return;
-      }
-
-      // Direct color change
-      for (const t of THEMES) {
-        if (t.match.some((m) => text.includes(m))) {
-          closeOptionsMenu();
-          applyThemeWithBricks(t.hex, t.name);
-          return;
-        }
-      }
-
-      // Otherwise ask Groq API
-      askGroqFallback(rawText);
+    function playUiSound(freq = 620, duration = 0.06, type = 'sine') {
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        if (!audioCtx) audioCtx = new Ctx();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
     }
 
-    async function startMic() {
-      if (micStarted) return;
-      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SpeechRecognition) {
-        showCaption(capErr, "एरर: इस ब्राउज़र में SpeechRecognition सपोर्ट नहीं है (Chrome इस्तेमाल करें)।");
-        return;
-      }
+    function showToast(msg) {
+      const toast = document.getElementById('custom-toast');
+      document.getElementById('toast-message').innerText = msg;
+      toast.classList.add('show');
+      setTimeout(() => { toast.classList.remove('show'); }, 2600);
+    }
+
+    function toggleProgressBar(show) {
+      const bar = document.getElementById('global-progress-bar');
+      if (bar) bar.style.display = show ? 'block' : 'none';
+    }
+
+    async function runFirebaseProgressTask(label, asyncFirebaseWork) {
+      const modal = document.getElementById('firebase-op-modal');
+      const fill = document.getElementById('fb-op-fill');
+      const pct = document.getElementById('fb-op-pct');
+      const title = document.getElementById('fb-op-title');
+      const sub = document.getElementById('fb-op-sub');
+
+      title.innerText = label || 'Syncing with Firebase...';
+      sub.innerText = 'Writing to Firebase...';
+      fill.style.width = '15%';
+      pct.innerText = '15%';
+      modal.style.display = 'flex';
+      toggleProgressBar(true);
 
       try {
-        await navigator.mediaDevices.getUserMedia({
-          audio: {
-            echoCancellation: true,
-            noiseSuppression: true,
-            autoGainControl: true
+        fill.style.width = '45%';
+        pct.innerText = '45%';
+        const result = await asyncFirebaseWork();
+
+        sub.innerText = 'Confirming sync from Firebase...';
+        fill.style.width = '82%';
+        pct.innerText = '82%';
+        await fetch(`${FIREBASE_URL}/.json?shallow=true`);
+
+        fill.style.width = '100%';
+        pct.innerText = '100%';
+        sub.innerText = 'Synced!';
+        await new Promise(r => setTimeout(r, 220));
+        return result;
+      } finally {
+        modal.style.display = 'none';
+        toggleProgressBar(false);
+      }
+    }
+
+    function isSirTagUser(uid, uObj = null) {
+      const u = uObj || (uid && userProfilesMap ? userProfilesMap[uid] : null);
+      if (!u) return false;
+      return u.isTeacher === true || u.teacherTag === true || u.role === 'teacher' || u.isSir === true;
+    }
+
+    function triggerExternalVideoUpload() {
+      showToast('Opening External Video Uploader...');
+      if (window.AppInventor && window.AppInventor.setWebViewString) {
+        window.AppInventor.setWebViewString("OPEN_URL:" + TARGET_UPLOADER_URL);
+      } else {
+        window.open(TARGET_UPLOADER_URL, '_blank');
+      }
+    }
+
+    function getFirstLetterLabel(text) {
+      if (!text) return "?";
+      const clean = String(text).trim();
+      return clean ? clean.charAt(0).toUpperCase() : "?";
+    }
+
+    function assignSpectrumColors(items) {
+      const n = items.length;
+      if (n === 0) return [];
+      const sortedIdx = items
+        .map((it, idx) => ({ idx, val: it.count }))
+        .sort((a, b) => a.val - b.val || a.idx - b.idx);
+
+      const colorMap = new Array(n);
+      sortedIdx.forEach((entry, pos) => {
+        let paletteIdx = 0;
+        if (n === 1) {
+          paletteIdx = SPECTRUM_7_COLORS.length - 1;
+        } else {
+          paletteIdx = Math.round((pos / (n - 1)) * (SPECTRUM_7_COLORS.length - 1));
+        }
+        colorMap[entry.idx] = SPECTRUM_7_COLORS[paletteIdx];
+      });
+      return colorMap;
+    }
+
+    function getUserDisplayName(uid) {
+      if (!uid) return 'Student';
+      if (uid === adminUser.id) return adminUser.name;
+      const u = userProfilesMap[uid];
+      return (u && u.name) ? u.name : ('Student (' + uid + ')');
+    }
+
+    function getUserDisplayDp(uid) {
+      if (uid === adminUser.id) return adminUser.dp;
+      const u = userProfilesMap[uid];
+      if (u && u.dp) return u.dp;
+      return 'https://api.dicebear.com/7.x/micah/svg?seed=' + encodeURIComponent(uid || 'User');
+    }
+
+    function renderStartupPodium() {
+      const overlay = document.getElementById('startup-podium-overlay');
+      const skel = document.getElementById('startup-podium-skeleton');
+      const stage = document.getElementById('startup-podium-stage');
+      const popLayer = document.getElementById('startup-pop-layer');
+
+      if (!overlay || hasShownStartupPodium) return;
+      overlay.style.display = 'flex';
+
+      const rankedStudents = Object.keys(userProfilesMap)
+        .filter(uid => !isSirTagUser(uid, userProfilesMap[uid]))
+        .map(uid => ({
+          id: uid,
+          score: userProfilesMap[uid].score || 0,
+          dp: getUserDisplayDp(uid)
+        }))
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 3);
+
+      if (!rankedStudents.length) return;
+
+      skel.style.display = 'none';
+      stage.style.display = 'flex';
+      spawnPopConfetti(popLayer, 18);
+
+      const rankLabels = ['1st', '2nd', '3rd'];
+      const rankClasses = ['tag-r1', 'tag-r2', 'tag-r3'];
+
+      stage.innerHTML = rankedStudents.map((st, i) => `
+        <div class="stage-slot slot-${i + 1}">
+          <div class="stage-avatar-wrap">
+            <img src="${st.dp}" class="stage-avatar" alt="Rank ${i + 1}">
+          </div>
+          <div class="stage-rank-tag ${rankClasses[i]}">${rankLabels[i]}</div>
+        </div>
+      `).join('');
+    }
+
+    function spawnPopConfetti(container, count = 16) {
+      if (!container) return;
+      const colors = ['#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6', '#ec4899'];
+      container.innerHTML = '';
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count;
+        const dist = 65 + (i % 4) * 22;
+        const dx = Math.round(Math.cos(angle) * dist) + 'px';
+        const dy = Math.round(Math.sin(angle) * dist - 20) + 'px';
+        const el = document.createElement('div');
+        el.className = 'pop-confetti';
+        el.style.background = colors[i % colors.length];
+        el.style.setProperty('--dx', dx);
+        el.style.setProperty('--dy', dy);
+        el.style.animationDelay = ((i % 5) * 0.12) + 's';
+        container.appendChild(el);
+      }
+    }
+
+    function dismissStartupPodium() {
+      playUiSound(520, 0.08, 'triangle');
+      const overlay = document.getElementById('startup-podium-overlay');
+      const card = document.getElementById('startup-podium-card');
+      if (!overlay || !card) return;
+      card.classList.add('smoke-collapsing');
+      setTimeout(() => {
+        overlay.style.display = 'none';
+        card.classList.remove('smoke-collapsing');
+        hasShownStartupPodium = true;
+      }, 360);
+    }
+
+    function closeConnectedOverlay(withSmoke = true, callback = null) {
+      if (!connectedOverlayEl && !connectedLineEl) {
+        activeConnectedState = null;
+        if (callback) callback();
+        return;
+      }
+      if (withSmoke) playUiSound(420, 0.07, 'sine');
+
+      const cardRef = connectedOverlayEl;
+      const lineRef = connectedLineEl;
+      connectedOverlayEl = null;
+      connectedLineEl = null;
+      activeConnectedState = null;
+
+      if (withSmoke) {
+        if (cardRef) cardRef.classList.add('smoke-collapsing');
+        if (lineRef) lineRef.classList.add('smoke-collapsing');
+        setTimeout(() => {
+          if (cardRef && cardRef.parentNode) cardRef.parentNode.removeChild(cardRef);
+          if (lineRef && lineRef.parentNode) lineRef.parentNode.removeChild(lineRef);
+          if (callback) callback();
+        }, 350);
+      } else {
+        if (cardRef && cardRef.parentNode) cardRef.parentNode.removeChild(cardRef);
+        if (lineRef && lineRef.parentNode) lineRef.parentNode.removeChild(lineRef);
+        if (callback) callback();
+      }
+    }
+
+    function positionStraightLineToCard(sourceEl, cardEl, lineEl) {
+      if (!sourceEl || !cardEl || !lineEl) return;
+      const sRect = sourceEl.getBoundingClientRect();
+      const cRect = cardEl.getBoundingClientRect();
+
+      const x1 = sRect.left + sRect.width / 2;
+      const y1 = sRect.top + sRect.height / 2;
+      const x2 = cRect.left + cRect.width / 2;
+      const y2 = cRect.bottom - 8;
+
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const len = Math.hypot(dx, dy);
+      const angleRad = Math.atan2(dy, dx);
+
+      lineEl.style.left = x1 + 'px';
+      lineEl.style.top = y1 + 'px';
+      lineEl.style.width = len + 'px';
+      lineEl.style.transform = `rotate(${angleRad}rad)`;
+    }
+
+    function openConnectedCard({ sourceEl, titleText, itemsList, showGoldControls = false, isLeaderboard = false }) {
+      playUiSound(680, 0.07, 'sine');
+
+      if (activeConnectedState && activeConnectedState.sourceEl === sourceEl) {
+        closeConnectedOverlay(true);
+        return;
+      }
+
+      closeConnectedOverlay(false);
+
+      const lineEl = document.createElement('div');
+      lineEl.className = 'straight-line-connector';
+      document.body.appendChild(lineEl);
+
+      const cardEl = document.createElement('div');
+      cardEl.className = 'connected-voter-card';
+      cardEl.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+          <div style="font-size:0.86rem; font-weight:800; color:var(--text-dark); flex:1; word-break:break-word;">${titleText}</div>
+          ${showGoldControls ? `<div class="gold-dot-btn" title="Search & Avatar View" onclick="toggleGoldToolbar(this)"></div>` : ''}
+          <button type="button" onclick="closeConnectedOverlay(true)" style="border:none; background:rgba(0,0,0,0.08); width:26px; height:26px; border-radius:50%; font-weight:800; cursor:pointer;">×</button>
+        </div>
+        <div class="conn-gold-toolbar" style="display:none; gap:6px; align-items:center; margin-bottom:8px;">
+          <input type="text" class="input-field conn-search-input" placeholder="Search name..." style="padding:7px 12px; font-size:0.78rem; flex:1;" oninput="filterConnectedItems(this)">
+          <button type="button" class="btn-submit btn-secondary conn-avatar-toggle" style="width:auto; margin:0; padding:7px 10px; font-size:0.72rem;" onclick="toggleConnectedAvatarOnly(this)" title="Avatar Only">
+            <i class="fa-solid fa-user-circle"></i>
+          </button>
+        </div>
+        <div class="conn-items-body" style="overflow-y:auto; flex:1;">
+          <div class="skeleton-shimmer" style="height:36px; margin-bottom:6px;"></div>
+          <div class="skeleton-shimmer" style="height:36px;"></div>
+        </div>
+      `;
+      document.body.appendChild(cardEl);
+
+      connectedLineEl = lineEl;
+      connectedOverlayEl = cardEl;
+      activeConnectedState = {
+        sourceEl,
+        itemsList: itemsList || [],
+        avatarOnly: false,
+        searchQuery: '',
+        isLeaderboard
+      };
+
+      positionStraightLineToCard(sourceEl, cardEl, lineEl);
+
+      setTimeout(() => {
+        if (!activeConnectedState) return;
+        renderConnectedCardItems();
+        positionStraightLineToCard(sourceEl, cardEl, lineEl);
+      }, 140);
+    }
+
+    function toggleGoldToolbar(dotEl) {
+      playUiSound(760, 0.05, 'triangle');
+      const card = dotEl.closest('.connected-voter-card');
+      const bar = card ? card.querySelector('.conn-gold-toolbar') : null;
+      if (!bar) return;
+      bar.style.display = (bar.style.display === 'none' || !bar.style.display) ? 'flex' : 'none';
+    }
+
+    function filterConnectedItems(inp) {
+      if (!activeConnectedState) return;
+      activeConnectedState.searchQuery = (inp.value || '').trim().toLowerCase();
+      renderConnectedCardItems();
+    }
+
+    function toggleConnectedAvatarOnly(btn) {
+      if (!activeConnectedState) return;
+      playUiSound(640, 0.05, 'sine');
+      activeConnectedState.avatarOnly = !activeConnectedState.avatarOnly;
+      btn.style.background = activeConnectedState.avatarOnly ? 'rgba(234,179,8,0.45)' : 'rgba(255,255,255,0.65)';
+      renderConnectedCardItems();
+    }
+
+    function renderConnectedCardItems() {
+      if (!connectedOverlayEl || !activeConnectedState) return;
+      const body = connectedOverlayEl.querySelector('.conn-items-body');
+      if (!body) return;
+
+      const { itemsList, avatarOnly, searchQuery, isLeaderboard } = activeConnectedState;
+      const filtered = (itemsList || []).filter(item => {
+        if (!searchQuery) return true;
+        return (item.name || '').toLowerCase().includes(searchQuery);
+      });
+
+      if (!filtered.length) {
+        body.innerHTML = `<div style="text-align:center; font-size:0.78rem; color:var(--text-muted); padding:14px;">No matching users found.</div>`;
+        return;
+      }
+
+      if (avatarOnly) {
+        body.innerHTML = `
+          <div style="display:flex; flex-wrap:wrap; gap:10px; justify-content:center; padding:6px;">
+            ${filtered.map(it => `
+              <img src="${it.dp}" onclick="openTopLayerProfile('${it.uid}')" style="width:46px; height:46px; border-radius:50%; object-fit:cover; border:2px solid #fff; cursor:pointer; box-shadow:0 4px 10px rgba(0,0,0,0.15);" title="${it.name}">
+            `).join('')}
+          </div>
+        `;
+      } else {
+        body.innerHTML = filtered.map((it, i) => `
+          <div class="seen-list-item" onclick="openTopLayerProfile('${it.uid}')" style="cursor:pointer;">
+            ${isLeaderboard ? `<span style="font-weight:800; font-size:0.78rem; width:22px;">#${i + 1}</span>` : ''}
+            <img src="${it.dp}" class="seen-list-avatar">
+            <div style="flex:1; font-size:0.84rem; font-weight:800;">${it.name}</div>
+            ${isLeaderboard ? `<span style="font-size:0.78rem; font-weight:800; color:#15803d;">${it.score} pts</span>` : ''}
+          </div>
+        `).join('');
+      }
+    }
+
+    document.getElementById('main-content-scroll').addEventListener('scroll', () => {
+      if (activeConnectedState && connectedOverlayEl && connectedLineEl) {
+        positionStraightLineToCard(activeConnectedState.sourceEl, connectedOverlayEl, connectedLineEl);
+      }
+    });
+
+    function openTopLayerProfile(uid) {
+      if (!uid) return;
+      if (uid === adminUser.id) {
+        document.getElementById('m-dp').src = adminUser.dp;
+        document.getElementById('m-name').innerText = adminUser.name;
+        document.getElementById('m-role').innerText = 'Principal / Admin';
+        document.getElementById('m-details-body').innerHTML = `<p><strong>Role:</strong> Academy Admin</p>`;
+        document.getElementById('top-layer-profile-modal').style.display = 'flex';
+        return;
+      }
+      const u = userProfilesMap[uid];
+      if (!u) return;
+
+      const isSir = isSirTagUser(uid, u);
+      document.getElementById('m-dp').src = getUserDisplayDp(uid);
+      document.getElementById('m-name').innerText = u.name || 'Student';
+
+      if (isSir) {
+        document.getElementById('m-role').innerHTML = `SIR <span class="sir-badge-pill">SIR</span>`;
+        document.getElementById('m-details-body').innerHTML = `<p><strong>Tag:</strong> SIR</p>`;
+      } else {
+        const b = getScoreBreakdown(uid);
+        document.getElementById('m-role').innerText = u.isBlocked ? 'Student (Blocked)' : 'Student';
+        document.getElementById('m-details-body').innerHTML = `
+          <p><strong>Roll No:</strong> ${u.roll || 'N/A'}</p>
+          <p><strong>Class:</strong> ${u.classVal || 'N/A'}</p>
+          <p><strong>Board:</strong> ${u.board || 'N/A'}</p>
+          <p style="margin-top:6px;"><strong>Quiz:</strong> ${b.quizScore} + <strong>Paper:</strong> ${b.paperScore} = <strong>${b.baseScore}</strong></p>
+          <p><strong>Adjustment:</strong> ${b.adjustment >= 0 ? '+' + b.adjustment : b.adjustment} → <strong>Final Score: ${b.finalScore}</strong></p>
+        `;
+      }
+      document.getElementById('top-layer-profile-modal').style.display = 'flex';
+    }
+
+    function closeTopLayerProfileModal() {
+      document.getElementById('top-layer-profile-modal').style.display = 'none';
+    }
+
+    function getScoreBreakdown(uid) {
+      const u = userProfilesMap[uid] || {};
+      let quizScore = 0;
+      quizzesList.forEach(q => {
+        if (q && q.responses && q.responses[uid] === q.correctIndex) quizScore += 1;
+      });
+
+      let paperScore = 0;
+      papersList.forEach(p => {
+        if (p && p.isPublished && p.paperSubmissions && p.paperSubmissions[uid]) {
+          paperScore += (p.paperSubmissions[uid].earnedPoints || 0);
+        }
+      });
+
+      const baseScore = quizScore + paperScore;
+      const totalStored = (typeof u.score === 'number') ? u.score : baseScore;
+      const adjustment = (typeof u.adminScoreAdj === 'number') ? u.adminScoreAdj : (totalStored - baseScore);
+      const finalScore = baseScore + adjustment;
+
+      return { quizScore, paperScore, baseScore, adjustment, finalScore };
+    }
+
+    async function fetchData() {
+      try {
+        const res = await fetch(`${FIREBASE_URL}/.json`);
+        const data = await res.json();
+        if (!data) return;
+
+        userProfilesMap = data.UsersMap || {};
+        if (!hasShownStartupPodium) {
+          renderStartupPodium();
+        }
+
+        if (data.homePosts) {
+          homePosts = Array.isArray(data.homePosts) ? data.homePosts.filter(Boolean) : Object.values(data.homePosts).filter(Boolean);
+        } else {
+          homePosts = [];
+        }
+        renderVideosList();
+
+        if (data.Quizzes) {
+          quizzesList = Array.isArray(data.Quizzes) ? data.Quizzes.filter(Boolean) : Object.values(data.Quizzes).filter(Boolean);
+        } else {
+          quizzesList = [];
+        }
+        renderQuizzesList();
+
+        if (data.Papers) {
+          papersList = Array.isArray(data.Papers) ? data.Papers.filter(Boolean) : Object.values(data.Papers).filter(Boolean);
+        } else {
+          papersList = [];
+        }
+        renderPapersList();
+
+        if (data.Polls) {
+          pollsList = Array.isArray(data.Polls) ? data.Polls.filter(Boolean) : Object.values(data.Polls).filter(Boolean);
+        } else {
+          pollsList = [];
+        }
+        renderPollsList();
+
+        if (data.SavedLives) {
+          savedLivesList = Array.isArray(data.SavedLives) ? data.SavedLives.filter(Boolean) : Object.values(data.SavedLives).filter(Boolean);
+        } else {
+          savedLivesList = [];
+        }
+        renderPastLivesList();
+
+        if (data.liveVideoData) {
+          currentLiveObj = data.liveVideoData;
+        } else {
+          currentLiveObj = null;
+        }
+
+        if (data.GameMode && typeof data.GameMode === 'object') {
+          gameModeState = {
+            enabled: Boolean(data.GameMode.enabled || data.GameMode.active),
+            url: data.GameMode.url || data.GameMode.link || ""
+          };
+        } else {
+          gameModeState = {
+            enabled: Boolean(data.gameMode),
+            url: data.gameLink || data.gameUrl || ""
+          };
+        }
+        syncGameModeInputs();
+        renderGiveSirTagList();
+
+        const rawChat = data.GlobalChat
+          ? (Array.isArray(data.GlobalChat) ? data.GlobalChat.filter(Boolean) : Object.values(data.GlobalChat).filter(Boolean))
+          : [];
+        const dedupedChat = deduplicateChatMessages(rawChat);
+        const sig = dedupedChat.map(m => `${m.msgId}:${selectedMessageIds.has(m.msgId) ? 1 : 0}:${m.text || ''}:${m.imageUrl || ''}`).join('|');
+        if (sig !== lastRenderedChatSignature) {
+          lastRenderedChatSignature = sig;
+          currentChatList = dedupedChat;
+          renderChatMessages(currentChatList);
+        }
+      } catch (e) {}
+    }
+
+    fetchData();
+    setInterval(fetchData, 2000);
+
+    function switchTab(tabName) {
+      closeConnectedOverlay(false);
+      document.querySelectorAll('.view-section').forEach(s => s.classList.remove('active'));
+      document.getElementById('view-' + tabName).classList.add('active');
+
+      const tabMap = { 'videos': 0, 'quizzes': 1, 'polls': 2, 'live': 3, 'chat': 4 };
+      const navItems = document.querySelectorAll('.nav-item');
+      navItems.forEach(i => i.classList.remove('active'));
+      if (navItems[tabMap[tabName]]) navItems[tabMap[tabName]].classList.add('active');
+
+      document.getElementById('chat-bar-wrapper').style.display = (tabName === 'chat') ? 'flex' : 'none';
+      if (tabName === 'chat') {
+        setTimeout(scrollChatToBottom, 80);
+      } else {
+        isChatSelectMode = false;
+        selectedMessageIds.clear();
+        updateChatSideActionBar();
+      }
+      if (tabName === 'live') {
+        syncGameModeInputs();
+        renderGiveSirTagList();
+      }
+    }
+
+    function switchQuizSubTab(subType) {
+      closeConnectedOverlay(false);
+      ['single', 'papers', 'gemini'].forEach(k => {
+        document.getElementById('subtab-btn-' + k).classList.toggle('active', k === subType);
+        document.getElementById('quiz-subview-' + k).style.display = (k === subType) ? 'block' : 'none';
+      });
+      if (subType === 'gemini') {
+        initAcademyAiSubTab();
+      }
+    }
+
+    function initAcademyAiSubTab() {
+      renderAcademyAiHistory();
+    }
+
+    function showAIPromptGuide() { document.getElementById('ai-prompt-modal').style.display = 'flex'; }
+    function closeAIPromptGuide() { document.getElementById('ai-prompt-modal').style.display = 'none'; }
+
+    function scrollChatToBottom() {
+      const chatContainer = document.getElementById('chat-messages-container');
+      if (chatContainer) chatContainer.scrollTop = chatContainer.scrollHeight;
+    }
+
+    function uploadFileToCloudinary(file) {
+      return new Promise((resolve, reject) => {
+        const url = `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`;
+        const formData = new FormData();
+        formData.append('file', file);
+        formData.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
+
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', url, true);
+        xhr.onload = () => {
+          if (xhr.status === 200) {
+            const res = JSON.parse(xhr.responseText);
+            resolve(res.secure_url);
+          } else {
+            reject(new Error('Upload failed'));
+          }
+        };
+        xhr.onerror = () => reject(new Error('Network error'));
+        xhr.send(formData);
+      });
+    }
+
+    /* 1. Videos */
+    async function postVideo() {
+      const title = document.getElementById('v-title').value.trim();
+      const videoId = document.getElementById('v-id').value.trim();
+      if (!title || !videoId) { showToast('Fill all video details'); return; }
+
+      await runFirebaseProgressTask('Publishing Video...', async () => {
+        const nextPosts = [{ id: 'vid_' + Date.now(), title, videoId, date: new Date().toLocaleDateString() }, ...homePosts];
+        await fetch(`${FIREBASE_URL}/homePosts.json`, { method: 'PUT', body: JSON.stringify(nextPosts) });
+        homePosts = nextPosts;
+      });
+
+      document.getElementById('v-title').value = '';
+      document.getElementById('v-id').value = '';
+      renderVideosList();
+      showToast('Video Published!');
+    }
+
+    async function deleteVideoItem(idx) {
+      const target = homePosts[idx];
+      if (!target) return;
+
+      await runFirebaseProgressTask('Deleting Video...', async () => {
+        if (target._fromPostsPath) {
+          const res = await fetch(`${FIREBASE_URL}/posts.json`);
+          const raw = await res.json();
+          if (raw && typeof raw === 'object') {
+            const entries = Object.entries(raw);
+            const matchEntry = entries.find(([, val]) => val && (val.id === target.id || val.title === target.title));
+            if (matchEntry) {
+              await fetch(`${FIREBASE_URL}/posts/${matchEntry[0]}.json`, { method: 'DELETE' });
+            }
+          }
+        } else {
+          const updated = homePosts.filter((item, i) => !(i === idx && !item._fromPostsPath));
+          await fetch(`${FIREBASE_URL}/homePosts.json`, { method: 'PUT', body: JSON.stringify(updated) });
+        }
+      });
+
+      await fetchData();
+      showToast('Video Deleted!');
+    }
+
+    function previewVideoItem(idx) {
+      const v = homePosts[idx];
+      if (!v) return;
+      const isCloud = v.media && v.media.video && v.media.video.provider === 'cloudinary';
+      const url = isCloud ? v.media.video.url : (v.videoId || v.videoUrl || v.url || '');
+      if (!url) { showToast('No video URL found'); return; }
+      if (isCloud) {
+        window.open(url, '_blank');
+      } else {
+        const m = String(url).match(/(?:v=|\/embed\/|youtu\.be\/|\/shorts\/)([a-zA-Z0-9_-]{11})/);
+        const vidId = m ? m[1] : String(url).trim();
+        window.open(`https://www.youtube.com/watch?v=${vidId}`, '_blank');
+      }
+    }
+
+    function renderVideosList() {
+      const container = document.getElementById('videos-list-container');
+      container.innerHTML = '';
+      if (!homePosts.length) {
+        container.innerHTML = '<div class="card">No Videos</div>';
+        return;
+      }
+
+      homePosts.forEach((v, idx) => {
+        const isCloud = v.media && v.media.video && v.media.video.provider === 'cloudinary';
+        const rawYt = v.videoId || v.videoUrl || v.url || '';
+        const ytMatch = String(rawYt).match(/(?:v=|\/embed\/|youtu\.be\/|\/shorts\/)([a-zA-Z0-9_-]{11})/);
+        const ytId = ytMatch ? ytMatch[1] : (/^[a-zA-Z0-9_-]{11}$/.test(String(rawYt).trim()) ? String(rawYt).trim() : '');
+        const thumb = isCloud
+          ? (v.media.thumbnail ? v.media.thumbnail.url : 'https://placehold.co/400x200?text=Cloudinary+Video')
+          : (ytId ? `https://img.youtube.com/vi/${ytId}/hqdefault.jpg` : 'https://placehold.co/400x200?text=Video');
+
+        container.innerHTML += `
+          <div class="card" style="padding:12px;">
+            <div onclick="previewVideoItem(${idx})" style="cursor:pointer;">
+              <img src="${thumb}" style="width:100%; height:150px; object-fit:cover; border-radius:18px; border:1.5px solid var(--card-border); margin-bottom:10px;" onerror="this.src='https://placehold.co/400x200?text=Video'">
+              <div style="font-weight:800; font-size:0.9rem;">${v.title || 'Video'}</div>
+              <div style="font-size:0.7rem; color:var(--text-muted);">${isCloud ? 'Cloudinary Video' : 'YouTube Video'} • Tap to watch</div>
+            </div>
+            <button class="btn-submit btn-danger" type="button" onclick="deleteVideoItem(${idx})"><i class="fa-solid fa-trash"></i> Delete</button>
+          </div>
+        `;
+      });
+    }
+
+    /* 2. Single Quiz */
+    async function postQuiz() {
+      const text = document.getElementById('q-text').value.trim();
+      const opt0 = document.getElementById('q-opt-0').value.trim();
+      const opt1 = document.getElementById('q-opt-1').value.trim();
+      const opt2 = document.getElementById('q-opt-2').value.trim();
+      const opt3 = document.getElementById('q-opt-3').value.trim();
+
+      let correctIdx = 0;
+      document.getElementsByName('quizCorrect').forEach((r, idx) => { if (r.checked) correctIdx = idx; });
+
+      if (!text || !opt0 || !opt1) { showToast('Question & 2 options required'); return; }
+
+      await runFirebaseProgressTask('Publishing Quiz...', async () => {
+        const newQ = {
+          id: 'quiz_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7),
+          question: text,
+          options: [opt0, opt1, opt2, opt3].filter(o => o !== ''),
+          correctIndex: correctIdx,
+          isAnswersDisabled: false,
+          responses: {}
+        };
+        const nextList = [newQ, ...quizzesList];
+        await fetch(`${FIREBASE_URL}/Quizzes.json`, { method: 'PUT', body: JSON.stringify(nextList) });
+        quizzesList = nextList;
+      });
+
+      document.getElementById('q-text').value = '';
+      document.getElementById('q-opt-0').value = '';
+      document.getElementById('q-opt-1').value = '';
+      document.getElementById('q-opt-2').value = '';
+      document.getElementById('q-opt-3').value = '';
+      renderQuizzesList();
+      showToast('Quiz Published!');
+    }
+
+    async function toggleQuizDisableAnswers(id) {
+      const q = quizzesList.find(item => item.id === id);
+      if (!q) return;
+      const nextState = !q.isAnswersDisabled;
+
+      await runFirebaseProgressTask(nextState ? 'Locking Quiz...' : 'Unlocking Quiz...', async () => {
+        q.isAnswersDisabled = nextState;
+        await fetch(`${FIREBASE_URL}/Quizzes.json`, { method: 'PUT', body: JSON.stringify(quizzesList) });
+      });
+
+      renderQuizzesList();
+      showToast(nextState ? 'Answers Disabled!' : 'Answers Enabled!');
+    }
+
+    async function deleteQuiz(id) {
+      const quizToDelete = quizzesList.find(q => q.id === id);
+      if (!quizToDelete) return;
+
+      await runFirebaseProgressTask('Deleting Quiz...', async () => {
+        if (quizToDelete.responses) {
+          for (const uid in quizToDelete.responses) {
+            if (quizToDelete.responses[uid] === quizToDelete.correctIndex && userProfilesMap[uid]) {
+              userProfilesMap[uid].score = (userProfilesMap[uid].score || 0) - 1;
+            }
+          }
+          await fetch(`${FIREBASE_URL}/UsersMap.json`, { method: 'PUT', body: JSON.stringify(userProfilesMap) });
+        }
+        quizzesList = quizzesList.filter(q => q.id !== id);
+        await fetch(`${FIREBASE_URL}/Quizzes.json`, { method: 'PUT', body: JSON.stringify(quizzesList) });
+      });
+
+      renderQuizzesList();
+      showToast('Quiz Deleted!');
+    }
+
+    function renderQuizzesList() {
+      const container = document.getElementById('quizzes-list-container');
+      container.innerHTML = '';
+      if (!quizzesList.length) {
+        container.innerHTML = '<div class="card">No Quizzes</div>';
+        return;
+      }
+
+      quizzesList.forEach(q => {
+        const resp = q.responses || {};
+        const stats = q.options.map((optText, idx) => {
+          let count = 0;
+          for (const uid in resp) {
+            if (resp[uid] === idx) count++;
+          }
+          return { text: optText, index: idx, count };
+        });
+
+        const colors = assignSpectrumColors(stats);
+        const maxVotes = Math.max(1, ...stats.map(s => s.count));
+
+        const graphColsHtml = stats.map((st, i) => {
+          const heightPercent = Math.max(12, Math.round((st.count / maxVotes) * 100));
+          const firstLetter = getFirstLetterLabel(st.text);
+          const barBg = colors[i];
+          return `
+            <div class="graph-bar-col">
+              <div class="graph-bar-value">${st.count}</div>
+              <div class="graph-building-bar" style="height:${heightPercent}%; background:${barBg};" onclick="onQuizBarClick(this, '${q.id}', ${st.index})"></div>
+              <div class="graph-bar-label">${firstLetter}</div>
+            </div>
+          `;
+        }).join('');
+
+        const totalResponses = Object.keys(resp).length;
+        const isDisabled = Boolean(q.isAnswersDisabled);
+
+        container.innerHTML += `
+          <div class="card">
+            <div style="font-weight:800; font-size:0.9rem; margin-bottom:4px;">${q.question}</div>
+            <div style="font-size:0.72rem; color:var(--text-muted); margin-bottom:8px;">
+              Responses: ${totalResponses} | ${isDisabled ? 'Locked' : 'Open'}
+            </div>
+            <div class="graph-container">${graphColsHtml}</div>
+            <div style="display:flex; gap:8px; margin-top:12px;">
+              <button class="btn-submit btn-warning" style="flex:1; padding:10px; font-size:0.8rem;" onclick="toggleQuizDisableAnswers('${q.id}')">
+                <i class="fa-solid ${isDisabled ? 'fa-lock-open' : 'fa-lock'}"></i> ${isDisabled ? 'Enable Answers' : 'Disable Answers'}
+              </button>
+              <button class="btn-submit btn-danger" style="width:auto; margin:0; padding:10px 14px;" onclick="deleteQuiz('${q.id}')"><i class="fa-solid fa-trash"></i></button>
+            </div>
+          </div>
+        `;
+      });
+    }
+
+    function onQuizBarClick(barEl, quizId, optIdx) {
+      const q = quizzesList.find(item => item.id === quizId);
+      if (!q) return;
+      const resp = q.responses || {};
+      const uids = Object.keys(resp).filter(uid => resp[uid] === optIdx);
+      const itemsList = uids.map(uid => ({
+        uid,
+        name: getUserDisplayName(uid),
+        dp: getUserDisplayDp(uid)
+      }));
+
+      openConnectedCard({
+        sourceEl: barEl,
+        titleText: q.options[optIdx] || 'Option',
+        itemsList,
+        showGoldControls: true,
+        isLeaderboard: false
+      });
+    }
+
+    /* 3. Polls */
+    function addPollOptionInput() {
+      const box = document.getElementById('poll-options-dynamic-box');
+      const count = box.querySelectorAll('.poll-opt-input-row').length;
+      if (count >= 10) { showToast('Max 10 options allowed'); return; }
+      const div = document.createElement('div');
+      div.className = 'poll-opt-input-row';
+      div.style.cssText = "display:flex; gap:8px; align-items:center; margin-bottom:8px;";
+      div.innerHTML = `<input type="text" class="input-field poll-opt-val" placeholder="Option ${count + 1}">`;
+      box.appendChild(div);
+    }
+
+    async function postPoll() {
+      const title = document.getElementById('poll-title').value.trim();
+      const optionInputs = document.querySelectorAll('.poll-opt-val');
+      const optionsArr = [];
+      optionInputs.forEach(i => {
+        if (i.value.trim() !== '') optionsArr.push({ text: i.value.trim(), voters: {} });
+      });
+      if (!title || optionsArr.length < 2) { showToast('Title and at least 2 options required'); return; }
+
+      await runFirebaseProgressTask('Publishing Poll...', async () => {
+        const nextPolls = [{ id: 'poll_' + Date.now(), title, options: optionsArr }, ...pollsList];
+        await fetch(`${FIREBASE_URL}/Polls.json`, { method: 'PUT', body: JSON.stringify(nextPolls) });
+        pollsList = nextPolls;
+      });
+
+      document.getElementById('poll-title').value = '';
+      renderPollsList();
+      showToast('Poll Published!');
+    }
+
+    async function deletePoll(id) {
+      closeConnectedOverlay(false);
+      await runFirebaseProgressTask('Deleting Poll...', async () => {
+        pollsList = pollsList.filter(p => p.id !== id);
+        await fetch(`${FIREBASE_URL}/Polls.json`, { method: 'PUT', body: JSON.stringify(pollsList) });
+      });
+      renderPollsList();
+      showToast('Poll Deleted!');
+    }
+
+    function renderPollsList() {
+      const container = document.getElementById('polls-list-container');
+      container.innerHTML = '';
+      if (!pollsList.length) {
+        container.innerHTML = '<div class="card">No Active Polls</div>';
+        return;
+      }
+
+      pollsList.forEach(p => {
+        const stats = p.options.map((opt, idx) => ({
+          text: opt.text,
+          origIndex: idx,
+          count: Object.keys(opt.voters || {}).length
+        }));
+        const totalVotes = stats.reduce((acc, s) => acc + s.count, 0);
+        const colors = assignSpectrumColors(stats);
+        const maxVotes = Math.max(1, ...stats.map(s => s.count));
+
+        const graphColsHtml = stats.map((opt, i) => {
+          const heightPercent = Math.max(12, Math.round((opt.count / maxVotes) * 100));
+          const firstLetter = getFirstLetterLabel(opt.text);
+          return `
+            <div class="graph-bar-col">
+              <div class="graph-bar-value">${opt.count}</div>
+              <div class="graph-building-bar" style="height:${heightPercent}%; background:${colors[i]};" onclick="onPollBarClick(this, '${p.id}', ${opt.origIndex})"></div>
+              <div class="graph-bar-label">${firstLetter}</div>
+            </div>
+          `;
+        }).join('');
+
+        container.innerHTML += `
+          <div class="card">
+            <div style="font-weight:800; font-size:0.9rem; margin-bottom:4px;">${p.title}</div>
+            <div style="font-size:0.72rem; color:var(--text-muted); margin-bottom:8px;">Total Votes: ${totalVotes}</div>
+            <div class="graph-container">${graphColsHtml}</div>
+            <button class="btn-submit btn-danger" style="margin-top:12px;" onclick="deletePoll('${p.id}')"><i class="fa-solid fa-trash"></i> Delete Poll</button>
+          </div>
+        `;
+      });
+    }
+
+    function onPollBarClick(barEl, pollId, optIdx) {
+      const poll = pollsList.find(p => p.id === pollId);
+      if (!poll) return;
+      const opt = poll.options[optIdx];
+      const voterIds = Object.keys((opt && opt.voters) || {});
+      const itemsList = voterIds.map(uid => ({
+        uid,
+        name: getUserDisplayName(uid),
+        dp: getUserDisplayDp(uid)
+      }));
+
+      openConnectedCard({
+        sourceEl: barEl,
+        titleText: opt ? opt.text : 'Option',
+        itemsList,
+        showGoldControls: true,
+        isLeaderboard: false
+      });
+    }
+
+    /* 4. Live, Game Mode & Give Sir Tag */
+    async function startLiveStream() {
+      const title = document.getElementById('live-stream-title').value.trim() || 'Academy Live Stream';
+      const rawId = document.getElementById('live-stream-id').value.trim();
+      if (!rawId) { showToast('Enter Video ID / URL'); return; }
+
+      const m = rawId.match(/(?:v=|\/embed\/|youtu\.be\/|\/shorts\/)([a-zA-Z0-9_-]{11})/);
+      const videoId = m ? m[1] : rawId;
+
+      await runFirebaseProgressTask('Starting Live Stream...', async () => {
+        const liveObj = { title, videoId, date: new Date().toLocaleDateString() };
+        await fetch(`${FIREBASE_URL}/liveVideoData.json`, { method: 'PUT', body: JSON.stringify(liveObj) });
+        currentLiveObj = liveObj;
+      });
+
+      showToast('Live Stream Started!');
+    }
+
+    async function endLiveStream() {
+      await runFirebaseProgressTask('Stopping Live Stream...', async () => {
+        if (currentLiveObj && currentLiveObj.videoId) {
+          const nextSaved = [{ id: 'live_' + Date.now(), ...currentLiveObj }, ...savedLivesList];
+          await fetch(`${FIREBASE_URL}/SavedLives.json`, { method: 'PUT', body: JSON.stringify(nextSaved) });
+          savedLivesList = nextSaved;
+        }
+        await fetch(`${FIREBASE_URL}/liveVideoData.json`, { method: 'DELETE' });
+        currentLiveObj = null;
+      });
+
+      document.getElementById('live-stream-title').value = '';
+      document.getElementById('live-stream-id').value = '';
+      renderPastLivesList();
+      showToast('Live Ended & Saved!');
+    }
+
+    async function deleteSavedLive(id) {
+      await runFirebaseProgressTask('Deleting Saved Live...', async () => {
+        savedLivesList = savedLivesList.filter(l => l.id !== id);
+        await fetch(`${FIREBASE_URL}/SavedLives.json`, { method: 'PUT', body: JSON.stringify(savedLivesList) });
+      });
+      renderPastLivesList();
+      showToast('Saved Live Deleted!');
+    }
+
+    function renderPastLivesList() {
+      const container = document.getElementById('past-lives-container');
+      container.innerHTML = '';
+      if (!savedLivesList.length) {
+        container.innerHTML = '<div class="card">No Recorded Live Classes Saved</div>';
+        return;
+      }
+      savedLivesList.forEach(l => {
+        container.innerHTML += `
+          <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
+            <div>
+              <div style="font-weight:800; font-size:0.9rem;">${l.title}</div>
+              <div style="font-size:0.75rem; color:var(--text-muted);">ID: ${l.videoId} | Date: ${l.date || ''}</div>
+            </div>
+            <button class="btn-submit btn-danger" style="width:auto; margin:0;" onclick="deleteSavedLive('${l.id}')"><i class="fa-solid fa-trash"></i></button>
+          </div>
+        `;
+      });
+    }
+
+    function syncGameModeInputs() {
+      const urlEl = document.getElementById('game-mode-url-input');
+      const chkEl = document.getElementById('game-mode-tick-checkbox');
+      if (urlEl && document.activeElement !== urlEl) {
+        urlEl.value = gameModeState.url || '';
+      }
+      if (chkEl) {
+        chkEl.checked = Boolean(gameModeState.enabled);
+      }
+    }
+
+    async function toggleGameModeTick() {
+      const chkEl = document.getElementById('game-mode-tick-checkbox');
+      const urlEl = document.getElementById('game-mode-url-input');
+      const enabled = Boolean(chkEl.checked);
+      const url = (urlEl ? urlEl.value.trim() : '') || gameModeState.url || '';
+
+      if (enabled && !url) {
+        chkEl.checked = false;
+        showToast('Enter Game URL first');
+        return;
+      }
+
+      await runFirebaseProgressTask(enabled ? 'Enabling Game Mode...' : 'Disabling Game Mode...', async () => {
+        const payload = { enabled, active: enabled, url, link: url };
+        await fetch(`${FIREBASE_URL}/GameMode.json`, { method: 'PUT', body: JSON.stringify(payload) });
+        gameModeState = { enabled, url };
+      });
+
+      showToast(enabled ? 'Game Mode Live!' : 'Game Mode Off!');
+    }
+
+    function renderGiveSirTagList() {
+      const container = document.getElementById('give-sir-tag-list');
+      if (!container) return;
+      const q = (document.getElementById('sir-tag-search-input')?.value || '').trim().toLowerCase();
+
+      const list = Object.keys(userProfilesMap)
+        .map(uid => ({ uid, ...userProfilesMap[uid], isSir: isSirTagUser(uid, userProfilesMap[uid]) }))
+        .filter(u => !q || (u.name || '').toLowerCase().includes(q))
+        .sort((a, b) => {
+          if (a.isSir !== b.isSir) return a.isSir ? -1 : 1;
+          return (a.name || '').localeCompare(b.name || '');
+        });
+
+      if (!list.length) {
+        container.innerHTML = `<div style="font-size:0.78rem; color:var(--text-muted); text-align:center; padding:12px;">No users found.</div>`;
+        return;
+      }
+
+      container.innerHTML = list.map(u => `
+        <div class="seen-list-item">
+          <img src="${getUserDisplayDp(u.uid)}" class="seen-list-avatar" onclick="openTopLayerProfile('${u.uid}')">
+          <div style="flex:1; font-weight:800; font-size:0.86rem;">
+            ${u.name || 'Student'} ${u.isSir ? '<span class="sir-badge-pill">SIR</span>' : ''}
+          </div>
+          <input type="checkbox" ${u.isSir ? 'checked' : ''} onchange="toggleUserSirTag('${u.uid}', this.checked)" style="width:19px; height:19px; accent-color:#15803d; cursor:pointer;">
+        </div>
+      `).join('');
+    }
+
+    async function toggleUserSirTag(uid, checked) {
+      if (!userProfilesMap[uid]) return;
+      await runFirebaseProgressTask(checked ? 'Granting SIR Tag...' : 'Removing SIR Tag...', async () => {
+        userProfilesMap[uid].isTeacher = Boolean(checked);
+        userProfilesMap[uid].isSir = Boolean(checked);
+        await fetch(`${FIREBASE_URL}/UsersMap/${uid}/isTeacher.json`, { method: 'PUT', body: JSON.stringify(Boolean(checked)) });
+        await fetch(`${FIREBASE_URL}/UsersMap/${uid}/isSir.json`, { method: 'PUT', body: JSON.stringify(Boolean(checked)) });
+      });
+      renderGiveSirTagList();
+      showToast(checked ? 'SIR Tag Added!' : 'SIR Tag Removed!');
+    }
+
+    /* 5. Group Chat */
+    function deduplicateChatMessages(arr) {
+      const seenIds = new Set();
+      const out = [];
+      (arr || []).forEach(m => {
+        if (!m) return;
+        const key = m.msgId || `${m.senderId}_${m.timestamp}_${m.text || ''}_${m.imageUrl || ''}`;
+        if (seenIds.has(key)) return;
+        seenIds.add(key);
+        out.push(m);
+      });
+      out.sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+      return out;
+    }
+
+    function setReplyMessage(msgId, senderName, text) {
+      replyingToMsg = { msgId, senderName, text };
+      document.getElementById('reply-preview-text').innerText = `Replying to ${senderName}: ${text || '[Photo]'}`;
+      document.getElementById('reply-preview-box').style.display = 'flex';
+      document.getElementById('chat-input-msg').focus();
+    }
+
+    function cancelReplyMessage() {
+      replyingToMsg = null;
+      document.getElementById('reply-preview-box').style.display = 'none';
+    }
+
+    function handleChatKeyPress(e) {
+      if (e.key === 'Enter') sendAdminMessage();
+    }
+
+    async function sendAdminMessage(imageUrl = null) {
+      const input = document.getElementById('chat-input-msg');
+      const text = input.value.trim();
+      if (!text && !imageUrl) return;
+
+      const msgObj = {
+        msgId: 'msg_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
+        senderId: adminUser.id,
+        senderName: adminUser.name,
+        text: text,
+        imageUrl: imageUrl || null,
+        isAdmin: true,
+        isTeacher: false,
+        timestamp: Date.now(),
+        replyTo: replyingToMsg ? { ...replyingToMsg } : null
+      };
+
+      cancelReplyMessage();
+      input.value = '';
+      currentChatList = deduplicateChatMessages([...currentChatList, msgObj]);
+      lastRenderedChatSignature = '';
+      renderChatMessages(currentChatList);
+      scrollChatToBottom();
+
+      await fetch(`${FIREBASE_URL}/GlobalChat.json`, { method: 'PUT', body: JSON.stringify(currentChatList) });
+    }
+
+    async function handleAdminChatPhotoSelected(ev) {
+      const file = ev.target.files[0];
+      ev.target.value = '';
+      if (!file) return;
+      if (!file.type.startsWith('image/')) { showToast('Select an image file'); return; }
+
+      const uploadedUrl = await runFirebaseProgressTask('Uploading Photo...', async () => {
+        return await uploadFileToCloudinary(file);
+      });
+      await sendAdminMessage(uploadedUrl);
+      showToast('Photo Sent!');
+    }
+
+    function toggleChatMsgSelection(msgId) {
+      if (!msgId) return;
+      if (selectedMessageIds.has(msgId)) {
+        selectedMessageIds.delete(msgId);
+      } else {
+        selectedMessageIds.add(msgId);
+      }
+      if (selectedMessageIds.size === 0) {
+        isChatSelectMode = false;
+      }
+      updateChatSideActionBar();
+      lastRenderedChatSignature = '';
+      renderChatMessages(currentChatList);
+    }
+
+    function updateChatSideActionBar() {
+      const bar = document.getElementById('chat-side-action-bar');
+      const lbl = document.getElementById('chat-sel-count-label');
+      if (!bar || !lbl) return;
+      if (isChatSelectMode && selectedMessageIds.size > 0) {
+        lbl.innerText = `${selectedMessageIds.size} sel`;
+        bar.style.display = 'flex';
+      } else {
+        bar.style.display = 'none';
+      }
+    }
+
+    function promptConfirmChatAction(actionType) {
+      if (!selectedMessageIds.size) return;
+      const titleEl = document.getElementById('confirm-modal-title');
+      const descEl = document.getElementById('confirm-modal-desc');
+
+      if (actionType === 'delete') {
+        titleEl.innerText = 'Delete Messages?';
+        descEl.innerText = `Delete ${selectedMessageIds.size} selected message(s) from Firebase?`;
+        pendingConfirmAction = async () => {
+          await runFirebaseProgressTask('Deleting Messages...', async () => {
+            const nextList = currentChatList.filter(m => !selectedMessageIds.has(m.msgId));
+            await fetch(`${FIREBASE_URL}/GlobalChat.json`, { method: 'PUT', body: JSON.stringify(nextList) });
+            currentChatList = nextList;
+            selectedMessageIds.clear();
+            isChatSelectMode = false;
+          });
+          updateChatSideActionBar();
+          lastRenderedChatSignature = '';
+          renderChatMessages(currentChatList);
+          showToast('Messages Deleted!');
+        };
+      } else {
+        const senderIds = [...new Set(
+          currentChatList
+            .filter(m => selectedMessageIds.has(m.msgId) && m.senderId && m.senderId !== adminUser.id)
+            .map(m => m.senderId)
+        )];
+        if (!senderIds.length) { showToast('No student selected to block'); return; }
+        titleEl.innerText = 'Block Student(s)?';
+        descEl.innerText = `Block ${senderIds.length} selected student(s) in Firebase?`;
+        pendingConfirmAction = async () => {
+          await runFirebaseProgressTask('Updating Block Status...', async () => {
+            for (const uid of senderIds) {
+              if (userProfilesMap[uid]) {
+                userProfilesMap[uid].isBlocked = true;
+                await fetch(`${FIREBASE_URL}/UsersMap/${uid}/isBlocked.json`, { method: 'PUT', body: JSON.stringify(true) });
+              }
+            }
+            selectedMessageIds.clear();
+            isChatSelectMode = false;
+          });
+          updateChatSideActionBar();
+          lastRenderedChatSignature = '';
+          renderChatMessages(currentChatList);
+          showToast('Student(s) Blocked!');
+        };
+      }
+
+      document.getElementById('confirm-delete-modal').style.display = 'flex';
+    }
+
+    function renderChatMessages(messages) {
+      const container = document.getElementById('chat-messages-container');
+      if (!container) return;
+      container.innerHTML = '';
+
+      const list = deduplicateChatMessages(messages || []);
+      if (!list.length) {
+        container.innerHTML = '<div style="text-align:center; font-size:0.8rem; color:var(--text-muted); padding:24px;">No messages yet.</div>';
+        return;
+      }
+
+      list.forEach(msg => {
+        const isMy = msg.senderId === adminUser.id;
+        const uProf = userProfilesMap[msg.senderId] || {};
+        const senderIsSir = !isMy && isSirTagUser(msg.senderId, uProf);
+        const isSelected = selectedMessageIds.has(msg.msgId);
+
+        const dpUrl = isMy ? adminUser.dp : getUserDisplayDp(msg.senderId);
+        const nameLabel = isMy ? 'Ranjan Sir' : (uProf.name || msg.senderName || 'Student');
+        const sirBadge = senderIsSir ? `<span class="sir-badge-pill">SIR</span>` : '';
+
+        const msgDiv = document.createElement('div');
+        msgDiv.className = `chat-message ${isMy ? 'my-message' : 'other-message'}`;
+
+        const replyHtml = msg.replyTo
+          ? `<div style="background:rgba(0,0,0,0.08); padding:4px 8px; border-radius:8px; margin-bottom:4px; font-size:0.72rem; border-left:3px solid #15803d;">
+               <strong>${msg.replyTo.senderName}:</strong> ${msg.replyTo.text || '[Photo]'}
+             </div>`
+          : '';
+
+        const photoHtml = msg.imageUrl
+          ? `<img src="${msg.imageUrl}" class="chat-photo-thumb" onclick="openDiagramPhotoView('${msg.imageUrl}'); event.stopPropagation();">`
+          : '';
+
+        const textHtml = msg.text ? `<div>${msg.text}</div>` : '';
+
+        msgDiv.innerHTML = `
+          <img src="${dpUrl}" class="chat-avatar" onclick="openTopLayerProfile('${msg.senderId}'); event.stopPropagation();">
+          <div class="chat-bubble-wrapper">
+            <div class="chat-bubble ${senderIsSir ? 'sir-msg-bubble' : ''}" style="${isSelected ? 'border:2px solid #dc2626; background:rgba(239,68,68,0.18);' : ''}">
+              <div style="font-size:0.68rem; font-weight:800; opacity:0.85; margin-bottom:3px;">
+                ${nameLabel} ${sirBadge} ${isSelected ? '<i class="fa-solid fa-check" style="color:#dc2626;"></i>' : ''}
+              </div>
+              ${replyHtml}
+              ${photoHtml}
+              ${textHtml}
+            </div>
+          </div>
+        `;
+
+        const wrapper = msgDiv.querySelector('.chat-bubble-wrapper');
+        const bubble = msgDiv.querySelector('.chat-bubble');
+
+        let startX = 0;
+        let startY = 0;
+        let moved = false;
+        let swipeX = 0;
+
+        wrapper.addEventListener('touchstart', (e) => {
+          const t = e.touches[0];
+          startX = t.clientX;
+          startY = t.clientY;
+          moved = false;
+          swipeX = 0;
+          bubble.style.transition = 'none';
+
+          if (chatHoldTimer) clearTimeout(chatHoldTimer);
+          chatHoldTimer = setTimeout(() => {
+            if (!moved) {
+              isChatSelectMode = true;
+              toggleChatMsgSelection(msg.msgId);
+            }
+          }, 700);
+        }, { passive: true });
+
+        wrapper.addEventListener('touchmove', (e) => {
+          const t = e.touches[0];
+          const dx = t.clientX - startX;
+          const dy = t.clientY - startY;
+          if (Math.abs(dx) > 8 || Math.abs(dy) > 8) {
+            moved = true;
+            if (chatHoldTimer) clearTimeout(chatHoldTimer);
+          }
+          if (dx > 0 && Math.abs(dx) > Math.abs(dy)) {
+            swipeX = Math.min(dx, 95);
+            bubble.style.transform = `translateX(${swipeX}px)`;
+          } else {
+            swipeX = 0;
+            bubble.style.transform = 'translateX(0px)';
+          }
+        }, { passive: true });
+
+        wrapper.addEventListener('touchend', () => {
+          if (chatHoldTimer) clearTimeout(chatHoldTimer);
+          bubble.style.transition = 'transform 0.2s ease';
+          if (swipeX >= 75) {
+            setReplyMessage(msg.msgId, nameLabel, msg.text || '[Photo]');
+          }
+          bubble.style.transform = 'translateX(0px)';
+          swipeX = 0;
+        });
+
+        bubble.addEventListener('click', (e) => {
+          if (isChatSelectMode) {
+            e.stopPropagation();
+            toggleChatMsgSelection(msg.msgId);
           }
         });
-      } catch (err) {
-        showCaption(capErr, `माइक परमिशन एरर: ${err.message || err}`);
-        return;
+
+        bubble.addEventListener('contextmenu', (e) => {
+          e.preventDefault();
+          isChatSelectMode = true;
+          toggleChatMsgSelection(msg.msgId);
+        });
+
+        container.appendChild(msgDiv);
+      });
+    }
+
+    /* 6. Papers (HTML) + 12-Hr Minute-Hand Clock + Slide Panel + Text Grading Ring + Red Shake + Celebration */
+    let clockAmPm = 'AM';
+    let clockMinutesFromNow = 15;
+    let isDraggingClock = false;
+    let lastClockStep = null;
+
+    function openClockTimerModal() {
+      playUiSound(560, 0.06, 'sine');
+      const now = new Date();
+      const hrs24 = now.getHours();
+      clockAmPm = hrs24 >= 12 ? 'PM' : 'AM';
+      setClockAmPm(clockAmPm);
+
+      const typedMins = parseInt(document.getElementById('paper-time-limit').value, 10) || 15;
+      clockMinutesFromNow = Math.max(1, typedMins);
+
+      const targetDate = new Date(now.getTime() + clockMinutesFromNow * 60000);
+      const tHrs24 = targetDate.getHours();
+      clockAmPm = tHrs24 >= 12 ? 'PM' : 'AM';
+      setClockAmPm(clockAmPm);
+
+      document.getElementById('clock-live-now-label').innerText =
+        `Now: ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+
+      drawClockDial(targetDate.getHours() % 12, targetDate.getMinutes());
+      document.getElementById('clock-timer-modal').style.display = 'flex';
+    }
+
+    function closeClockTimerModal() {
+      document.getElementById('clock-timer-modal').style.display = 'none';
+    }
+
+    function setClockAmPm(ampm) {
+      clockAmPm = ampm;
+      document.getElementById('btn-ampm-am').classList.toggle('active', ampm === 'AM');
+      document.getElementById('btn-ampm-pm').classList.toggle('active', ampm === 'PM');
+      recomputeMinutesFromCurrentClock();
+    }
+
+    let currentClockHour12 = 12;
+    let currentClockMin = 0;
+
+    function drawClockDial(hour12, minVal) {
+      currentClockHour12 = ((hour12 % 12) + 12) % 12;
+      currentClockMin = ((minVal % 60) + 60) % 60;
+
+      const canvas = document.getElementById('clock-dial-canvas');
+      const ctx = canvas.getContext('2d');
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+      const r = 92;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      for (let h = 1; h <= 12; h++) {
+        const ang = (h * 30 - 90) * (Math.PI / 180);
+        const tx = cx + Math.cos(ang) * (r - 16);
+        const ty = cy + Math.sin(ang) * (r - 16);
+        ctx.fillStyle = '#1f3a2b';
+        ctx.font = 'bold 12px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(h), tx, ty);
       }
 
-      micStarted = true;
-      recognition = new SpeechRecognition();
-      recognition.lang = "hi-IN";
-      recognition.continuous = true;
-      recognition.interimResults = false;
+      const totalHours = (currentClockHour12 === 0 ? 12 : currentClockHour12) + currentClockMin / 60;
+      const hAng = (totalHours * 30 - 90) * (Math.PI / 180);
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + Math.cos(hAng) * (r * 0.48), cy + Math.sin(hAng) * (r * 0.48));
+      ctx.strokeStyle = '#1f3a2b';
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
+      ctx.stroke();
 
-      recognition.onresult = (event) => {
-        if (isSpeaking) return;
-        const last = event.results[event.results.length - 1];
-        if (last && last.isFinal) {
-          const transcript = last[0].transcript;
-          handleVoiceCommand(transcript);
+      const mAng = (currentClockMin * 6 - 90) * (Math.PI / 180);
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + Math.cos(mAng) * (r * 0.76), cy + Math.sin(mAng) * (r * 0.76));
+      ctx.strokeStyle = '#15803d';
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, 5, 0, Math.PI * 2);
+      ctx.fillStyle = '#15803d';
+      ctx.fill();
+
+      const dispHour = currentClockHour12 === 0 ? 12 : currentClockHour12;
+      document.getElementById('clock-selected-time-display').innerText =
+        `${String(dispHour).padStart(2, '0')}:${String(currentClockMin).padStart(2, '0')}`;
+      recomputeMinutesFromCurrentClock();
+    }
+
+    function recomputeMinutesFromCurrentClock() {
+      const now = new Date();
+      let targetHr24 = currentClockHour12 % 12;
+      if (clockAmPm === 'PM') targetHr24 += 12;
+
+      const targetDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), targetHr24, currentClockMin, 0);
+      if (targetDate.getTime() <= now.getTime()) {
+        targetDate.setDate(targetDate.getDate() + 1);
+      }
+      const diffMins = Math.max(1, Math.round((targetDate.getTime() - now.getTime()) / 60000));
+      clockMinutesFromNow = diffMins;
+      const prevEl = document.getElementById('clock-calc-mins-preview');
+      if (prevEl) prevEl.innerText = `Calculated Timer: ${diffMins} min`;
+    }
+
+    (function initClockPointerEvents() {
+      const canvas = document.getElementById('clock-dial-canvas');
+      if (!canvas) return;
+
+      function updateFromClientPos(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const dx = clientX - cx;
+        const dy = clientY - cy;
+        let deg = (Math.atan2(dy, dx) * 180) / Math.PI + 90;
+        if (deg < 0) deg += 360;
+        const newMin = Math.round(deg / 6) % 60;
+
+        if (newMin !== currentClockMin) {
+          if (currentClockMin > 45 && newMin < 15) {
+            currentClockHour12 = (currentClockHour12 + 1) % 12;
+          } else if (currentClockMin < 15 && newMin > 45) {
+            currentClockHour12 = (currentClockHour12 + 11) % 12;
+          }
+
+          if (lastClockStep !== newMin) {
+            lastClockStep = newMin;
+            playUiSound(880, 0.025, 'square');
+          }
+          drawClockDial(currentClockHour12, newMin);
         }
-      };
+      }
 
-      recognition.onerror = (event) => {
-        if (event.error !== "no-speech" && event.error !== "aborted") {
-          showCaption(capErr, `माइक एरर: ${event.error}`);
+      canvas.addEventListener('mousedown', (e) => { isDraggingClock = true; updateFromClientPos(e.clientX, e.clientY); });
+      window.addEventListener('mousemove', (e) => { if (isDraggingClock) updateFromClientPos(e.clientX, e.clientY); });
+      window.addEventListener('mouseup', () => { isDraggingClock = false; });
+
+      canvas.addEventListener('touchstart', (e) => {
+        isDraggingClock = true;
+        const t = e.touches[0];
+        updateFromClientPos(t.clientX, t.clientY);
+      }, { passive: true });
+      canvas.addEventListener('touchmove', (e) => {
+        if (!isDraggingClock) return;
+        const t = e.touches[0];
+        updateFromClientPos(t.clientX, t.clientY);
+        e.preventDefault();
+      }, { passive: false });
+      canvas.addEventListener('touchend', () => { isDraggingClock = false; });
+    })();
+
+    function applyClockTimerToInput() {
+      recomputeMinutesFromCurrentClock();
+      document.getElementById('paper-time-limit').value = clockMinutesFromNow;
+      closeClockTimerModal();
+      showToast(`Timer set to ${clockMinutesFromNow} minutes`);
+    }
+
+    async function postPaperSet() {
+      const title = document.getElementById('paper-title-input').value.trim();
+      const timeLimitMin = parseInt(document.getElementById('paper-time-limit').value.trim(), 10) || 15;
+      const htmlCode = document.getElementById('paper-html-input').value.trim();
+      if (!title || !htmlCode) { showToast('Title and HTML code required'); return; }
+
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(htmlCode, 'text/html');
+      const questionDivs = doc.querySelectorAll('.question-block');
+      if (!questionDivs.length) { showToast('Invalid HTML! No .question-block found.'); return; }
+
+      const parsedQuestions = [];
+      questionDivs.forEach((qBlock, qIdx) => {
+        const qTextEl = qBlock.querySelector('.q-text');
+        const optEls = qBlock.querySelectorAll('.q-opt');
+        const qType = qBlock.getAttribute('data-type') || 'mcq';
+        const correctIdx = parseInt(qBlock.getAttribute('data-correct'), 10) || 0;
+        if (qTextEl && optEls.length >= 1) {
+          const optsArr = [];
+          optEls.forEach(opt => optsArr.push(opt.innerText.trim()));
+          parsedQuestions.push({
+            id: 'pq_' + Date.now() + '_' + qIdx,
+            question: qTextEl.innerText.trim(),
+            type: qType,
+            options: optsArr,
+            correctIndex: correctIdx,
+            diagramUrl: "",
+            responses: {}
+          });
         }
-      };
+      });
 
-      recognition.onend = () => {
-        if (micStarted) {
-          try {
-            recognition.start();
-          } catch (_) {}
-        }
-      };
+      if (!parsedQuestions.length) { showToast('Could not parse valid questions.'); return; }
 
-      try {
-        recognition.start();
-        showCaption(capAi, "माइक चालू है। बोलें: लाल कर दो, वाइट कर दो, या विकल्प दिखाओ।");
-      } catch (err) {
-        showCaption(capErr, `माइक स्टार्ट एरर: ${err.message || err}`);
+      await runFirebaseProgressTask('Publishing Paper Set...', async () => {
+        const now = Date.now();
+        const paperObj = {
+          id: 'paper_' + Date.now(),
+          title,
+          timeLimit: timeLimitMin,
+          createdAt: now,
+          expiresAt: now + timeLimitMin * 60000,
+          isAnswersDisabled: false,
+          isPublished: false,
+          questions: parsedQuestions,
+          paperSubmissions: {}
+        };
+        const nextPapers = [paperObj, ...papersList];
+        await fetch(`${FIREBASE_URL}/Papers.json`, { method: 'PUT', body: JSON.stringify(nextPapers) });
+        papersList = nextPapers;
+      });
+
+      document.getElementById('paper-title-input').value = '';
+      document.getElementById('paper-html-input').value = '';
+      renderPapersList();
+      showToast('Paper Set Published!');
+    }
+
+    function togglePaperSlidePanel(paperId) {
+      const track = document.getElementById('paper-slide-track-' + paperId);
+      if (track) {
+        track.classList.toggle('slid-to-students');
       }
     }
 
-    // Tap anywhere on the screen (except API setup or dot widget) to activate/keep mic on
-    document.body.addEventListener("click", (e) => {
-      if (apiSetup.contains(e.target) || dotWidget.contains(e.target)) return;
-      startMic();
-    });
+    function openAdminDiagramModal(paperId, qIdx) {
+      activeDiagramPaperId = paperId;
+      activeDiagramQIdx = qIdx;
+      selectedDiagramFile = null;
+
+      const paper = papersList.find(p => p.id === paperId);
+      const q = paper ? paper.questions[qIdx] : null;
+      const previewWrap = document.getElementById('diagram-full-preview-wrap');
+      const previewImg = document.getElementById('diagram-full-preview-img');
+
+      if (q && q.diagramUrl) {
+        previewImg.src = q.diagramUrl;
+        previewWrap.style.display = 'block';
+      } else {
+        previewImg.src = '';
+        previewWrap.style.display = 'none';
+      }
+      document.getElementById('admin-diagram-modal').style.display = 'flex';
+    }
+
+    function closeAdminDiagramModal() {
+      document.getElementById('admin-diagram-modal').style.display = 'none';
+      activeDiagramPaperId = null;
+      activeDiagramQIdx = null;
+      selectedDiagramFile = null;
+    }
+
+    function handleDiagramFileSelected(ev) {
+      const file = ev.target.files[0];
+      ev.target.value = '';
+      if (!file) return;
+      if (!file.type.startsWith('image/')) { showToast('Choose photo only'); return; }
+      selectedDiagramFile = file;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        document.getElementById('diagram-full-preview-img').src = e.target.result;
+        document.getElementById('diagram-full-preview-wrap').style.display = 'block';
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function uploadAndSaveDiagramPhoto() {
+      if (!selectedDiagramFile || !activeDiagramPaperId) {
+        showToast('Select a photo first');
+        return;
+      }
+      const pId = activeDiagramPaperId;
+      const qIdx = activeDiagramQIdx;
+      const fileToSend = selectedDiagramFile;
+
+      const secureUrl = await runFirebaseProgressTask('Uploading Diagram...', async () => {
+        const url = await uploadFileToCloudinary(fileToSend);
+        const paper = papersList.find(p => p.id === pId);
+        if (paper && paper.questions[qIdx]) {
+          paper.questions[qIdx].diagramUrl = url;
+          await fetch(`${FIREBASE_URL}/Papers.json`, { method: 'PUT', body: JSON.stringify(papersList) });
+        }
+        return url;
+      });
+
+      closeAdminDiagramModal();
+      renderPapersList();
+      showToast('Diagram Uploaded!');
+      openDiagramPhotoView(secureUrl);
+    }
+
+    function openDiagramPhotoView(url) {
+      if (!url) return;
+      document.getElementById('diagram-photo-view-img').src = url;
+      document.getElementById('diagram-photo-view-modal').style.display = 'flex';
+    }
+
+    function closeDiagramPhotoViewModal() {
+      document.getElementById('diagram-photo-view-modal').style.display = 'none';
+    }
+
+    function isTextResponseApproved(respVal) {
+      return Boolean(respVal && typeof respVal === 'object' && (respVal.status === 'CORRECT_TEXT' || respVal.status === 'WRONG_TEXT'));
+    }
+
+    function getPaperSubmittedStudentIds(paper) {
+      const uids = new Set(Object.keys((paper && paper.paperSubmissions) || {}));
+      (paper.questions || []).forEach(q => {
+        if (q && q.responses) Object.keys(q.responses).forEach(uid => uids.add(uid));
+      });
+      return [...uids];
+    }
+
+    function hasUngradedTextForStudent(paper, uid) {
+      return (paper.questions || []).some(q => {
+        if (q.type !== 'text') return false;
+        const r = q.responses ? q.responses[uid] : undefined;
+        if (r === undefined || r === null) return false;
+        return !isTextResponseApproved(r);
+      });
+    }
+
+    function calculatePaperScoreForStudent(paper, uid) {
+      let total = 0;
+      (paper.questions || []).forEach(q => {
+        const r = q.responses ? q.responses[uid] : undefined;
+        if (r === undefined || r === null) return;
+        if (q.type === 'mcq') {
+          if (r === q.correctIndex) total += 1;
+        } else if (q.type === 'text') {
+          if (isTextResponseApproved(r)) {
+            total += (typeof r.score === 'number' ? r.score : 0);
+          }
+        }
+      });
+      return total;
+    }
+
+    let activeGradePaperId = null;
+    let activeGradeUid = null;
+
+    function openStudentPaperGradeModal(paperId, uid) {
+      const paper = papersList.find(p => p.id === paperId);
+      if (!paper) return;
+      activeGradePaperId = paperId;
+      activeGradeUid = uid;
+
+      const isLockedAfterPublish = Boolean(paper.isPublished);
+      document.getElementById('spg-avatar').src = getUserDisplayDp(uid);
+      document.getElementById('spg-student-name').innerText = getUserDisplayName(uid);
+      document.getElementById('spg-paper-title').innerText = paper.title;
+
+      const box = document.getElementById('spg-questions-container');
+      box.innerHTML = '';
+
+      paper.questions.forEach((q, qIdx) => {
+        const r = q.responses ? q.responses[uid] : undefined;
+
+        if (q.type === 'text') {
+          const ansStr = (typeof r === 'object' && r !== null) ? (r.text || '') : (r || '');
+          const alreadyDone = isTextResponseApproved(r);
+          const existingPts = (typeof r === 'object' && r !== null && typeof r.score === 'number') ? r.score : '';
+          const disabledAttr = (alreadyDone || isLockedAfterPublish) ? 'disabled' : '';
+
+          box.innerHTML += `
+            <div style="background:rgba(255,255,255,0.65); padding:10px 12px; border-radius:16px; border:1px solid var(--card-border); margin-bottom:10px;">
+              <div style="font-size:0.82rem; font-weight:800; margin-bottom:4px;">Q${qIdx + 1}. ${q.question}</div>
+              <div style="font-size:0.78rem; background:#fff; padding:8px 10px; border-radius:10px; margin-bottom:8px;">${ansStr || '(Blank)'}</div>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <input id="grade-num-${qIdx}" type="number" class="input-field" value="${existingPts}" placeholder="+ / 0 / -" ${disabledAttr} style="width:92px; padding:8px; font-size:0.82rem;">
+                <button id="grade-btn-${qIdx}" type="button" class="btn-submit ${disabledAttr ? 'btn-disabled-publish' : ''}" ${disabledAttr} style="width:auto; padding:8px 12px; font-size:0.76rem;" onclick="approveTextQuestionWithRing(${qIdx})">
+                  ${alreadyDone ? 'Approved' : 'Approve'}
+                </button>
+                <div id="grade-ring-${qIdx}" class="inline-ring-wrap" style="display:none;">
+                  <svg width="34" height="34" viewBox="0 0 36 36">
+                    <circle cx="18" cy="18" r="14" fill="none" stroke="rgba(21,128,61,0.2)" stroke-width="3.5"></circle>
+                    <circle id="grade-ring-circle-${qIdx}" cx="18" cy="18" r="14" fill="none" stroke="#15803d" stroke-width="3.5" stroke-dasharray="88" stroke-dashoffset="88" stroke-linecap="round" transform="rotate(-90 18 18)"></circle>
+                  </svg>
+                  <span id="grade-ring-pct-${qIdx}" class="inline-ring-pct">0%</span>
+                </div>
+              </div>
+            </div>
+          `;
+        } else {
+          const picked = (r !== undefined && r !== null && q.options[r] !== undefined) ? q.options[r] : 'Not answered';
+          const ok = r === q.correctIndex;
+          box.innerHTML += `
+            <div style="background:rgba(255,255,255,0.5); padding:10px 12px; border-radius:16px; border:1px solid var(--card-border); margin-bottom:10px;">
+              <div style="font-size:0.82rem; font-weight:800; margin-bottom:4px;">Q${qIdx + 1}. ${q.question}</div>
+              <div style="font-size:0.76rem; font-weight:700; color:${ok ? '#15803d' : '#b91c1c'};">Answer: ${picked} ${ok ? '✓' : '✕'}</div>
+            </div>
+          `;
+        }
+      });
+
+      document.getElementById('student-paper-grade-modal').style.display = 'flex';
+    }
+
+    function closeStudentPaperGradeModal() {
+      document.getElementById('student-paper-grade-modal').style.display = 'none';
+      activeGradePaperId = null;
+      activeGradeUid = null;
+    }
+
+    async function approveTextQuestionWithRing(qIdx) {
+      if (!activeGradePaperId || !activeGradeUid) return;
+      const paper = papersList.find(p => p.id === activeGradePaperId);
+      if (!paper || paper.isPublished) return;
+
+      const q = paper.questions[qIdx];
+      const numInput = document.getElementById('grade-num-' + qIdx);
+      const btnEl = document.getElementById('grade-btn-' + qIdx);
+      const ringWrap = document.getElementById('grade-ring-' + qIdx);
+      const ringCircle = document.getElementById('grade-ring-circle-' + qIdx);
+      const ringPct = document.getElementById('grade-ring-pct-' + qIdx);
+
+      const rawVal = numInput.value.trim();
+      if (rawVal === '' || isNaN(Number(rawVal))) {
+        numInput.classList.remove('red-shake-alert');
+        void numInput.offsetWidth;
+        numInput.classList.add('red-shake-alert');
+        showToast('Enter a number (-, 0, or +)');
+        return;
+      }
+
+      const scoreNum = Number(rawVal);
+      numInput.disabled = true;
+      btnEl.disabled = true;
+      btnEl.classList.add('btn-disabled-publish');
+      btnEl.innerText = 'Approved';
+
+      ringWrap.style.display = 'inline-flex';
+      const totalLen = 88;
+      const setRing = (p) => {
+        ringPct.innerText = p + '%';
+        ringCircle.style.strokeDashoffset = String(Math.round(totalLen - (p / 100) * totalLen));
+      };
+
+      setRing(25);
+      q.responses = q.responses || {};
+      const existingAnsText = typeof q.responses[activeGradeUid] === 'object' ? (q.responses[activeGradeUid].text || '') : (q.responses[activeGradeUid] || '');
+      q.responses[activeGradeUid] = {
+        text: existingAnsText,
+        status: 'CORRECT_TEXT',
+        score: scoreNum
+      };
+
+      try {
+        setRing(65);
+        await fetch(`${FIREBASE_URL}/Papers.json`, { method: 'PUT', body: JSON.stringify(papersList) });
+        await fetch(`${FIREBASE_URL}/Papers.json?shallow=true`);
+        setRing(100);
+        renderPapersList();
+      } catch (e) {
+        showToast('Sync retry pending');
+      }
+    }
+
+    async function togglePaperDisableAnswers(paperId) {
+      const paper = papersList.find(p => p.id === paperId);
+      if (!paper) return;
+      const nextLock = !paper.isAnswersDisabled;
+      await runFirebaseProgressTask(nextLock ? 'Locking Paper...' : 'Unlocking Paper...', async () => {
+        paper.isAnswersDisabled = nextLock;
+        await fetch(`${FIREBASE_URL}/Papers.json`, { method: 'PUT', body: JSON.stringify(papersList) });
+      });
+      renderPapersList();
+      showToast(nextLock ? 'Paper Locked!' : 'Paper Unlocked!');
+    }
+
+    function openPublishResultModal(paperId) {
+      const paper = papersList.find(p => p.id === paperId);
+      if (!paper) return;
+
+      const studentIds = getPaperSubmittedStudentIds(paper);
+      const ungradedIds = studentIds.filter(uid => hasUngradedTextForStudent(paper, uid));
+
+      if (ungradedIds.length > 0) {
+        const track = document.getElementById('paper-slide-track-' + paperId);
+        if (track && !track.classList.contains('slid-to-students')) {
+          track.classList.add('slid-to-students');
+        }
+        ungradedIds.forEach(uid => {
+          const cardEl = document.getElementById(`sub-student-card-${paperId}-${uid}`);
+          if (cardEl) {
+            cardEl.classList.remove('red-shake-alert');
+            void cardEl.offsetWidth;
+            cardEl.classList.add('red-shake-alert');
+          }
+        });
+        showToast('Approve all text answers first!');
+        return;
+      }
+
+      publishingPaperId = paperId;
+      const listBox = document.getElementById('publish-result-list-container');
+      const confirmBtn = document.getElementById('btn-confirm-publish-final');
+
+      if (paper.isPublished) {
+        confirmBtn.disabled = true;
+        confirmBtn.classList.add('btn-disabled-publish');
+        confirmBtn.innerText = 'Published';
+      } else {
+        confirmBtn.disabled = false;
+        confirmBtn.classList.remove('btn-disabled-publish');
+        confirmBtn.innerText = 'Publish Now';
+      }
+
+      const ranked = studentIds
+        .map(uid => ({ uid, pts: calculatePaperScoreForStudent(paper, uid) }))
+        .sort((a, b) => b.pts - a.pts);
+
+      listBox.innerHTML = ranked.length
+        ? ranked.map((r, idx) => `
+            <div class="seen-list-item">
+              <span style="font-weight:800; width:24px;">#${idx + 1}</span>
+              <img src="${getUserDisplayDp(r.uid)}" class="seen-list-avatar">
+              <div style="flex:1; font-weight:800; font-size:0.84rem;">${getUserDisplayName(r.uid)}</div>
+              <div style="font-weight:800; color:#15803d;">${r.pts} pts</div>
+            </div>
+          `).join('')
+        : `<div style="text-align:center; padding:14px; font-size:0.8rem; color:var(--text-muted);">No submissions yet.</div>`;
+
+      document.getElementById('publish-result-modal').style.display = 'flex';
+    }
+
+    function closePublishResultModal() {
+      document.getElementById('publish-result-modal').style.display = 'none';
+      publishingPaperId = null;
+    }
+
+    async function confirmPublishResultFinal() {
+      if (!publishingPaperId) return;
+      const paper = papersList.find(p => p.id === publishingPaperId);
+      if (!paper || paper.isPublished) return;
+
+      await runFirebaseProgressTask('Publishing Result...', async () => {
+        paper.isPublished = true;
+        paper.isAnswersDisabled = true;
+        paper.paperSubmissions = paper.paperSubmissions || {};
+
+        const studentIds = getPaperSubmittedStudentIds(paper);
+        studentIds.forEach(uid => {
+          const earnedPoints = calculatePaperScoreForStudent(paper, uid);
+          paper.paperSubmissions[uid] = {
+            submittedAt: Date.now(),
+            earnedPoints
+          };
+          if (userProfilesMap[uid]) {
+            userProfilesMap[uid].score = (userProfilesMap[uid].score || 0) + earnedPoints;
+          }
+        });
+
+        await fetch(`${FIREBASE_URL}/Papers.json`, { method: 'PUT', body: JSON.stringify(papersList) });
+        await fetch(`${FIREBASE_URL}/UsersMap.json`, { method: 'PUT', body: JSON.stringify(userProfilesMap) });
+      });
+
+      playUiSound(780, 0.12, 'triangle');
+      spawnPopConfetti(document.getElementById('publish-celebration-layer'), 22);
+      const confirmBtn = document.getElementById('btn-confirm-publish-final');
+      confirmBtn.disabled = true;
+      confirmBtn.classList.add('btn-disabled-publish');
+      confirmBtn.innerText = 'Published';
+      renderPapersList();
+      showToast('Result Published!');
+    }
+
+    async function deletePaperSet(paperId) {
+      const target = papersList.find(p => p.id === paperId);
+      await runFirebaseProgressTask('Deleting Paper Set...', async () => {
+        if (target && target.isPublished && target.paperSubmissions) {
+          for (const uid in target.paperSubmissions) {
+            const pts = target.paperSubmissions[uid].earnedPoints || 0;
+            if (userProfilesMap[uid]) {
+              userProfilesMap[uid].score = Math.max(0, (userProfilesMap[uid].score || 0) - pts);
+            }
+          }
+          await fetch(`${FIREBASE_URL}/UsersMap.json`, { method: 'PUT', body: JSON.stringify(userProfilesMap) });
+        }
+        papersList = papersList.filter(p => p.id !== paperId);
+        await fetch(`${FIREBASE_URL}/Papers.json`, { method: 'PUT', body: JSON.stringify(papersList) });
+      });
+      renderPapersList();
+      showToast('Paper Set Deleted!');
+    }
+
+    function renderPapersList() {
+      const container = document.getElementById('papers-list-container');
+      container.innerHTML = '';
+      if (!papersList.length) {
+        container.innerHTML = '<div class="card">No Paper Sets Published</div>';
+        return;
+      }
+
+      papersList.forEach(p => {
+        const studentIds = getPaperSubmittedStudentIds(p);
+        const isDisabled = Boolean(p.isAnswersDisabled);
+        const isPublished = Boolean(p.isPublished);
+
+        const qDiagRows = (p.questions || []).map((q, qIdx) => `
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; background:rgba(255,255,255,0.55); padding:8px 10px; border-radius:14px; border:1px solid var(--card-border); margin-bottom:8px;">
+            <div style="flex:1; font-size:0.8rem; font-weight:800;">Q${qIdx + 1}. ${q.question}</div>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <button type="button" class="btn-submit btn-secondary" style="width:auto; margin:0; padding:6px 10px; font-size:0.75rem;" onclick="openAdminDiagramModal('${p.id}', ${qIdx})" title="Upload Diagram">
+                <i class="fa-solid fa-plus"></i>
+              </button>
+              ${q.diagramUrl ? `<button type="button" class="btn-submit btn-secondary" style="width:auto; margin:0; padding:6px 10px; font-size:0.75rem;" onclick="openDiagramPhotoView('${q.diagramUrl}')" title="View Diagram"><i class="fa-solid fa-image"></i></button>` : ''}
+            </div>
+          </div>
+        `).join('');
+
+        const studentsListHtml = studentIds.length
+          ? studentIds.map(uid => {
+              const pts = calculatePaperScoreForStudent(p, uid);
+              const needsGrade = hasUngradedTextForStudent(p, uid);
+              return `
+                <div id="sub-student-card-${p.id}-${uid}" class="seen-list-item" style="background:rgba(255,255,255,0.6); padding:8px 10px; border-radius:14px; margin-bottom:8px; border:1px solid var(--card-border);">
+                  <img src="${getUserDisplayDp(uid)}" class="seen-list-avatar" onclick="openTopLayerProfile('${uid}'); event.stopPropagation();">
+                  <div style="flex:1; cursor:pointer;" onclick="openStudentPaperGradeModal('${p.id}', '${uid}')">
+                    <div style="font-size:0.85rem; font-weight:800;">${getUserDisplayName(uid)} ${needsGrade ? '<span style="color:#dc2626;">• Pending</span>' : ''}</div>
+                    <div style="font-size:0.7rem; color:var(--text-muted);">Tap card to review & approve</div>
+                  </div>
+                  <div style="font-weight:800; font-size:0.82rem; color:#15803d;">${pts} pts</div>
+                </div>
+              `;
+            }).join('')
+          : `<div style="font-size:0.78rem; color:var(--text-muted); text-align:center; padding:14px;">No students submitted yet.</div>`;
+
+        container.innerHTML += `
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
+              <div style="flex:1;">
+                <h3 style="font-size:0.98rem; font-weight:800;">${p.title}</h3>
+                <div style="font-size:0.7rem; color:var(--text-muted);">Submissions: ${studentIds.length} • ${isPublished ? 'Published' : (isDisabled ? 'Locked' : 'Open')}</div>
+              </div>
+              <button type="button" class="btn-submit btn-secondary" style="width:auto; margin:0; padding:7px 11px; font-size:0.78rem;" onclick="togglePaperSlidePanel('${p.id}')" title="Slide Submitted Students">
+                <i class="fa-solid fa-users"></i>
+              </button>
+              <button type="button" class="btn-submit btn-danger" style="width:auto; margin:0; padding:7px 11px;" onclick="deletePaperSet('${p.id}')">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+            </div>
+
+            <div class="paper-panel-viewport">
+              <div id="paper-slide-track-${p.id}" class="paper-panel-track">
+                <div class="paper-panel-page">
+                  <div>${qDiagRows}</div>
+                  <div style="display:flex; gap:8px; margin-top:10px;">
+                    <button type="button" class="btn-submit ${isDisabled ? 'btn-lock-red' : 'btn-lock-green'}" style="flex:1; padding:10px; font-size:0.8rem;" onclick="togglePaperDisableAnswers('${p.id}')">
+                      <i class="fa-solid ${isDisabled ? 'fa-lock' : 'fa-lock-open'}"></i> ${isDisabled ? 'Locked' : 'Unlocked'}
+                    </button>
+                    <button type="button" class="btn-submit ${isPublished ? 'btn-disabled-publish' : ''}" ${isPublished ? 'disabled' : ''} style="flex:1; padding:10px; font-size:0.8rem; background:rgba(59,130,246,0.25); color:#1d4ed8;" onclick="openPublishResultModal('${p.id}')">
+                      <i class="fa-solid fa-bullhorn"></i> ${isPublished ? 'Published' : 'Publish Result'}
+                    </button>
+                  </div>
+                </div>
+
+                <div class="paper-panel-page" style="padding-left:6px;">
+                  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                    <span style="font-size:0.8rem; font-weight:800;">Submitted Students</span>
+                    <button type="button" class="btn-submit btn-secondary" style="width:auto; margin:0; padding:4px 10px; font-size:0.7rem;" onclick="togglePaperSlidePanel('${p.id}')">
+                      <i class="fa-solid fa-arrow-left"></i> Back
+                    </button>
+                  </div>
+                  <div style="max-height:240px; overflow-y:auto;">${studentsListHtml}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      });
+    }
+
+    /* 7. Rankings & Score Manager */
+    function openGlobalRankingsModal() {
+      const box = document.getElementById('rankings-list-container');
+      const usersArr = Object.keys(userProfilesMap)
+        .filter(uid => !isSirTagUser(uid, userProfilesMap[uid]))
+        .map(uid => ({
+          uid,
+          score: userProfilesMap[uid].score || 0
+        }))
+        .sort((a, b) => b.score - a.score);
+
+      box.innerHTML = usersArr.length
+        ? usersArr.map((u, idx) => `
+            <div class="seen-list-item"
+                 onmousedown="startRankHold('${u.uid}')"
+                 onmouseup="clearRankHold()"
+                 onmouseleave="clearRankHold()"
+                 ontouchstart="startRankHold('${u.uid}')"
+                 ontouchend="clearRankHold()"
+                 style="cursor:pointer;">
+              <span style="font-weight:800; width:24px;">#${idx + 1}</span>
+              <img src="${getUserDisplayDp(u.uid)}" class="seen-list-avatar">
+              <div style="flex:1; font-weight:800; font-size:0.86rem;">${getUserDisplayName(u.uid)}</div>
+              <div style="font-weight:800; color:#15803d;">${u.score} pts</div>
+            </div>
+          `).join('')
+        : `<div style="text-align:center; padding:14px; font-size:0.8rem; color:var(--text-muted);">No students found.</div>`;
+
+      document.getElementById('rankings-modal').style.display = 'flex';
+    }
+
+    function closeRankingsModal() {
+      document.getElementById('rankings-modal').style.display = 'none';
+    }
+
+    function startRankHold(uid) {
+      clearRankHold();
+      rankHoldTimer = setTimeout(() => openScoreManagerModal(uid), 650);
+    }
+
+    function clearRankHold() {
+      if (rankHoldTimer) {
+        clearTimeout(rankHoldTimer);
+        rankHoldTimer = null;
+      }
+    }
+
+    function openScoreManagerModal(uid) {
+      currentSelectedStudentUid = uid;
+      pendingScoreDelta = 0;
+      const u = userProfilesMap[uid];
+      if (!u) return;
+
+      document.getElementById('sm-dp').src = getUserDisplayDp(uid);
+      document.getElementById('sm-name').innerText = u.name || 'Student';
+      document.getElementById('sm-roll').innerText = `Roll: ${u.roll || 'N/A'}`;
+      document.getElementById('sm-delta-input').value = 1;
+      renderScoreManagerChain();
+      document.getElementById('score-manager-modal').style.display = 'flex';
+    }
+
+    function closeScoreManagerModal() {
+      document.getElementById('score-manager-modal').style.display = 'none';
+      currentSelectedStudentUid = null;
+      pendingScoreDelta = 0;
+    }
+
+    function applyScoreDelta(sign) {
+      const amt = Math.abs(parseInt(document.getElementById('sm-delta-input').value, 10) || 0);
+      pendingScoreDelta += sign * amt;
+      renderScoreManagerChain();
+    }
+
+    function renderScoreManagerChain() {
+      if (!currentSelectedStudentUid) return;
+      const b = getScoreBreakdown(currentSelectedStudentUid);
+      const totalAdj = b.adjustment + pendingScoreDelta;
+      const finalScore = b.baseScore + totalAdj;
+      const adjStr = totalAdj >= 0 ? `+${totalAdj}` : `${totalAdj}`;
+
+      document.getElementById('sm-score-chain-box').innerHTML = `
+        <div>Quiz: ${b.quizScore} + Paper: ${b.paperScore} = <strong>${b.baseScore}</strong></div>
+        <div style="margin-top:4px; color:${totalAdj < 0 ? '#b91c1c' : '#15803d'};">
+          Adjustment: <strong>${adjStr}</strong> → Final Score: <strong>${finalScore}</strong>
+        </div>
+      `;
+    }
+
+    async function saveStudentScore() {
+      if (!currentSelectedStudentUid || !userProfilesMap[currentSelectedStudentUid]) return;
+      const uid = currentSelectedStudentUid;
+      const b = getScoreBreakdown(uid);
+      const nextAdj = b.adjustment + pendingScoreDelta;
+      const nextFinal = b.baseScore + nextAdj;
+
+      await runFirebaseProgressTask('Saving Score...', async () => {
+        userProfilesMap[uid].adminScoreAdj = nextAdj;
+        userProfilesMap[uid].score = nextFinal;
+        await fetch(`${FIREBASE_URL}/UsersMap/${uid}.json`, { method: 'PUT', body: JSON.stringify(userProfilesMap[uid]) });
+      });
+
+      pendingScoreDelta = 0;
+      renderScoreManagerChain();
+      openGlobalRankingsModal();
+      showToast('Score Saved!');
+    }
+
+    function confirmDeleteProfilePrompt() {
+      if (!currentSelectedStudentUid) return;
+      const uid = currentSelectedStudentUid;
+      document.getElementById('confirm-modal-title').innerText = 'Delete Profile?';
+      document.getElementById('confirm-modal-desc').innerText = 'Permanently remove this profile from Firebase?';
+
+      pendingConfirmAction = async () => {
+        await runFirebaseProgressTask('Deleting Profile...', async () => {
+          await fetch(`${FIREBASE_URL}/UsersMap/${uid}.json`, { method: 'DELETE' });
+          delete userProfilesMap[uid];
+        });
+        closeScoreManagerModal();
+        openGlobalRankingsModal();
+        showToast('Profile Deleted!');
+      };
+
+      document.getElementById('confirm-delete-modal').style.display = 'flex';
+    }
+
+    function closeConfirmDeleteModal() {
+      document.getElementById('confirm-delete-modal').style.display = 'none';
+      pendingConfirmAction = null;
+    }
+
+    async function executeConfirmAction() {
+      const fn = pendingConfirmAction;
+      closeConfirmDeleteModal();
+      if (typeof fn === 'function') await fn();
+    }
+
+    function closeModal() { closeTopLayerProfileModal(); }
+    function closeResponsesModal() { closeConnectedOverlay(true); }
   </script>
 </body>
 </html>
