@@ -21,7 +21,7 @@
       font-family: 'Plus Jakarta Sans', sans-serif;
     }
 
-    input, select, textarea {
+    input, select, textarea, pre, code {
       user-select: text;
       -webkit-user-select: text;
     }
@@ -167,122 +167,6 @@
     }
     #custom-toast.show { top: 20px; }
     #custom-toast i { color: #2e6618; font-size: 1.1rem; }
-
-    /* Floating Assistant Dot & Controls */
-    #assistant-floating-wrapper {
-      position: fixed;
-      right: 18px;
-      bottom: 104px;
-      z-index: 9999999998;
-      display: none;
-      flex-direction: column;
-      align-items: center;
-      gap: 8px;
-    }
-    #assistant-sub-actions {
-      display: none;
-      flex-direction: column;
-      gap: 8px;
-      align-items: center;
-    }
-    #assistant-sub-actions.expanded {
-      display: flex;
-      animation: viewIn 0.18s ease-out;
-    }
-    .assistant-mini-btn {
-      width: 38px;
-      height: 38px;
-      border-radius: 50%;
-      border: 1.5px solid var(--card-border);
-      background: rgba(235, 252, 238, 0.96);
-      color: var(--text-dark);
-      font-weight: 800;
-      font-size: 0.82rem;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: 0 8px 16px rgba(15, 35, 25, 0.22);
-    }
-    #assistant-floating-dot {
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      background: radial-gradient(circle at 35% 35%, #fef08a, #eab308);
-      border: 2px solid #ffffff;
-      cursor: pointer;
-      box-shadow: 0 0 10px rgba(234, 179, 8, 0.55);
-      transition: transform 0.15s ease, box-shadow 0.15s ease;
-    }
-    #assistant-floating-dot.voice-glow {
-      transform: scale(1.25);
-      box-shadow: 0 0 18px 6px rgba(250, 204, 21, 0.88);
-    }
-
-    /* Live Caption / Transcript Box */
-    #assistant-transcript-box {
-      position: fixed;
-      left: 50%;
-      top: 72px;
-      transform: translateX(-50%);
-      width: 90%;
-      max-width: 380px;
-      background: rgba(230, 250, 235, 0.96);
-      border: 1.5px solid var(--card-border);
-      border-radius: 20px;
-      padding: 12px 14px;
-      z-index: 9999999997;
-      display: none;
-      box-shadow: 0 14px 28px rgba(15, 35, 25, 0.22);
-      backdrop-filter: blur(14px);
-    }
-    #assistant-transcript-text {
-      font-size: 0.84rem;
-      font-weight: 700;
-      color: var(--text-dark);
-      min-height: 36px;
-      max-height: 110px;
-      overflow-y: auto;
-      line-height: 1.4;
-      user-select: text;
-      -webkit-user-select: text;
-    }
-
-    /* Academy AI chat */
-    .ai-chat-history-box {
-      max-height: 220px;
-      overflow-y: auto;
-      background: rgba(255, 255, 255, 0.55);
-      border: 1.5px solid var(--card-border);
-      border-radius: 18px;
-      padding: 10px;
-      margin-bottom: 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .ai-msg-bubble {
-      padding: 8px 12px;
-      border-radius: 14px;
-      font-size: 0.8rem;
-      line-height: 1.38;
-      max-width: 90%;
-      user-select: text;
-      -webkit-user-select: text;
-    }
-    .ai-msg-user {
-      align-self: flex-end;
-      background: rgba(234, 179, 8, 0.85);
-      color: #000;
-      font-weight: 700;
-    }
-    .ai-msg-bot {
-      align-self: flex-start;
-      background: rgba(255, 255, 255, 0.9);
-      color: var(--text-dark);
-      border: 1px solid var(--card-border);
-      font-weight: 600;
-    }
 
     /* Firebase 0-100% progress modal */
     #firebase-op-modal {
@@ -747,6 +631,70 @@
       flex-shrink: 0;
     }
 
+    /* Groq AI Chat Styles */
+    .groq-chat-box {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      height: 310px;
+      overflow-y: auto;
+      padding: 10px 6px;
+      margin-bottom: 10px;
+      background: rgba(255, 255, 255, 0.35);
+      border-radius: 20px;
+      border: 1px solid var(--card-border);
+    }
+    .groq-msg {
+      max-width: 88%;
+      padding: 10px 14px;
+      border-radius: 18px;
+      font-size: 0.84rem;
+      line-height: 1.45;
+      word-break: break-word;
+    }
+    .groq-msg.user {
+      align-self: flex-end;
+      background: rgba(234, 179, 8, 0.88);
+      color: #000;
+      font-weight: 700;
+      border-bottom-right-radius: 4px;
+    }
+    .groq-msg.ai {
+      align-self: flex-start;
+      background: rgba(255, 255, 255, 0.88);
+      color: var(--text-dark);
+      font-weight: 600;
+      border-bottom-left-radius: 4px;
+      border: 1px solid rgba(31, 58, 43, 0.12);
+    }
+    .groq-code-box {
+      background: #102419;
+      color: #d1fae5;
+      padding: 10px;
+      border-radius: 12px;
+      font-family: monospace;
+      font-size: 0.72rem;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      margin-top: 6px;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+    .groq-copy-btn {
+      margin-top: 6px;
+      padding: 6px 12px;
+      border-radius: 10px;
+      border: none;
+      background: #15803d;
+      color: #fff;
+      font-size: 0.72rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .groq-copy-btn:active { transform: scale(0.95); }
+
     /* Side action bar when chat messages are selected */
     #chat-side-action-bar {
       position: fixed;
@@ -784,6 +732,10 @@
       cursor: pointer;
     }
 
+    /* Graph + straight connecting line + smoke card */
+    .graph-section-wrapper {
+      position: relative;
+    }
     .graph-container {
       display: flex;
       align-items: flex-end;
@@ -854,7 +806,7 @@
       border-radius: 24px;
       padding: 14px;
       z-index: 99999995;
-      box-shadow: 0 20px 38px rgba(15, 35, 15, 0.28);
+      box-shadow: 0 20px 38px rgba(15, 35, 25, 0.28);
       backdrop-filter: blur(16px);
       display: flex;
       flex-direction: column;
@@ -893,6 +845,7 @@
       border-color: rgba(255, 255, 255, 0.95);
     }
 
+    /* Paper slide panel */
     .paper-panel-viewport {
       position: relative;
       overflow: hidden;
@@ -911,6 +864,7 @@
       flex-shrink: 0;
     }
 
+    /* Circular progress ring for inline text grading */
     .inline-ring-wrap {
       position: relative;
       width: 34px;
@@ -937,28 +891,6 @@
     <span id="toast-message">Action Completed!</span>
   </div>
 
-  <!-- Live Caption / Transcript Box -->
-  <div id="assistant-transcript-box">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-      <span style="font-size:0.74rem; font-weight:800; color:var(--text-dark);">
-        <i class="fa-solid fa-closed-captioning" style="color:#15803d;"></i> Live Caption & Transcript
-      </span>
-      <button type="button" onclick="closeAssistantTranscriptBox()" style="border:none; background:rgba(0,0,0,0.08); width:24px; height:24px; border-radius:50%; font-weight:800; cursor:pointer;">×</button>
-    </div>
-    <div id="assistant-transcript-text">बोलना शुरू करें...</div>
-  </div>
-
-  <!-- Floating Yellow Dot + Cut & Mic Controls -->
-  <div id="assistant-floating-wrapper">
-    <div id="assistant-sub-actions">
-      <button type="button" class="assistant-mini-btn" onclick="shutdownAssistant()" title="Close Assistant">×</button>
-      <button type="button" id="assistant-mic-toggle-btn" class="assistant-mini-btn" onclick="toggleAssistantMic()" title="Mic On/Off">
-        <i id="assistant-mic-icon" class="fa-solid fa-microphone"></i>
-      </button>
-    </div>
-    <div id="assistant-floating-dot" onclick="toggleAssistantDotMenu()" title="Ranjan Sir Academy Assistant"></div>
-  </div>
-
   <!-- Firebase 0-100% progress modal -->
   <div id="firebase-op-modal">
     <div class="fb-op-card" onclick="event.stopPropagation()">
@@ -971,7 +903,7 @@
     </div>
   </div>
 
-  <!-- Startup Top 1-2-3 Podium Spotlight -->
+  <!-- Startup 1-2-3 podium spotlight -->
   <div id="startup-podium-overlay">
     <div id="startup-podium-card" class="startup-podium-box" onclick="event.stopPropagation()">
       <button type="button" class="podium-cut-btn" onclick="dismissStartupPodium()" title="Close">×</button>
@@ -1008,8 +940,7 @@
       <div class="brand-area">
         <h2>Ranjan Sir Admin</h2>
       </div>
-      <div style="display: flex; gap: 8px; align-items: center;">
-        <button class="btn-submit" style="width: auto; padding: 6px 10px; font-size: 0.72rem;" onclick="wakeAssistantManual()" title="Wake Assistant"><i class="fa-solid fa-microphone"></i> AI</button>
+      <div style="display: flex; gap: 10px; align-items: center;">
         <button class="btn-submit" style="width: auto; padding: 6px 12px; font-size: 0.75rem;" onclick="openGlobalRankingsModal()"><i class="fa-solid fa-trophy" style="color: #eab308;"></i> Rankings</button>
       </div>
     </div>
@@ -1031,12 +962,12 @@
         <div id="videos-list-container"></div>
       </div>
 
-      <!-- 2. QUIZZES, PAPERS & ACADEMY AI -->
+      <!-- 2. QUIZZES, PAPERS & GROQ AI -->
       <div id="view-quizzes" class="view-section">
         <div class="sub-tab-bar">
           <div id="subtab-btn-single" class="sub-tab-btn active" onclick="switchQuizSubTab('single')">Single Quiz</div>
           <div id="subtab-btn-papers" class="sub-tab-btn" onclick="switchQuizSubTab('papers')">Papers (HTML)</div>
-          <div id="subtab-btn-gemini" class="sub-tab-btn" onclick="switchQuizSubTab('gemini')"><i class="fa-solid fa-robot"></i> Academy AI</div>
+          <div id="subtab-btn-groq" class="sub-tab-btn" onclick="switchQuizSubTab('groq')"><i class="fa-solid fa-bolt"></i> Groq AI</div>
         </div>
 
         <div id="quiz-subview-single">
@@ -1085,15 +1016,27 @@
           <div id="papers-list-container"></div>
         </div>
 
-        <div id="quiz-subview-gemini" style="display: none;">
-          <div class="card" style="min-height: 300px;">
-            <div style="font-weight: 800; font-size: 0.92rem; color: var(--text-dark); margin-bottom: 8px;">
-              <i class="fa-solid fa-robot" style="color:#15803d;"></i> Ranjan Sir Academy AI (Created by Ankesh)
+        <!-- Groq AI Chat Subview -->
+        <div id="quiz-subview-groq" style="display: none;">
+          <div class="card" style="padding: 14px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+              <div style="font-weight: 800; font-size: 0.92rem; color: var(--text-dark);">
+                <i class="fa-solid fa-bolt" style="color:#eab308;"></i> Groq AI • Admin Assistant
+              </div>
+              <button type="button" class="btn-submit btn-secondary" style="width:auto; margin:0; padding:4px 10px; font-size:0.7rem;" onclick="clearGroqChat()">Clear</button>
             </div>
-            <div id="academy-ai-history" class="ai-chat-history-box"></div>
+
+            <div id="groq-chat-messages" class="groq-chat-box">
+              <div class="groq-msg ai">
+                नमस्ते सर! मैं Groq AI हूँ। आप मुझसे कोई भी सवाल पूछ सकते हैं, कह सकते हैं <b>"चैट में हाय लिख कर भेज दो"</b>, या <b>"20 पेपर सेट दो"</b> बोल सकते हैं।
+              </div>
+            </div>
+
             <div style="display:flex; gap:8px; align-items:center;">
-              <input type="text" id="academy-ai-text-input" class="input-field" placeholder="यहाँ लिखकर भेजें..." style="flex:1;" onkeypress="if(event.key==='Enter') sendAcademyAiText()">
-              <button type="button" class="send-btn" onclick="sendAcademyAiText()"><i class="fa-solid fa-paper-plane"></i></button>
+              <input type="text" id="groq-input-msg" class="input-field" placeholder="पूछें या कमांड दें..." style="flex:1; padding:10px 14px;" onkeypress="handleGroqKeyPress(event)">
+              <button type="button" id="groq-send-btn" class="send-btn" onclick="sendGroqPrompt()" title="Send to Groq AI">
+                <i class="fa-solid fa-paper-plane"></i>
+              </button>
             </div>
           </div>
         </div>
@@ -1358,39 +1301,22 @@ For Text-Input:
   <script>
     const FIREBASE_URL = "https://live-app-bdba9-default-rtdb.firebaseio.com/";
     const TARGET_UPLOADER_URL = "https://ankeshkumar6931-ui.github.io/RNS-live/RNSadmin.html";
+    // =========================================================================
+    // 🟡🟡🟡 यहाँ पर अपना GROQ API KEY भरें (Replace the yellow dots below) 🟡🟡🟡
+    const GROQ_API_KEY = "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";
+    // =========================================================================
+    const GROQ_MODEL = "llama-3.3-70b-versatile";
     const CLOUDINARY_CLOUD_NAME = "vijvpsmy";
     const CLOUDINARY_UPLOAD_PRESET = "MrAnkesh";
 
-    // Groq API configuration & Academy Assistant personality
-    const GROQ_API_KEY = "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"; // सुरक्षित उपयोग के लिए अपनी Groq key यहाँ भरें (पब्लिक में न डालें)
-    const GROQ_MODEL = "openai/gpt-oss-120b";
-    const ASSISTANT_SYSTEM_PROMPT = `
-You are the voice & chat assistant for Ranjan Sir Academy Admin App.
-Creator: Ankesh.
-Role: Help the admin (Ranjan Sir) in Ranjan Sir Academy Admin App, explain what you can do clearly, and follow app commands/workflows (wake word "Hey Assistant" / "हे असिस्टेंट", shutdown phrases like "बंद हो जाओ", "क्लोज हो जाओ", "ओके बाय", live caption/transcript display, switching tabs, chat messaging, and paper controls).
-Keep answers clear, concise, and helpful in Hindi/Hinglish as requested by the user.
-`.trim();
-
-    let isAssistantAwake = false;
-    let isAssistantMicActive = false;
-    let isDotMenuExpanded = false;
-    let isSpeakingNow = false;
-    let speechRecInstance = null;
-    let academyAiMessages = [
-      {
-        role: 'bot',
-        text: 'नमस्ते! मैं Ranjan Sir Academy Admin App का असिस्टेंट हूँ। मुझे Ankesh ने बनाया है। "हे असिस्टेंट" बोलकर या AI बटन दबाकर वेक करें।'
-      }
-    ];
-
     const SPECTRUM_7_COLORS = [
-      "#ef4444",
-      "#f97316",
-      "#eab308",
-      "#22c55e",
-      "#06b6d4",
-      "#3b82f6",
-      "#8b5cf6"
+      "#ef4444", // Red (lowest)
+      "#f97316", // Orange
+      "#eab308", // Yellow
+      "#22c55e", // Green
+      "#06b6d4", // Cyan
+      "#3b82f6", // Blue
+      "#8b5cf6"  // Violet (highest)
     ];
 
     let homePosts = [];
@@ -1427,383 +1353,14 @@ Keep answers clear, concise, and helpful in Hindi/Hinglish as requested by the u
     let hasShownStartupPodium = false;
     let audioCtx = null;
 
+    let groqConversationHistory = [];
+
     const adminUser = {
       id: 'admin_ranjan_sir',
       name: 'Ranjan Sir',
       dp: 'https://res.cloudinary.com/vijvpsmy/image/upload/v1793725017/c8w7dvm0gwstvsjcibxh.jpg',
       isAdmin: true
     };
-
-    /* Voice Assistant, Live Captions, Tabs, Chat & Groq AI */
-    function pulseAssistantDotGlow() {
-      const dot = document.getElementById('assistant-floating-dot');
-      if (!dot) return;
-      dot.classList.add('voice-glow');
-      setTimeout(() => dot.classList.remove('voice-glow'), 260);
-    }
-
-    function updateLiveCaptionDisplay(text) {
-      const txtEl = document.getElementById('assistant-transcript-text');
-      if (txtEl && text) {
-        txtEl.innerText = text;
-      }
-    }
-
-    function speakAssistantReply(text) {
-      if (!text) return;
-      pulseAssistantDotGlow();
-      if (document.getElementById('assistant-transcript-box').style.display === 'block') {
-        updateLiveCaptionDisplay(`AI: ${text}`);
-      }
-      try {
-        if ('speechSynthesis' in window) {
-          window.speechSynthesis.cancel();
-          isSpeakingNow = true;
-          const utter = new SpeechSynthesisUtterance(text);
-          utter.lang = 'hi-IN';
-          utter.onstart = () => {
-            isSpeakingNow = true;
-            pulseAssistantDotGlow();
-          };
-          utter.onend = () => {
-            setTimeout(() => { isSpeakingNow = false; }, 220);
-          };
-          utter.onerror = () => {
-            isSpeakingNow = false;
-          };
-          window.speechSynthesis.speak(utter);
-        }
-      } catch (e) {
-        isSpeakingNow = false;
-      }
-    }
-
-    function wakeAssistantManual() {
-      isAssistantAwake = true;
-      isAssistantMicActive = true;
-      document.getElementById('assistant-floating-wrapper').style.display = 'flex';
-      const icon = document.getElementById('assistant-mic-icon');
-      if (icon) icon.className = 'fa-solid fa-microphone';
-      pulseAssistantDotGlow();
-      startSpeechRecognitionEngine(true);
-      const greet = 'मैं Ranjan Sir Academy Admin App का असिस्टेंट हूँ। मुझे Ankesh ने बनाया है। बताइए क्या करना है?';
-      appendAcademyAiMessage('bot', greet);
-      speakAssistantReply(greet);
-      showToast('Assistant Awake');
-    }
-
-    function shutdownAssistant() {
-      const byeText = 'ठीक है, बंद हो रहा हूँ।';
-      appendAcademyAiMessage('bot', byeText);
-      speakAssistantReply(byeText);
-      isAssistantAwake = false;
-      isAssistantMicActive = false;
-      isDotMenuExpanded = false;
-      document.getElementById('assistant-sub-actions').classList.remove('expanded');
-      document.getElementById('assistant-floating-wrapper').style.display = 'none';
-      document.getElementById('assistant-transcript-box').style.display = 'none';
-      showToast('Assistant Closed');
-    }
-
-    function toggleAssistantDotMenu() {
-      isDotMenuExpanded = !isDotMenuExpanded;
-      pulseAssistantDotGlow();
-      document.getElementById('assistant-sub-actions').classList.toggle('expanded', isDotMenuExpanded);
-    }
-
-    function toggleAssistantMic() {
-      isAssistantMicActive = !isAssistantMicActive;
-      pulseAssistantDotGlow();
-      const icon = document.getElementById('assistant-mic-icon');
-      if (isAssistantMicActive) {
-        icon.className = 'fa-solid fa-microphone';
-        startSpeechRecognitionEngine(true);
-        showToast('Mic On');
-      } else {
-        icon.className = 'fa-solid fa-microphone-slash';
-        showToast('Mic Off');
-      }
-    }
-
-    function openAssistantTranscriptBox(initialText = '') {
-      const box = document.getElementById('assistant-transcript-box');
-      const txt = document.getElementById('assistant-transcript-text');
-      box.style.display = 'block';
-      if (initialText) txt.innerText = initialText;
-    }
-
-    function closeAssistantTranscriptBox() {
-      document.getElementById('assistant-transcript-box').style.display = 'none';
-    }
-
-    function extractChatMessageFromCommand(spoken) {
-      // Match patterns like "चैट वाले पे जाओ एंड हाय लिख करके सेंड कर दो" or "चैट में हाय भेज दो"
-      const afterMarkers = spoken.split(/(?:लिख(?:\s*कर|\s*करके)?|बोल(?:\s*कर|\s*करके)?|टाइप(?:\s*कर|\s*करके)?|मैसेज|संदेश)/i);
-      if (afterMarkers.length > 1) {
-        let candidate = afterMarkers[afterMarkers.length - 1]
-          .replace(/(?:सेंड\s*कर\s*दो|भेज\s*दो|भेजो|सेंड\s*करो|कर\s*दो|करो|दो)\s*$/i, '')
-          .trim();
-        if (candidate) return candidate;
-      }
-      if (/हाय|hi|hello|हेलो/i.test(spoken)) {
-        return 'Hi';
-      }
-      return '';
-    }
-
-    function handleSpokenPhrase(spoken) {
-      const clean = (spoken || '').trim();
-      if (!clean) return;
-      const lower = clean.toLowerCase();
-
-      pulseAssistantDotGlow();
-
-      if (document.getElementById('assistant-transcript-box').style.display === 'block') {
-        updateLiveCaptionDisplay(`सुना: ${clean}`);
-      }
-
-      // Shutdown commands
-      if (
-        lower.includes('बंद हो जाओ') ||
-        lower.includes('क्लोज हो जाओ') ||
-        lower.includes('ओके बाय') ||
-        lower.includes('ok bye') ||
-        lower.includes('close assistant') ||
-        (isAssistantAwake && (lower.includes('बंद कर दो') || lower.includes('बंद करो')))
-      ) {
-        shutdownAssistant();
-        return;
-      }
-
-      // Wake word
-      if (
-        lower.includes('हे असिस्टेंट') ||
-        lower.includes('hey assistant') ||
-        lower.includes('हे अस्सिटेंट')
-      ) {
-        wakeAssistantManual();
-        return;
-      }
-
-      if (!isAssistantAwake || !isAssistantMicActive) return;
-
-      // Show caption / live transcript on command
-      if (
-        lower.includes('कैप्शन दिखाओ') ||
-        lower.includes('caption dikhao') ||
-        lower.includes('टेक्स्ट में लिख करके दिखाओ') ||
-        lower.includes('टेक्स्ट में दिखाओ') ||
-        lower.includes('ट्रांसक्रिप्ट दिखाओ') ||
-        lower.includes('show transcript') ||
-        lower.includes('show caption')
-      ) {
-        openAssistantTranscriptBox(`कैप्शन चालू: ${clean}`);
-        speakAssistantReply('कैप्शन स्क्रीन पर दिखा दिया है।');
-        return;
-      }
-
-      // Hide caption / live transcript on command
-      if (
-        lower.includes('कैप्शन बंद') ||
-        lower.includes('caption band') ||
-        lower.includes('ट्रांसक्रिप्ट बंद') ||
-        lower.includes('टेक्स्ट बंद करो') ||
-        lower.includes('hide transcript') ||
-        lower.includes('hide caption')
-      ) {
-        closeAssistantTranscriptBox();
-        speakAssistantReply('कैप्शन बंद कर दिया है।');
-        return;
-      }
-
-      // Chat tab + type & send command
-      if (
-        (lower.includes('चैट') || lower.includes('chat')) &&
-        (lower.includes('सेंड') || lower.includes('भेज') || lower.includes('लिख') || lower.includes('send') || lower.includes('हाय') || lower.includes('hi'))
-      ) {
-        const msgToSend = extractChatMessageFromCommand(clean);
-        switchTab('chat');
-        const inputEl = document.getElementById('chat-input-msg');
-        if (msgToSend && inputEl) {
-          inputEl.value = msgToSend;
-          sendAdminMessage();
-          speakAssistantReply(`चैट में ${msgToSend} भेज दिया है।`);
-        } else {
-          speakAssistantReply('चैट खोल दिया है।');
-        }
-        return;
-      }
-
-      // Direct Tab Navigation Commands
-      if (lower.includes('वीडियो') || lower.includes('video')) {
-        switchTab('videos');
-        speakAssistantReply('वीडियो टैब खोल दिया है।');
-        return;
-      }
-      if (lower.includes('पोल') || lower.includes('poll')) {
-        switchTab('polls');
-        speakAssistantReply('पोल टैब खोल दिया है।');
-        return;
-      }
-      if (lower.includes('लाइव') || lower.includes('live')) {
-        switchTab('live');
-        speakAssistantReply('लाइव टैब खोल दिया है।');
-        return;
-      }
-      if (lower.includes('चैट') || lower.includes('chat')) {
-        switchTab('chat');
-        speakAssistantReply('चैट टैब खोल दिया है।');
-        return;
-      }
-      if (lower.includes('रैंकिंग') || lower.includes('ranking')) {
-        openGlobalRankingsModal();
-        speakAssistantReply('रैंकिंग खोल दी है।');
-        return;
-      }
-      if (lower.includes('क्विज़') || lower.includes('quiz') || lower.includes('पेपर') || lower.includes('paper')) {
-        switchTab('quizzes');
-        if (lower.includes('पेपर') || lower.includes('paper')) {
-          switchQuizSubTab('papers');
-        } else if (lower.includes('ai') || lower.includes('एआई')) {
-          switchQuizSubTab('gemini');
-        } else {
-          switchQuizSubTab('single');
-        }
-        speakAssistantReply('क्विज़ सेक्शन खोल दिया है।');
-        return;
-      }
-
-      // Otherwise send spoken prompt to Academy AI (Groq or personality fallback)
-      switchTab('quizzes');
-      switchQuizSubTab('gemini');
-      sendAcademyAiPrompt(clean);
-    }
-
-    function startSpeechRecognitionEngine(showStatusToast = false) {
-      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) {
-        if (showStatusToast) showToast('Browser does not support SpeechRecognition');
-        return;
-      }
-      try {
-        if (!speechRecInstance) {
-          speechRecInstance = new SR();
-          speechRecInstance.lang = 'hi-IN';
-          speechRecInstance.continuous = true;
-          speechRecInstance.interimResults = true;
-
-          speechRecInstance.onresult = (event) => {
-            if (isSpeakingNow) return;
-            let finalChunk = '';
-            let interimChunk = '';
-            for (let i = event.resultIndex; i < event.results.length; i++) {
-              const t = event.results[i][0].transcript;
-              if (event.results[i].isFinal) finalChunk += t + ' ';
-              else interimChunk += t + ' ';
-            }
-            pulseAssistantDotGlow();
-            const liveText = (finalChunk + interimChunk).trim();
-            if (document.getElementById('assistant-transcript-box').style.display === 'block' && liveText) {
-              updateLiveCaptionDisplay(liveText);
-            }
-            if (finalChunk.trim()) {
-              handleSpokenPhrase(finalChunk.trim());
-            }
-          };
-
-          speechRecInstance.onerror = (event) => {
-            if (event.error === 'not-allowed' && showStatusToast) {
-              showToast('Mic permission denied');
-            }
-          };
-
-          speechRecInstance.onend = () => {
-            if (isAssistantMicActive || !isAssistantAwake) {
-              setTimeout(() => {
-                try { speechRecInstance.start(); } catch (e) {}
-              }, 250);
-            }
-          };
-        }
-        speechRecInstance.start();
-      } catch (e) {}
-    }
-
-    document.addEventListener('pointerdown', () => {
-      if (!speechRecInstance) {
-        startSpeechRecognitionEngine(false);
-      }
-    }, { once: true });
-
-    function renderAcademyAiHistory() {
-      const box = document.getElementById('academy-ai-history');
-      if (!box) return;
-      box.innerHTML = academyAiMessages.map(m => `
-        <div class="ai-msg-bubble ${m.role === 'user' ? 'ai-msg-user' : 'ai-msg-bot'}">${m.text}</div>
-      `).join('');
-      box.scrollTop = box.scrollHeight;
-    }
-
-    function appendAcademyAiMessage(role, text) {
-      academyAiMessages.push({ role, text });
-      renderAcademyAiHistory();
-    }
-
-    async function sendAcademyAiText() {
-      const inp = document.getElementById('academy-ai-text-input');
-      const txt = inp.value.trim();
-      if (!txt) return;
-      inp.value = '';
-      await sendAcademyAiPrompt(txt);
-    }
-
-    async function sendAcademyAiPrompt(userText) {
-      appendAcademyAiMessage('user', userText);
-
-      if (!GROQ_API_KEY) {
-        const lower = userText.toLowerCase();
-        let reply = 'मैं Ranjan Sir Academy Admin App का असिस्टेंट हूँ, जिसे Ankesh ने बनाया है। Groq API key जुड़ने पर मैं पूरा AI उत्तर दूँगा।';
-        if (lower.includes('किसने बनाया') || lower.includes('who made') || lower.includes('बनाया है')) {
-          reply = 'मुझे Ankesh ने बनाया है, और मैं Ranjan Sir Academy Admin App के लिए काम करता हूँ।';
-        } else if (lower.includes('क्या कर सकते') || lower.includes('capabilities') || lower.includes('काम')) {
-          reply = 'मैं Ranjan Sir Academy Admin App में टैब खोलने, चैट भेजने, कैप्शन दिखाने/बंद करने और सवालों के जवाब देने में मदद करता हूँ।';
-        }
-        appendAcademyAiMessage('bot', reply);
-        speakAssistantReply(reply);
-        return;
-      }
-
-      try {
-        const recentHistory = academyAiMessages.slice(-8).map(m => ({
-          role: m.role === 'user' ? 'user' : 'assistant',
-          content: m.text
-        }));
-
-        const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${GROQ_API_KEY}`
-          },
-          body: JSON.stringify({
-            model: GROQ_MODEL,
-            messages: [
-              { role: 'system', content: ASSISTANT_SYSTEM_PROMPT },
-              ...recentHistory
-            ],
-            max_tokens: 250
-          })
-        });
-        const data = await res.json();
-        const aiText = data?.choices?.[0]?.message?.content?.trim() || 'उत्तर नहीं मिल सका।';
-        appendAcademyAiMessage('bot', aiText);
-        speakAssistantReply(aiText);
-      } catch (err) {
-        const errMsg = 'Groq API से संपर्क करने में समस्या आई।';
-        appendAcademyAiMessage('bot', errMsg);
-        speakAssistantReply(errMsg);
-      }
-    }
 
     function playUiSound(freq = 620, duration = 0.06, type = 'sine') {
       try {
@@ -1836,6 +1393,7 @@ Keep answers clear, concise, and helpful in Hindi/Hinglish as requested by the u
       if (bar) bar.style.display = show ? 'block' : 'none';
     }
 
+    /* Firebase-backed 0-100% progress runner */
     async function runFirebaseProgressTask(label, asyncFirebaseWork) {
       const modal = document.getElementById('firebase-op-modal');
       const fill = document.getElementById('fb-op-fill');
@@ -1892,6 +1450,7 @@ Keep answers clear, concise, and helpful in Hindi/Hinglish as requested by the u
       return clean ? clean.charAt(0).toUpperCase() : "?";
     }
 
+    /* Spectrum coloring: lowest -> Red, highest -> Violet, distinct colors even on ties */
     function assignSpectrumColors(items) {
       const n = items.length;
       if (n === 0) return [];
@@ -1926,6 +1485,7 @@ Keep answers clear, concise, and helpful in Hindi/Hinglish as requested by the u
       return 'https://api.dicebear.com/7.x/micah/svg?seed=' + encodeURIComponent(uid || 'User');
     }
 
+    /* Startup Top 1-2-3 Podium Spotlight */
     function renderStartupPodium() {
       const overlay = document.getElementById('startup-podium-overlay');
       const skel = document.getElementById('startup-podium-skeleton');
@@ -1996,6 +1556,7 @@ Keep answers clear, concise, and helpful in Hindi/Hinglish as requested by the u
       }, 360);
     }
 
+    /* Straight line + smoke collapse connected voter/leaderboard card */
     function closeConnectedOverlay(withSmoke = true, callback = null) {
       if (!connectedOverlayEl && !connectedLineEl) {
         activeConnectedState = null;
@@ -2164,6 +1725,7 @@ Keep answers clear, concise, and helpful in Hindi/Hinglish as requested by the u
       }
     });
 
+    /* Top-layer profile modal */
     function openTopLayerProfile(uid) {
       if (!uid) return;
       if (uid === adminUser.id) {
@@ -2202,6 +1764,7 @@ Keep answers clear, concise, and helpful in Hindi/Hinglish as requested by the u
       document.getElementById('top-layer-profile-modal').style.display = 'none';
     }
 
+    /* Score chain: Quiz + Paper = Base; +/- Adjustment = Final Score */
     function getScoreBreakdown(uid) {
       const u = userProfilesMap[uid] || {};
       let quizScore = 0;
@@ -2224,6 +1787,7 @@ Keep answers clear, concise, and helpful in Hindi/Hinglish as requested by the u
       return { quizScore, paperScore, baseScore, adjustment, finalScore };
     }
 
+    /* Fetch Firebase data */
     async function fetchData() {
       try {
         const res = await fetch(`${FIREBASE_URL}/.json`);
@@ -2332,17 +1896,194 @@ Keep answers clear, concise, and helpful in Hindi/Hinglish as requested by the u
 
     function switchQuizSubTab(subType) {
       closeConnectedOverlay(false);
-      ['single', 'papers', 'gemini'].forEach(k => {
+      ['single', 'papers', 'groq'].forEach(k => {
         document.getElementById('subtab-btn-' + k).classList.toggle('active', k === subType);
         document.getElementById('quiz-subview-' + k).style.display = (k === subType) ? 'block' : 'none';
       });
-      if (subType === 'gemini') {
-        initAcademyAiSubTab();
+    }
+
+    /* ==================== GROQ AI ASSISTANT LOGIC ==================== */
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function handleGroqKeyPress(e) {
+      if (e.key === 'Enter') sendGroqPrompt();
+    }
+
+    function clearGroqChat() {
+      groqConversationHistory = [];
+      const box = document.getElementById('groq-chat-messages');
+      if (box) {
+        box.innerHTML = `<div class="groq-msg ai">चैट साफ़ हो गई है। बताइए सर, क्या मदद करूँ?</div>`;
       }
     }
 
-    function initAcademyAiSubTab() {
-      renderAcademyAiHistory();
+    function appendGroqMessage(role, text, codeToCopy = null) {
+      const box = document.getElementById('groq-chat-messages');
+      if (!box) return null;
+
+      const div = document.createElement('div');
+      div.className = `groq-msg ${role}`;
+      div.innerHTML = `<div>${escapeHtml(text).replace(/\n/g, '<br>')}</div>`;
+
+      if (codeToCopy) {
+        const pre = document.createElement('pre');
+        pre.className = 'groq-code-box';
+        pre.textContent = codeToCopy;
+        div.appendChild(pre);
+
+        const copyBtn = document.createElement('button');
+        copyBtn.type = 'button';
+        copyBtn.className = 'groq-copy-btn';
+        copyBtn.innerHTML = `<i class="fa-solid fa-copy"></i> Copy Code`;
+        copyBtn.onclick = async () => {
+          try {
+            await navigator.clipboard.writeText(codeToCopy);
+            showToast('Code Copied!');
+          } catch (err) {
+            const ta = document.createElement('textarea');
+            ta.value = codeToCopy;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            showToast('Code Copied!');
+          }
+        };
+        div.appendChild(copyBtn);
+      }
+
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+      return div;
+    }
+
+    async function sendGroqAdminChatMessage(messageText) {
+      const msgObj = {
+        msgId: 'msg_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
+        senderId: adminUser.id,
+        senderName: adminUser.name,
+        text: messageText,
+        imageUrl: null,
+        isAdmin: true,
+        isTeacher: false,
+        timestamp: Date.now(),
+        replyTo: null
+      };
+      currentChatList = deduplicateChatMessages([...currentChatList, msgObj]);
+      lastRenderedChatSignature = '';
+      renderChatMessages(currentChatList);
+      await fetch(`${FIREBASE_URL}/GlobalChat.json`, { method: 'PUT', body: JSON.stringify(currentChatList) });
+    }
+
+    async function sendGroqPrompt() {
+      const input = document.getElementById('groq-input-msg');
+      const sendBtn = document.getElementById('groq-send-btn');
+      const userText = (input.value || '').trim();
+      if (!userText) return;
+
+      if (!GROQ_API_KEY || GROQ_API_KEY.includes('🟡')) {
+        showToast('पहले कोड में GROQ_API_KEY भरें!');
+        appendGroqMessage('ai', '⚠️ कृपया कोड में जहाँ 🟡🟡🟡 लगा है, वहाँ अपना Groq API Key पेस्ट करें।');
+        return;
+      }
+
+      input.value = '';
+      appendGroqMessage('user', userText);
+      const loadingEl = appendGroqMessage('ai', 'सोच रहा हूँ...');
+      sendBtn.disabled = true;
+
+      const systemPrompt = `You are the smart AI Admin Assistant for "Ranjan Sir Academy" (Admin Name: Ranjan Sir).
+Follow these rules strictly:
+1. Only generate exam questions or paper sets when the user EXPLICITLY asks for questions or a paper set.
+2. If the user asks you to send a message in the group chat (e.g., "चैट में हाय लिख कर भेज दो", "chat me hello bhej do", "send hi in chat"), you MUST respond with ONLY this exact format:
+[SEND_CHAT]:<message text here>
+(Do not add extra words around it.)
+3. If the user asks for a paper set or HTML questions (e.g., "20 पेपर सेट दो"), generate the exact HTML using these templates wrapped in \`\`\`html ... \`\`\`:
+MCQ format:
+<div class="question-block" data-type="mcq" data-correct="0">
+  <p class="q-text">1. Question text here?</p>
+  <div class="q-opt">Option A</div>
+  <div class="q-opt">Option B</div>
+  <div class="q-opt">Option C</div>
+  <div class="q-opt">Option D</div>
+</div>
+Text-Input format:
+<div class="question-block" data-type="text">
+  <p class="q-text">1. Question text here?</p>
+  <div class="q-opt">[TEXT_INPUT]</div>
+</div>
+4. For all other questions or normal conversation, reply concisely in Hindi/English as appropriate.`;
+
+      groqConversationHistory.push({ role: 'user', content: userText });
+      if (groqConversationHistory.length > 10) {
+        groqConversationHistory = groqConversationHistory.slice(-10);
+      }
+
+      try {
+        const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${GROQ_API_KEY}`
+          },
+          body: JSON.stringify({
+            model: GROQ_MODEL,
+            messages: [
+              { role: 'system', content: systemPrompt },
+              ...groqConversationHistory
+            ],
+            temperature: 0.6
+          })
+        });
+
+        const data = await res.json();
+        if (loadingEl && loadingEl.parentNode) loadingEl.parentNode.removeChild(loadingEl);
+
+        if (!res.ok) {
+          const errMsg = (data.error && data.error.message) ? data.error.message : 'Groq API Error';
+          appendGroqMessage('ai', `❌ Error: ${errMsg}`);
+          return;
+        }
+
+        const aiReply = (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content)
+          ? data.choices[0].message.content.trim()
+          : 'कोई जवाब नहीं मिला।';
+
+        groqConversationHistory.push({ role: 'assistant', content: aiReply });
+
+        // Check if AI wants to send a message as Admin in GlobalChat
+        if (aiReply.startsWith('[SEND_CHAT]:')) {
+          const msgToSend = aiReply.replace('[SEND_CHAT]:', '').trim();
+          if (msgToSend) {
+            await sendGroqAdminChatMessage(msgToSend);
+            appendGroqMessage('ai', `✅ चैट में आपके Admin ID से भेज दिया गया:\n"${msgToSend}"`);
+            showToast('Sent to Chat as Admin!');
+          } else {
+            appendGroqMessage('ai', 'मैसेज खाली था, इसलिए चैट में नहीं भेजा गया।');
+          }
+          return;
+        }
+
+        // Check if response contains HTML code block (Paper Set)
+        const htmlMatch = aiReply.match(/```html\s*([\s\S]*?)```/i) || aiReply.match(/```\s*([\s\S]*?)```/);
+        if (htmlMatch) {
+          const extractedCode = htmlMatch[1].trim();
+          const textWithoutCode = aiReply.replace(htmlMatch[0], '').trim() || 'यह रहा आपका पेपर सेट HTML कोड:';
+          appendGroqMessage('ai', textWithoutCode, extractedCode);
+        } else {
+          appendGroqMessage('ai', aiReply);
+        }
+      } catch (err) {
+        if (loadingEl && loadingEl.parentNode) loadingEl.parentNode.removeChild(loadingEl);
+        appendGroqMessage('ai', '❌ नेटवर्क त्रुटि: Groq API से कनेक्ट नहीं हो सका।');
+      } finally {
+        sendBtn.disabled = false;
+      }
     }
 
     function showAIPromptGuide() { document.getElementById('ai-prompt-modal').style.display = 'flex'; }
@@ -2353,6 +2094,7 @@ Keep answers clear, concise, and helpful in Hindi/Hinglish as requested by the u
       if (chatContainer) chatContainer.scrollTop = chatContainer.scrollHeight;
     }
 
+    /* Cloudinary helper (based on dp.html) */
     function uploadFileToCloudinary(file) {
       return new Promise((resolve, reject) => {
         const url = `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`;
@@ -2375,7 +2117,7 @@ Keep answers clear, concise, and helpful in Hindi/Hinglish as requested by the u
       });
     }
 
-    /* 1. Videos */
+    /* 1. Videos (YouTube + Cloudinary thumbnails, preview, delete with 0-100% progress) */
     async function postVideo() {
       const title = document.getElementById('v-title').value.trim();
       const videoId = document.getElementById('v-id').value.trim();
@@ -2609,7 +2351,7 @@ Keep answers clear, concise, and helpful in Hindi/Hinglish as requested by the u
       });
     }
 
-    /* 3. Polls */
+    /* 3. Polls (7-color spectrum Red->Violet, first letter only, straight line + smoke collapse, 0-100% progress) */
     function addPollOptionInput() {
       const box = document.getElementById('poll-options-dynamic-box');
       const count = box.querySelectorAll('.poll-opt-input-row').length;
@@ -2849,7 +2591,7 @@ Keep answers clear, concise, and helpful in Hindi/Hinglish as requested by the u
       showToast(checked ? 'SIR Tag Added!' : 'SIR Tag Removed!');
     }
 
-    /* 5. Group Chat */
+    /* 5. Group Chat (MR HTML style, long-press multi-select + auto-disable on last unselect, confirm + 0-100% progress, + photo) */
     function deduplicateChatMessages(arr) {
       const seenIds = new Set();
       const out = [];
@@ -3127,6 +2869,7 @@ Keep answers clear, concise, and helpful in Hindi/Hinglish as requested by the u
       playUiSound(560, 0.06, 'sine');
       const now = new Date();
       const hrs24 = now.getHours();
+      const mins = now.getMinutes();
       clockAmPm = hrs24 >= 12 ? 'PM' : 'AM';
       setClockAmPm(clockAmPm);
 
@@ -3171,6 +2914,7 @@ Keep answers clear, concise, and helpful in Hindi/Hinglish as requested by the u
 
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
+      // Hour ticks & numbers
       for (let h = 1; h <= 12; h++) {
         const ang = (h * 30 - 90) * (Math.PI / 180);
         const tx = cx + Math.cos(ang) * (r - 16);
@@ -3182,6 +2926,7 @@ Keep answers clear, concise, and helpful in Hindi/Hinglish as requested by the u
         ctx.fillText(String(h), tx, ty);
       }
 
+      // Hour hand (moves automatically as minute hand turns)
       const totalHours = (currentClockHour12 === 0 ? 12 : currentClockHour12) + currentClockMin / 60;
       const hAng = (totalHours * 30 - 90) * (Math.PI / 180);
       ctx.beginPath();
@@ -3192,6 +2937,7 @@ Keep answers clear, concise, and helpful in Hindi/Hinglish as requested by the u
       ctx.lineCap = 'round';
       ctx.stroke();
 
+      // Minute hand (draggable)
       const mAng = (currentClockMin * 6 - 90) * (Math.PI / 180);
       ctx.beginPath();
       ctx.moveTo(cx, cy);
@@ -3201,6 +2947,7 @@ Keep answers clear, concise, and helpful in Hindi/Hinglish as requested by the u
       ctx.lineCap = 'round';
       ctx.stroke();
 
+      // Center cap
       ctx.beginPath();
       ctx.arc(cx, cy, 5, 0, Math.PI * 2);
       ctx.fillStyle = '#15803d';
@@ -3242,6 +2989,7 @@ Keep answers clear, concise, and helpful in Hindi/Hinglish as requested by the u
         const newMin = Math.round(deg / 6) % 60;
 
         if (newMin !== currentClockMin) {
+          // Detect crossing 12 (0 min) to advance/step hour hand automatically
           if (currentClockMin > 45 && newMin < 15) {
             currentClockHour12 = (currentClockHour12 + 1) % 12;
           } else if (currentClockMin < 15 && newMin > 45) {
@@ -3250,7 +2998,7 @@ Keep answers clear, concise, and helpful in Hindi/Hinglish as requested by the u
 
           if (lastClockStep !== newMin) {
             lastClockStep = newMin;
-            playUiSound(880, 0.025, 'square');
+            playUiSound(880, 0.025, 'square'); // crisp khat-tick
           }
           drawClockDial(currentClockHour12, newMin);
         }
@@ -3346,6 +3094,7 @@ Keep answers clear, concise, and helpful in Hindi/Hinglish as requested by the u
       }
     }
 
+    /* Diagram + upload (full photo preview, no circle frame) */
     function openAdminDiagramModal(paperId, qIdx) {
       activeDiagramPaperId = paperId;
       activeDiagramQIdx = qIdx;
@@ -3423,6 +3172,7 @@ Keep answers clear, concise, and helpful in Hindi/Hinglish as requested by the u
       document.getElementById('diagram-photo-view-modal').style.display = 'none';
     }
 
+    /* Grading logic & validation */
     function isTextResponseApproved(respVal) {
       return Boolean(respVal && typeof respVal === 'object' && (respVal.status === 'CORRECT_TEXT' || respVal.status === 'WRONG_TEXT'));
     }
@@ -3526,6 +3276,7 @@ Keep answers clear, concise, and helpful in Hindi/Hinglish as requested by the u
       activeGradeUid = null;
     }
 
+    /* Non-blocking inline circular ring progress while syncing to Firebase */
     async function approveTextQuestionWithRing(qIdx) {
       if (!activeGradePaperId || !activeGradeUid) return;
       const paper = papersList.find(p => p.id === activeGradePaperId);
@@ -3795,7 +3546,7 @@ Keep answers clear, concise, and helpful in Hindi/Hinglish as requested by the u
       });
     }
 
-    /* 7. Rankings & Score Manager */
+    /* 7. Rankings & Score Manager (+ / - delta only, score chain, complete profile removal) */
     function openGlobalRankingsModal() {
       const box = document.getElementById('rankings-list-container');
       const usersArr = Object.keys(userProfilesMap)
