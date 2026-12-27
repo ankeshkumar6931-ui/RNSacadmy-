@@ -1980,6 +1980,39 @@ For Text-Input:
       await fetch(`${FIREBASE_URL}/GlobalChat.json`, { method: 'PUT', body: JSON.stringify(currentChatList) });
     }
 
+    async function addGroqQuizzesToFirebase(quizItems) {
+      if (!Array.isArray(quizItems) || !quizItems.length) return 0;
+
+      const normalized = quizItems
+        .map((item, idx) => {
+          const question = String(item.question || item.q || '').trim();
+          const rawOpts = Array.isArray(item.options) ? item.options : [];
+          const options = rawOpts.map(o => String(o || '').trim()).filter(Boolean);
+          if (!question || options.length < 2) return null;
+
+          const correctIndex = Math.max(0, Math.min(options.length - 1, parseInt(item.correctIndex, 10) || 0));
+          const title = String(item.title || '').trim();
+          const finalQuestion = title ? `[${title}] ${question}` : question;
+
+          return {
+            id: 'quiz_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).substring(2, 6),
+            question: finalQuestion,
+            options: options.slice(0, 4),
+            correctIndex,
+            isAnswersDisabled: false,
+            responses: {}
+          };
+        })
+        .filter(Boolean);
+
+      if (!normalized.length) return 0;
+
+      quizzesList = [...normalized, ...quizzesList];
+      await fetch(`${FIREBASE_URL}/Quizzes.json`, { method: 'PUT', body: JSON.stringify(quizzesList) });
+      renderQuizzesList();
+      return normalized.length;
+    }
+
     async function sendGroqPrompt() {
       const input = document.getElementById('groq-input-msg');
       const sendBtn = document.getElementById('groq-send-btn');
@@ -1999,25 +2032,16 @@ For Text-Input:
 
       const systemPrompt = `You are the smart AI Admin Assistant for "Ranjan Sir Academy" (Admin Name: Ranjan Sir).
 Follow these rules strictly:
-1. Only generate exam questions or paper sets when the user EXPLICITLY asks for questions or a paper set.
+1. Only generate exam questions or paper sets when the user EXPLICITLY asks for questions or a quiz.
 2. If the user asks you to send a message in the group chat (e.g., "चैट में हाय लिख कर भेज दो", "chat me hello bhej do", "send hi in chat"), you MUST respond with ONLY this exact format:
 [SEND_CHAT]:<message text here>
-(Do not add extra words around it.)
-3. If the user asks for a paper set or HTML questions (e.g., "20 पेपर सेट दो"), generate the exact HTML using these templates wrapped in \`\`\`html ... \`\`\`:
-MCQ format:
-<div class="question-block" data-type="mcq" data-correct="0">
-  <p class="q-text">1. Question text here?</p>
-  <div class="q-opt">Option A</div>
-  <div class="q-opt">Option B</div>
-  <div class="q-opt">Option C</div>
-  <div class="q-opt">Option D</div>
-</div>
-Text-Input format:
-<div class="question-block" data-type="text">
-  <p class="q-text">1. Question text here?</p>
-  <div class="q-opt">[TEXT_INPUT]</div>
-</div>
-4. For all other questions or normal conversation, reply concisely in Hindi/English as appropriate.`;
+3. If the user asks to add/set quiz questions (Single Quiz tab, NOT Papers HTML):
+   - If subject/class/topic AND question details are missing (and user did NOT say random), DO NOT add any quiz; politely ask which class/subject, which question(s), and what title they want (or if they want a related auto-title).
+   - If the user asks for random quiz (e.g. "रैंडम बायो का कर दो", "9th math random quiz") OR gives a question (with or without options), generate 4 options and correctIndex (0-3), and decide title: if user gave a title use it; if user said "खुद से रख दो" / auto-title use a short topic-related title; if missing and not explicitly auto, ask for title.
+   - When ready to add quizzes, respond with ONLY this exact format (valid JSON array):
+[ADD_QUIZ_LIST]:[{"title":"Topic Title","question":"Question?","options":["A","B","C","D"],"correctIndex":0}]
+4. If the user explicitly asks for a paper set HTML (e.g., "20 पेपर सेट दो"), generate HTML using \`\`\`html ... \`\`\` with .question-block templates.
+5. For normal conversation, reply concisely in Hindi/English.`;
 
       groqConversationHistory.push({ role: 'user', content: userText });
       if (groqConversationHistory.length > 10) {
@@ -2067,6 +2091,24 @@ Text-Input format:
             appendGroqMessage('ai', 'मैसेज खाली था, इसलिए चैट में नहीं भेजा गया।');
           }
           return;
+        }
+
+        // Check if AI wants to add Single Quiz items to Firebase Quizzes
+        const quizMatch = aiReply.match(/\[ADD_QUIZ_LIST\]:\s*([\s\S]*)$/);
+        if (quizMatch) {
+          try {
+            const jsonStr = quizMatch[1].trim().replace(/^```json\s*|\s*```$/g, '');
+            const parsedQuizzes = JSON.parse(jsonStr);
+            const addedCount = await addGroqQuizzesToFirebase(parsedQuizzes);
+            if (addedCount > 0) {
+              appendGroqMessage('ai', `✅ Single Quiz सेक्शन में ${addedCount} क्विज़ जोड़ दिया गया है।`);
+              showToast(`${addedCount} Quiz Added!`);
+              return;
+            }
+          } catch (parseErr) {
+            appendGroqMessage('ai', '⚠️ क्विज़ JSON पार्स नहीं हो सका, कृपया फिर से कोशिश करें।');
+            return;
+          }
         }
 
         // Check if response contains HTML code block (Paper Set)
