@@ -1,808 +1,1729 @@
 <!DOCTYPE html>
-<html lang="hi">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>ड्रोन शॉट विजुअलाइज़ेशन</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <title>PUNCH TO THE BEAT — Fiery Typing Arena</title>
+  <!-- Load Google Fonts for bold comic/impact boxing typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,900;1,900&family=Bangers&family=Inter:wght@600;800&display=swap" rel="stylesheet" />
   <style>
+    :root {
+      --bg-obsidian: #070506;
+      --bg-charcoal: #120b0a;
+      --ember-orange: #ff5a1f;
+      --molten-amber: #ffae42;
+      --fiery-red: #ff1e1e;
+      --crisp-white: #f8f5f2;
+    }
+
     * {
       box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
       user-select: none;
-    }
-    html, body {
+      -webkit-user-select: none;
       margin: 0;
       padding: 0;
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      font-family: 'Noto Sans Devanagari', sans-serif;
-      background-color: #2d4c1e;
     }
-    canvas {
+
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background-color: var(--bg-obsidian);
+      color: var(--crisp-white);
+      font-family: 'Barlow Condensed', 'Inter', sans-serif;
+    }
+
+    /* Full-screen interactive game canvas */
+    #arenaCanvas {
       display: block;
       width: 100vw;
       height: 100vh;
-      touch-action: none;
+      position: fixed;
+      inset: 0;
+      z-index: 1;
     }
-    .panel-glass {
-      background: rgba(18, 28, 16, 0.85);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
+
+    /* Subtle red vignette flash on error or collision */
+    #errorFlash {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      opacity: 0;
+      background: radial-gradient(circle at center, transparent 35%, rgba(255, 25, 25, 0.65) 100%);
+      transition: opacity 0.12s ease-out;
     }
-    .fade-transition {
+    #errorFlash.active {
+      opacity: 1;
+      transition: opacity 0.03s ease-in;
+    }
+
+    /* Level transition fiery sweep overlay */
+    #levelTransition {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, rgba(255, 90, 31, 0.35), rgba(7, 5, 6, 0.96) 70%);
+      opacity: 0;
+      transform: scale(1.08);
       transition: opacity 0.45s ease, transform 0.45s ease;
     }
-    .hidden-ui {
-      opacity: 0 !important;
-      pointer-events: none !important;
-      transform: translateY(-10px);
+    #levelTransition.active {
+      opacity: 1;
+      transform: scale(1);
     }
-    .reset-btn-subtle {
-      opacity: 0;
+    #levelTransition h2 {
+      font-family: 'Bangers', cursive;
+      font-size: clamp(3rem, 9vw, 6.5rem);
+      letter-spacing: 0.08em;
+      color: var(--molten-amber);
+      text-shadow: 0 0 30px rgba(255, 90, 31, 0.9), 0 6px 0 #4a1200;
+    }
+    #levelTransition p {
+      font-size: clamp(1.1rem, 2.5vw, 1.8rem);
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      color: var(--crisp-white);
+      margin-top: 0.4rem;
+    }
+
+    /* Minimal Top HUD */
+    #hud {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 20;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding: 16px 22px;
+      pointer-events: none;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    .hud-btn, .hud-badge {
+      background: rgba(16, 10, 9, 0.72);
+      border: 1px solid rgba(255, 110, 40, 0.38);
+      backdrop-filter: blur(8px);
+      color: var(--crisp-white);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.95rem;
+      font-weight: 800;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .hud-btn {
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+    .hud-btn:hover {
+      background: rgba(255, 90, 31, 0.25);
+      border-color: var(--molten-amber);
+      transform: translateY(-1px);
+    }
+    .hud-btn:active {
+      transform: translateY(1px);
+    }
+    .hud-btn.off {
+      opacity: 0.5;
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    .hud-badge .accent {
+      color: var(--molten-amber);
+    }
+
+    #comboDisplay {
+      font-family: 'Bangers', cursive;
+      font-size: 1.9rem;
+      letter-spacing: 0.06em;
+      color: var(--molten-amber);
+      text-shadow: 0 0 16px rgba(255, 90, 31, 0.8), 0 3px 0 #3d0f00;
+      padding: 2px 10px;
+      transition: transform 0.09s ease;
+    }
+    #comboDisplay.pop {
+      transform: scale(1.32);
+    }
+
+    /* Upper-center Word / Sentence Slam Banner */
+    #slamBanner {
+      position: fixed;
+      top: 13vh;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 15;
+      pointer-events: none;
+      text-align: center;
+      width: 90vw;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.65rem;
+    }
+
+    .slam-word {
+      font-family: 'Bangers', cursive;
+      font-size: clamp(2.6rem, 6.5vw, 5.2rem);
+      letter-spacing: 0.06em;
+      color: var(--crisp-white);
+      text-shadow:
+        0 0 24px rgba(255, 90, 31, 0.95),
+        0 0 55px rgba(255, 174, 66, 0.55),
+        0 5px 0 #4d1400;
+      animation: wordSlam 0.28s cubic-bezier(0.16, 1.35, 0.3, 1) forwards;
+    }
+
+    @keyframes wordSlam {
+      0% { transform: scale(2.1) translateY(-18px); opacity: 0; }
+      70% { transform: scale(0.95) translateY(2px); opacity: 1; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+
+    .slam-word.fade-out {
+      animation: wordFade 0.45s ease-in forwards;
+    }
+
+    @keyframes wordFade {
+      0% { transform: scale(1); opacity: 1; }
+      100% { transform: scale(0.86) translateY(-20px); opacity: 0; }
+    }
+
+    /* Start Overlay */
+    #startOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, rgba(20, 10, 8, 0.25) 0%, rgba(7, 5, 6, 0.82) 100%);
+      cursor: pointer;
       transition: opacity 0.35s ease;
     }
-    .reset-btn-subtle.visible,
-    .reset-btn-subtle:hover {
-      opacity: 0.92;
+    #startOverlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .title-logo {
+      font-family: 'Bangers', cursive;
+      font-size: clamp(3.4rem, 10vw, 7.2rem);
+      letter-spacing: 0.06em;
+      line-height: 0.95;
+      text-align: center;
+      background: linear-gradient(180deg, #fff5e6 0%, #ffae42 48%, #ff4500 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 8px 22px rgba(255, 70, 0, 0.55));
+    }
+
+    .start-subtitle {
+      margin-top: 14px;
+      font-size: clamp(1rem, 2.2vw, 1.45rem);
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: var(--molten-amber);
+      font-weight: 800;
+    }
+
+    .start-prompt {
+      margin-top: 38px;
+      padding: 14px 34px;
+      border-radius: 999px;
+      border: 2px solid var(--ember-orange);
+      background: rgba(255, 90, 31, 0.16);
+      color: var(--crisp-white);
+      font-size: clamp(1.05rem, 2.2vw, 1.35rem);
+      font-weight: 900;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      box-shadow: 0 0 30px rgba(255, 90, 31, 0.45);
+      animation: pulsePrompt 1.3s ease-in-out infinite;
+    }
+
+    @keyframes pulsePrompt {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 24px rgba(255, 90, 31, 0.4); }
+      50% { transform: scale(1.05); box-shadow: 0 0 42px rgba(255, 174, 66, 0.75); }
+    }
+
+    .start-hints {
+      margin-top: 22px;
+      display: flex;
+      gap: 18px;
+      flex-wrap: wrap;
+      justify-content: center;
+      font-size: 0.9rem;
+      letter-spacing: 0.1em;
+      color: rgba(248, 245, 242, 0.72);
+      text-transform: uppercase;
+    }
+    .key-cap {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 5px;
+      border: 1px solid rgba(255, 174, 66, 0.5);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--molten-amber);
+      font-weight: 800;
+      margin-right: 4px;
+    }
+
+    /* Levels Modal */
+    #levelsModal {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(5, 3, 4, 0.85);
+      backdrop-filter: blur(10px);
+      padding: 20px;
+    }
+    #levelsModal.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 720px;
+      background: linear-gradient(160deg, #1a100e 0%, #0b0707 100%);
+      border: 1px solid rgba(255, 90, 31, 0.45);
+      border-radius: 22px;
+      padding: 28px;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.85), 0 0 40px rgba(255, 90, 31, 0.18);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+    .modal-header h3 {
+      font-family: 'Bangers', cursive;
+      font-size: 2.3rem;
+      letter-spacing: 0.06em;
+      color: var(--molten-amber);
+    }
+
+    .levels-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+    }
+
+    .level-tile {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      padding: 16px;
+      text-align: left;
+      cursor: pointer;
+      color: var(--crisp-white);
+      transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    .level-tile:hover {
+      border-color: var(--ember-orange);
+      background: rgba(255, 90, 31, 0.12);
+      transform: translateY(-2px);
+    }
+    .level-tile.current {
+      border-color: var(--molten-amber);
+      background: rgba(255, 174, 66, 0.14);
+      box-shadow: 0 0 20px rgba(255, 90, 31, 0.25);
+    }
+    .level-tile .lvl-num {
+      font-size: 0.8rem;
+      letter-spacing: 0.16em;
+      color: var(--molten-amber);
+      text-transform: uppercase;
+      font-weight: 800;
+    }
+    .level-tile .lvl-name {
+      font-size: 1.25rem;
+      font-weight: 900;
+      margin: 4px 0;
+    }
+    .level-tile .lvl-keys {
+      font-size: 0.8rem;
+      color: rgba(248, 245, 242, 0.65);
+      letter-spacing: 0.06em;
+    }
+    .level-tile .lvl-status {
+      margin-top: 8px;
+      font-size: 0.72rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #ffae42;
+      font-weight: 800;
+    }
+
+    /* Completely hidden YouTube IFrame container for background audio only */
+    #yt-hidden-container {
+      position: fixed;
+      width: 0;
+      height: 0;
+      left: -9999px;
+      top: -9999px;
+      opacity: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    /* Touch controls bar (only visible on coarse pointers / mobile) */
+    #touchControls {
+      display: none;
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 25;
+      gap: 12px;
+    }
+    @media (pointer: coarse) {
+      #touchControls {
+        display: flex;
+      }
     }
   </style>
 </head>
-<body class="relative w-screen h-screen overflow-hidden">
+<body>
 
-  <!-- मुख्य कैनवास -->
-  <canvas id="sceneCanvas"></canvas>
+  <!-- Hidden YouTube Background Audio Player -->
+  <div id="yt-hidden-container">
+    <div id="yt-player"></div>
+  </div>
 
-  <!-- सेटअप UI पैनल (बाईं ओर फ्लोटिंग) -->
-  <div id="setupUI" class="fade-transition fixed top-3 left-3 z-20 w-[92vw] max-w-[340px] max-h-[92vh] overflow-y-auto rounded-2xl panel-glass text-white p-4">
-    <div class="flex items-center justify-between gap-2 mb-3">
-      <div>
-        <h1 class="text-base font-bold leading-tight text-amber-300">ड्रोन शॉट सेटअप</h1>
-        <p class="text-[11px] text-gray-200/80">डॉट्स को घास पर ड्रैग करके रखें</p>
-      </div>
-      <button id="toggleCollapse" class="px-2.5 py-1 text-xs rounded-lg bg-white/10 hover:bg-white/20 transition" title="पैनल छोटा/बड़ा करें">
-        छुपाएँ
-      </button>
+  <!-- Full-screen 3D-Perspective Fiery Arena Canvas -->
+  <canvas id="arenaCanvas"></canvas>
+
+  <!-- Error / Collision Red Vignette Flash -->
+  <div id="errorFlash"></div>
+
+  <!-- Word & Sentence Slam Overlay -->
+  <div id="slamBanner"></div>
+
+  <!-- Level Up Transition Overlay -->
+  <div id="levelTransition">
+    <h2 id="transitionTitle">LEVEL 2</h2>
+    <p id="transitionSub">TOP ROW IGNITION</p>
+  </div>
+
+  <!-- Minimal Top HUD -->
+  <div id="hud">
+    <div class="hud-group">
+      <div class="hud-badge">LVL <span class="accent" id="hudLevel">1</span></div>
+      <button class="hud-btn" id="btnLevels">LEVELS</button>
     </div>
-
-    <div id="panelBody" class="space-y-3">
-      <!-- 4 डॉट्स की सेटिंग्स -->
-      <div id="dotsConfigList" class="space-y-2.5"></div>
-
-      <!-- क्रम से प्रकट करने का चेकबॉक्स -->
-      <label class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-400/35 cursor-pointer text-xs">
-        <span class="font-semibold text-amber-200">क्रम से प्रकट करें (1 → 4 नंबरिंग)</span>
-        <input id="sequenceModeToggle" type="checkbox" class="w-4 h-4 accent-amber-500 rounded" />
-      </label>
-
-      <!-- दूरी दिखाने का टॉगल -->
-      <label class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white/5 border border-white/10 cursor-pointer text-xs">
-        <span>सेटअप में दूरी दिखाएँ</span>
-        <input id="showDistanceToggle" type="checkbox" checked class="w-4 h-4 accent-emerald-500 rounded" />
-      </label>
-
-      <!-- स्टार्ट बटन -->
-      <button id="startBtn" class="w-full py-3 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-red-600 via-orange-500 to-amber-500 hover:brightness-110 active:scale-[0.98] transition shadow-lg shadow-red-900/40">
-        स्टार्ट करें (Start Drone Shot)
-      </button>
-      <p class="text-[10px] text-center text-gray-300/75">
-        शुरू होने पर सारा UI गायब हो जाएगा। वापस आने के लिए <b>R</b> दबाएँ या स्क्रीन पर टैप करें।
-      </p>
+    <div class="hud-group">
+      <div id="comboDisplay">x0</div>
+      <button class="hud-btn" id="btnMusic">MUSIC: ON</button>
+      <button class="hud-btn" id="btnSfx">SFX: ON</button>
     </div>
   </div>
 
-  <!-- एनीमेशन के दौरान बहुत हल्का रीसेट बटन -->
-  <button id="resetBtn" class="reset-btn-subtle fixed top-3 right-3 z-30 px-3 py-1.5 rounded-full text-xs font-semibold text-white bg-black/55 backdrop-blur-md border border-white/25 hover:bg-black/75 hidden">
-    ↺ सेटअप पर वापस
-  </button>
+  <!-- Start Screen Overlay (No Visible Input Box) -->
+  <div id="startOverlay">
+    <div class="title-logo">PUNCH TO<br />THE BEAT</div>
+    <div class="start-subtitle" id="startLevelLabel">LEVEL 1 — HOME ROW ONLY</div>
+    <div class="start-prompt">PRESS ANY KEY OR CLICK TO START</div>
+    <div class="start-hints">
+      <span><span class="key-cap">A–Z</span> PUNCH</span>
+      <span><span class="key-cap">SHIFT</span> DUCK</span>
+      <span><span class="key-cap">SPACE</span> JUMP</span>
+    </div>
+  </div>
+
+  <!-- Levels Modal Overlay -->
+  <div id="levelsModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>SELECT LEVEL</h3>
+        <button class="hud-btn" id="btnCloseLevels">CLOSE</button>
+      </div>
+      <div class="levels-grid" id="levelsGrid"></div>
+    </div>
+  </div>
+
+  <!-- Optional Touch Duck/Jump Buttons for Mobile -->
+  <div id="touchControls">
+    <button class="hud-btn" id="btnTouchDuck">DUCK (SHIFT)</button>
+    <button class="hud-btn" id="btnTouchJump">JUMP (SPACE)</button>
+  </div>
+
+  <!-- YouTube IFrame API -->
+  <script src="https://www.youtube.com/iframe_api"></script>
 
   <script>
-    (function () {
-      const canvas = document.getElementById('sceneCanvas');
-      const ctx = canvas.getContext('2d');
+    /*************************************************************************
+     * 1. LEVEL DATA & LOCALSTORAGE PERSISTENCE
+     * Curated story sentences progressing from Home Row to Full Keyboard.
+     *************************************************************************/
+    const STORAGE_KEY_CURRENT = 'punch_beat_current_level_v1';
+    const STORAGE_KEY_UNLOCKED = 'punch_beat_unlocked_level_v1';
 
-      const setupUI = document.getElementById('setupUI');
-      const panelBody = document.getElementById('panelBody');
-      const toggleCollapse = document.getElementById('toggleCollapse');
-      const dotsConfigList = document.getElementById('dotsConfigList');
-      const sequenceModeToggle = document.getElementById('sequenceModeToggle');
-      const showDistanceToggle = document.getElementById('showDistanceToggle');
-      const startBtn = document.getElementById('startBtn');
-      const resetBtn = document.getElementById('resetBtn');
-
-      let dpr = Math.max(window.devicePixelRatio || 1, 1);
-      let vw = window.innerWidth;
-      let vh = window.innerHeight;
-
-      // 4 डॉट्स का डेटा (order: 1 से 4 तक)
-      let dots = [
-        { id: 0, name: 'अनुज', color: '#000000', x: -110, y: -75, order: 1 },
-        { id: 1, name: 'राहुल', color: '#1d4ed8', x: 135, y: -60, order: 2 },
-        { id: 2, name: 'सोनू', color: '#9333ea', x: -95, y: 120, order: 3 },
-        { id: 3, name: 'विकास', color: '#e11d48', x: 190, y: 115, order: 4 }
-      ];
-
-      // स्टेट: 'setup' या 'playing'
-      let mode = 'setup';
-      let animStartTime = 0;
-      const ZOOM_PHASE_END = 4200;       // ड्रोन ज़ूम पूरा होने का समय (ms)
-      const STEP_INTERVAL = 1100;        // क्रम से प्रकट होने में हर डॉट के बीच का समय (ms)
-      let draggingDotId = null;
-      let dragOffset = { x: 0, y: 0 };
-      let hoverDotId = null;
-      let hideResetTimer = null;
-
-      // ऑफस्क्रीन घास का टेक्सचर
-      const grassTile = document.createElement('canvas');
-      grassTile.width = 512;
-      grassTile.height = 512;
-      const gCtx = grassTile.getContext('2d');
-
-      function buildGrassTexture() {
-        gCtx.fillStyle = '#3f6a29';
-        gCtx.fillRect(0, 0, 512, 512);
-
-        for (let i = 0; i < 90; i++) {
-          const x = Math.random() * 512;
-          const y = Math.random() * 512;
-          const r = 20 + Math.random() * 55;
-          const grad = gCtx.createRadialGradient(x, y, 2, x, y, r);
-          const pick = Math.random();
-          if (pick < 0.45) {
-            grad.addColorStop(0, 'rgba(82, 128, 42, 0.35)');
-          } else if (pick < 0.8) {
-            grad.addColorStop(0, 'rgba(42, 74, 24, 0.35)');
-          } else {
-            grad.addColorStop(0, 'rgba(96, 84, 48, 0.22)');
-          }
-          grad.addColorStop(1, 'rgba(0,0,0,0)');
-          gCtx.fillStyle = grad;
-          gCtx.beginPath();
-          gCtx.arc(x, y, r, 0, Math.PI * 2);
-          gCtx.fill();
-        }
-
-        const shades = ['#4f8232', '#649c3e', '#345920', '#74ad49', '#2b4a1a', '#88ba52'];
-        for (let i = 0; i < 3600; i++) {
-          const x = Math.random() * 512;
-          const y = Math.random() * 512;
-          const len = 5 + Math.random() * 11;
-          const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.4;
-          const ex = x + Math.cos(angle) * len;
-          const ey = y + Math.sin(angle) * len;
-
-          gCtx.strokeStyle = shades[Math.floor(Math.random() * shades.length)];
-          gCtx.lineWidth = 0.8 + Math.random() * 1.1;
-          gCtx.beginPath();
-          gCtx.moveTo(x, y);
-          gCtx.lineTo(ex, ey);
-          gCtx.stroke();
-        }
-
-        for (let i = 0; i < 120; i++) {
-          const x = Math.random() * 512;
-          const y = Math.random() * 512;
-          gCtx.fillStyle = Math.random() < 0.7 ? 'rgba(182, 160, 88, 0.4)' : 'rgba(255, 255, 210, 0.28)';
-          gCtx.beginPath();
-          gCtx.ellipse(x, y, 2.2, 1, Math.random() * Math.PI, 0, Math.PI * 2);
-          gCtx.fill();
-        }
+    const LEVELS = [
+      {
+        id: 1,
+        name: 'Home Row Only',
+        keysLabel: 'A S D F G H J K L',
+        sentences: [
+          'A LAD HAD A GLAD DASH',
+          'ASH FALLS AS A FLASH DASHES',
+          'A HALF GLASS SHALL FLASH'
+        ]
+      },
+      {
+        id: 2,
+        name: 'Top Row Only',
+        keysLabel: 'Q W E R T Y U I O P',
+        sentences: [
+          'POWER UP OUR PURE TOWER',
+          'QUIET WRITER WROTE TRUE POETRY',
+          'YOU TRY TO OUTRUN YOUR FURY'
+        ]
+      },
+      {
+        id: 3,
+        name: 'Home + Top Mix',
+        keysLabel: 'HOME & TOP ROWS',
+        sentences: [
+          'STRIKE FAST AS THE FIRE RISES',
+          'HOLD YOUR GUARD UP FIGHT HARD',
+          'GREAT HEAT LIGHTS UP THE ARENA'
+        ]
+      },
+      {
+        id: 4,
+        name: 'Bottom Row Focus',
+        keysLabel: 'Z X C V B N M + LIGHT',
+        sentences: [
+          'MAX CAN MOVE ZERO BOXES NOW',
+          'BRAVE MEN CLIMB SIX CAVES',
+          'NEXT COMBO ZAPS A CALM MAN'
+        ]
+      },
+      {
+        id: 5,
+        name: 'Bottom + Home Mix',
+        keysLabel: 'BOTTOM & HOME ROWS',
+        sentences: [
+          'SMASH BACK AND SLAM A MAD JAB',
+          'CALM HANDS LAND A FLASH COMBO',
+          'BLACK ASH FALLS AS A MAN STANDS'
+        ]
+      },
+      {
+        id: 6,
+        name: 'Full Keyboard Story Mix',
+        keysLabel: 'ALL KEYS A–Z',
+        sentences: [
+          'THE GLOVES IGNITE AS YOU BREAK EVERY LIMIT INSIDE THE FIERY ARENA',
+          'EVERY HEAVY PUNCH ECHOES THROUGH THE DARK RING WITH UNSTOPPABLE FURY',
+          'RISE FROM THE ASHES AND CONQUER THE FINAL RHYTHM CHAMPIONSHIP ROUND'
+        ]
       }
+    ];
 
-      // पेड़ों का डेटा
-      const trees = [
-        { x: 0, y: -15, r: 175, main: true, seed: 1 },
-        { x: -340, y: -230, r: 145, main: false, seed: 2 },
-        { x: 360, y: -210, r: 155, main: false, seed: 3 },
-        { x: -380, y: 190, r: 150, main: false, seed: 4 },
-        { x: 340, y: 220, r: 145, main: false, seed: 5 },
-        { x: 0, y: -330, r: 130, main: false, seed: 6 },
-        { x: -120, y: 310, r: 120, main: false, seed: 7 },
-        { x: 180, y: -310, r: 115, main: false, seed: 8 },
-        { x: -510, y: -20, r: 135, main: false, seed: 9 },
-        { x: 520, y: 15, r: 135, main: false, seed: 10 }
-      ];
+    // Keys mapped to Left glove vs Right glove for realistic boxing alternation
+    const LEFT_HAND_KEYS = new Set('QWERTASDFGZXCVB'.split(''));
 
-      function mulberry32(a) {
-        return function () {
-          let t = a += 0x6D2B79F5;
-          t = Math.imul(t ^ t >>> 15, t | 1);
-          t ^= t + Math.imul(t ^ t >>> 7, t | 61);
-          return ((t ^ t >>> 14) >>> 0) / 4294967296;
-        };
+    // Load persisted level progress
+    let currentLevelIndex = 0;
+    let unlockedLevelIndex = 0;
+    try {
+      const savedCurr = parseInt(localStorage.getItem(STORAGE_KEY_CURRENT), 10);
+      const savedUnlk = parseInt(localStorage.getItem(STORAGE_KEY_UNLOCKED), 10);
+      if (!isNaN(savedCurr) && savedCurr >= 0 && savedCurr < LEVELS.length) {
+        currentLevelIndex = savedCurr;
       }
-
-      function resize() {
-        dpr = Math.max(window.devicePixelRatio || 1, 1);
-        vw = window.innerWidth;
-        vh = window.innerHeight;
-        canvas.width = Math.floor(vw * dpr);
-        canvas.height = Math.floor(vh * dpr);
-        canvas.style.width = vw + 'px';
-        canvas.style.height = vh + 'px';
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (!isNaN(savedUnlk) && savedUnlk >= 0 && savedUnlk < LEVELS.length) {
+        unlockedLevelIndex = Math.max(savedUnlk, currentLevelIndex);
       }
-
-      // दूरी को साफ मीटर या सेंटीमीटर में फॉर्मेट करना
-      function formatDistance(pxDist) {
-        const meters = pxDist / 35;
-        if (meters < 1) {
-          return `${Math.round(meters * 100)} cm`;
-        }
-        return `${meters.toFixed(1)} m`;
-      }
-
-      // सेटअप UI के इनपुट्स बनाना
-      function renderDotsConfigUI() {
-        dotsConfigList.innerHTML = '';
-        const isSeq = sequenceModeToggle.checked;
-
-        dots.forEach((dot) => {
-          const row = document.createElement('div');
-          row.className = 'flex items-center gap-2 p-2 rounded-xl bg-white/10 border border-white/10';
-
-          // नंबरिंग ड्रॉपडाउन (केवल तब दिखेगा जब चेकबॉक्स टिक होगा)
-          if (isSeq) {
-            const orderSelect = document.createElement('select');
-            orderSelect.title = 'प्रकट होने का क्रम';
-            orderSelect.className = 'w-11 h-8 rounded-lg bg-amber-400 text-black font-bold text-xs text-center border-0 focus:outline-none cursor-pointer shrink-0';
-            [1, 2, 3, 4].forEach((num) => {
-              const opt = document.createElement('option');
-              opt.value = num;
-              opt.textContent = num;
-              if (dot.order === num) opt.selected = true;
-              orderSelect.appendChild(opt);
-            });
-            orderSelect.addEventListener('change', (e) => {
-              dot.order = parseInt(e.target.value, 10);
-            });
-            row.appendChild(orderSelect);
-          }
-
-          const colorInput = document.createElement('input');
-          colorInput.type = 'color';
-          colorInput.value = dot.color;
-          colorInput.title = 'रंग चुनें';
-          colorInput.className = 'w-8 h-8 rounded-lg border-0 bg-transparent cursor-pointer shrink-0';
-          colorInput.addEventListener('input', (e) => {
-            dot.color = e.target.value;
-          });
-
-          const nameInput = document.createElement('input');
-          nameInput.type = 'text';
-          nameInput.value = dot.name;
-          nameInput.maxLength = 16;
-          nameInput.placeholder = 'नाम लिखें';
-          nameInput.className = 'flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-black/35 text-white text-sm border border-white/15 focus:outline-none focus:border-amber-400';
-          nameInput.addEventListener('input', (e) => {
-            dot.name = e.target.value;
-          });
-
-          const distBadge = document.createElement('span');
-          distBadge.id = `dist-badge-${dot.id}`;
-          distBadge.className = 'text-[10px] font-semibold px-1.5 py-0.5 rounded bg-black/40 text-amber-200 whitespace-nowrap';
-          distBadge.textContent = '0 m';
-
-          row.appendChild(colorInput);
-          row.appendChild(nameInput);
-          row.appendChild(distBadge);
-          dotsConfigList.appendChild(row);
-        });
-        updateDistanceBadges();
-      }
-
-      function getFarthestDot() {
-        let maxD = -1;
-        let farthest = dots[0];
-        for (const d of dots) {
-          const dist = Math.hypot(d.x, d.y);
-          if (dist > maxD) {
-            maxD = dist;
-            farthest = d;
-          }
-        }
-        return { dot: farthest, dist: maxD };
-      }
-
-      function updateDistanceBadges() {
-        const farthest = getFarthestDot().dot;
-        dots.forEach((d) => {
-          const el = document.getElementById(`dist-badge-${d.id}`);
-          if (!el) return;
-          el.textContent = formatDistance(Math.hypot(d.x, d.y));
-          if (d.id === farthest.id) {
-            el.className = 'text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-400 text-black whitespace-nowrap';
-          } else {
-            el.className = 'text-[10px] font-semibold px-1.5 py-0.5 rounded bg-black/40 text-gray-200 whitespace-nowrap';
-          }
-        });
-      }
-
-      // लाल तेल वाला डब्बा (Jerrycan / Oil Can)
-      function drawRedOilCan(cx, cy, scale = 1) {
-        ctx.save();
-        ctx.translate(cx, cy);
-        ctx.scale(scale, scale);
-
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.36)';
-        ctx.beginPath();
-        ctx.ellipse(5, 7, 25, 19, -0.15, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.rotate(-0.18);
-
-        const bodyGrad = ctx.createLinearGradient(-22, -16, 22, 16);
-        bodyGrad.addColorStop(0, '#ff3b30');
-        bodyGrad.addColorStop(0.5, '#d61c1c');
-        bodyGrad.addColorStop(1, '#8c0f0f');
-        ctx.fillStyle = bodyGrad;
-        ctx.strokeStyle = '#5c0707';
-        ctx.lineWidth = 2;
-
-        roundRectPath(ctx, -20, -15, 40, 30, 7);
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.strokeStyle = 'rgba(255, 190, 180, 0.45)';
-        ctx.lineWidth = 2.2;
-        ctx.beginPath();
-        ctx.moveTo(-11, -7);
-        ctx.lineTo(11, 7);
-        ctx.moveTo(11, -7);
-        ctx.lineTo(-11, 7);
-        ctx.stroke();
-
-        ctx.strokeStyle = '#4a0606';
-        ctx.lineWidth = 4;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(-10, -15);
-        ctx.lineTo(-10, -21);
-        ctx.lineTo(10, -21);
-        ctx.lineTo(10, -15);
-        ctx.stroke();
-
-        ctx.strokeStyle = '#e52b2b';
-        ctx.lineWidth = 2.2;
-        ctx.beginPath();
-        ctx.moveTo(-10, -15);
-        ctx.lineTo(-10, -21);
-        ctx.lineTo(10, -21);
-        ctx.lineTo(10, -15);
-        ctx.stroke();
-
-        ctx.fillStyle = '#222222';
-        ctx.beginPath();
-        ctx.arc(13, -15, 5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#ffcc00';
-        ctx.beginPath();
-        ctx.arc(13, -15, 2.3, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = 'rgba(255,255,255,0.22)';
-        roundRectPath(ctx, -17, -12, 16, 5, 3);
-        ctx.fill();
-
-        ctx.restore();
-      }
-
-      function roundRectPath(c, x, y, w, h, r) {
-        c.beginPath();
-        c.moveTo(x + r, y);
-        c.arcTo(x + w, y, x + w, y + h, r);
-        c.arcTo(x + w, y + h, x, y + h, r);
-        c.arcTo(x, y + h, x, y, r);
-        c.arcTo(x, y, x + w, y, r);
-        c.closePath();
-      }
-
-      // एक टॉप-डाउन पेड़ ड्रॉ करना (अपनी ही जगह पर स्थिर रहकर ओपेसिटी 100% -> 0% होगी)
-      function drawTree(tree, alpha, swayTime) {
-        if (alpha <= 0.005) return;
-        const rand = mulberry32(tree.seed * 999);
-        const swayX = Math.sin(swayTime * 0.001 + tree.seed) * 3.5;
-        const swayY = Math.cos(swayTime * 0.0012 + tree.seed) * 2.5;
-
-        ctx.save();
-        ctx.globalAlpha = alpha;
-        ctx.translate(tree.x + swayX, tree.y + swayY);
-
-        // जमीन पर पेड़ की परछाई
-        ctx.fillStyle = 'rgba(10, 22, 8, 0.34)';
-        ctx.beginPath();
-        ctx.arc(28, 32, tree.r * 0.92, 0, Math.PI * 2);
-        ctx.fill();
-
-        // तना
-        ctx.fillStyle = '#4a321f';
-        ctx.beginPath();
-        ctx.arc(0, 0, tree.r * 0.14, 0, Math.PI * 2);
-        ctx.fill();
-
-        // घनी पत्तियों की 3 परतें
-        const layers = [
-          { count: 16, dist: 0.56, rad: 0.42, colors: ['#183814', '#1f4419', '#142e10'] },
-          { count: 14, dist: 0.44, rad: 0.36, colors: ['#285920', '#2e6624', '#224c1b'] },
-          { count: 10, dist: 0.28, rad: 0.28, colors: ['#3e7d2c', '#4b9134', '#5aa13d'] }
-        ];
-
-        layers.forEach((layer) => {
-          for (let i = 0; i < layer.count; i++) {
-            const angle = (i / layer.count) * Math.PI * 2 + rand() * 0.5;
-            const d = tree.r * layer.dist * (0.75 + rand() * 0.35);
-            const lx = Math.cos(angle) * d;
-            const ly = Math.sin(angle) * d;
-            const lr = tree.r * layer.rad * (0.75 + rand() * 0.35);
-
-            ctx.fillStyle = layer.colors[Math.floor(rand() * layer.colors.length)];
-            ctx.beginPath();
-            ctx.arc(lx, ly, lr, 0, Math.PI * 2);
-            ctx.fill();
-          }
-        });
-
-        // ऊपर से सूरज की हल्की रोशनी
-        const lightGrad = ctx.createRadialGradient(-tree.r * 0.2, -tree.r * 0.2, 5, 0, 0, tree.r);
-        lightGrad.addColorStop(0, 'rgba(195, 255, 130, 0.2)');
-        lightGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        ctx.fillStyle = lightGrad;
-        ctx.beginPath();
-        ctx.arc(0, 0, tree.r, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.restore();
-      }
-
-      // एक डॉट, उसकी पतली दूरी लाइन, छोटा दूरी लेबल और नाम ड्रॉ करना
-      function drawDot(dot, isFarthest, revealProgress, showLine, highlightPulse, isSetup) {
-        if (revealProgress <= 0.01) return;
-
-        ctx.save();
-        ctx.globalAlpha = revealProgress;
-
-        const distPx = Math.hypot(dot.x, dot.y);
-        const distText = formatDistance(distPx);
-
-        // पतली लाइन लाल तेल के डब्बे से इस डॉट तक
-        if (showLine) {
-          ctx.save();
-          const lineLenProgress = isSetup ? 1 : Math.min(1, revealProgress * 1.15);
-          const lx = dot.x * lineLenProgress;
-          const ly = dot.y * lineLenProgress;
-
-          ctx.strokeStyle = isFarthest ? 'rgba(255, 235, 115, 0.85)' : 'rgba(255, 255, 255, 0.55)';
-          ctx.lineWidth = isFarthest ? 1.8 : 1.2;
-          ctx.setLineDash(isFarthest ? [6, 5] : [4, 4]);
-          ctx.beginPath();
-          ctx.moveTo(0, 0);
-          ctx.lineTo(lx, ly);
-          ctx.stroke();
-
-          // लाइन के बीच में एकदम छोटा सा डिस्टेंस लेबल (जैसे 3.4 m / 85 cm)
-          if (lineLenProgress > 0.65 && distPx > 32) {
-            const mx = dot.x * 0.5;
-            const my = dot.y * 0.5;
-            ctx.font = '600 10.5px "Noto Sans Devanagari", sans-serif';
-            const tw = ctx.measureText(distText).width;
-            const padX = 5;
-            const boxH = 16;
-
-            ctx.fillStyle = isFarthest ? 'rgba(0, 0, 0, 0.72)' : 'rgba(0, 0, 0, 0.55)';
-            roundRectPath(ctx, mx - tw / 2 - padX, my - boxH / 2, tw + padX * 2, boxH, 5);
-            ctx.fill();
-
-            ctx.fillStyle = isFarthest ? '#fde047' : '#f3f4f6';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText(distText, mx, my + 0.5);
-          }
-          ctx.restore();
-        }
-
-        // पल्सिंग रिंग (सबसे दूर वाले डॉट या ड्रैग करते समय)
-        if ((isFarthest && highlightPulse > 0) || draggingDotId === dot.id) {
-          const pulseR = 14 + Math.sin(performance.now() * 0.006) * 5;
-          ctx.strokeStyle = draggingDotId === dot.id ? 'rgba(255,255,255,0.9)' : `rgba(255, 230, 90, ${0.75 * highlightPulse})`;
-          ctx.lineWidth = 2.2;
-          ctx.beginPath();
-          ctx.arc(dot.x, dot.y, pulseR, 0, Math.PI * 2);
-          ctx.stroke();
-        }
-
-        // डॉट की हल्की परछाई
-        ctx.fillStyle = 'rgba(0,0,0,0.35)';
-        ctx.beginPath();
-        ctx.arc(dot.x + 2, dot.y + 3, 9, 0, Math.PI * 2);
-        ctx.fill();
-
-        // मुख्य डॉट
-        const radius = draggingDotId === dot.id ? 11 : (hoverDotId === dot.id && isSetup ? 10 : 8.5);
-        ctx.fillStyle = dot.color;
-        ctx.beginPath();
-        ctx.arc(dot.x, dot.y, radius, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
-        ctx.lineWidth = 2;
-        ctx.stroke();
-
-        // नाम का लेबल (उसी रंग में जो डॉट का रंग है)
-        const label = dot.name && dot.name.trim() ? dot.name.trim() : 'डॉट';
-        ctx.font = '700 17px "Noto Sans Devanagari", sans-serif';
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'middle';
-
-        const tx = dot.x + 15;
-        const ty = dot.y + 1;
-
-        ctx.lineJoin = 'round';
-        ctx.miterLimit = 2;
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
-        ctx.lineWidth = 4.5;
-        ctx.strokeText(label, tx, ty);
-
-        ctx.fillStyle = dot.color;
-        ctx.fillText(label, tx, ty);
-
-        // सेटअप मोड में यदि क्रम चालू है तो छोटा नंबर दिखाएँ
-        if (isSetup && sequenceModeToggle.checked) {
-          ctx.fillStyle = '#fbbf24';
-          ctx.strokeStyle = '#000000';
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.arc(dot.x - 10, dot.y - 11, 8.5, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-
-          ctx.fillStyle = '#000000';
-          ctx.font = '800 10px "Noto Sans Devanagari", sans-serif';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(String(dot.order), dot.x - 10, dot.y - 10.5);
-        }
-
-        ctx.restore();
-      }
-
-      function easeInOutCubic(t) {
-        return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-      }
-
-      // मुख्य रेंडर लूप
-      function render(now) {
-        ctx.clearRect(0, 0, vw, vh);
-
-        let camZoom = 1;
-        let camDriftX = 0;
-        let camDriftY = 0;
-        let treeAlpha = 0;
-        let farthestHighlight = 0;
-        let showLines = false;
-        const elapsed = mode === 'playing' ? now - animStartTime : 0;
-
-        if (mode === 'setup') {
-          camZoom = 1;
-          treeAlpha = 0;
-          showLines = showDistanceToggle.checked;
-          farthestHighlight = 0.6;
-        } else {
-          const zp = Math.min(Math.max(elapsed / ZOOM_PHASE_END, 0), 1);
-          const zoomProgress = easeInOutCubic(zp);
-          camZoom = 0.52 + (1.0 - 0.52) * zoomProgress;
-
-          camDriftX = Math.sin(zp * Math.PI * 1.2) * 16 * (1 - zp);
-          camDriftY = Math.cos(zp * Math.PI) * 12 * (1 - zp);
-
-          // पेड़ अपनी ही जगह पर रहकर 100% से 0% ओपेसिटी में स्मूथली गायब होंगे
-          if (zp < 0.16) {
-            treeAlpha = 1;
-          } else if (zp < 0.85) {
-            const tp = (zp - 0.16) / (0.85 - 0.16);
-            treeAlpha = Math.max(0, 1 - easeInOutCubic(tp));
-          } else {
-            treeAlpha = 0;
-          }
-
-          showLines = zp > 0.78;
-          if (elapsed > ZOOM_PHASE_END + 300) {
-            farthestHighlight = Math.min(1, (elapsed - (ZOOM_PHASE_END + 300)) / 500);
-          }
-        }
-
-        ctx.save();
-        ctx.translate(vw / 2 + camDriftX, vh / 2 + camDriftY);
-        ctx.scale(camZoom, camZoom);
-
-        const pattern = ctx.createPattern(grassTile, 'repeat');
-        ctx.fillStyle = pattern;
-        const coverW = Math.max(vw, vh) * 3.5;
-        ctx.fillRect(-coverW / 2, -coverW / 2, coverW, coverW);
-
-        if (mode === 'setup' && showDistanceToggle.checked) {
-          ctx.save();
-          ctx.strokeStyle = 'rgba(255,255,255,0.14)';
-          ctx.lineWidth = 1;
-          [105, 210, 315].forEach((r) => {
-            ctx.beginPath();
-            ctx.arc(0, 0, r, 0, Math.PI * 2);
-            ctx.stroke();
-          });
-          ctx.restore();
-        }
-
-        // लाल तेल वाला डब्बा (केंद्र में)
-        drawRedOilCan(0, 0, 1.08);
-
-        // चारों डॉट्स को क्रम (order) के अनुसार दिखाने का लॉजिक
-        const farthestInfo = getFarthestDot();
-        const isSeq = sequenceModeToggle.checked;
-
-        // क्रमबद्ध इंडेक्स निकालना (यदि दो डॉट्स का एक जैसा नंबर हो तो भी सुरक्षित)
-        const sortedIds = [...dots]
-          .sort((a, b) => a.order - b.order || a.id - b.id)
-          .map((d) => d.id);
-
-        dots.forEach((d) => {
-          let revealProgress = 1;
-          if (mode === 'playing') {
-            if (isSeq) {
-              const rank = sortedIds.indexOf(d.id); // 0, 1, 2, 3
-              const dotStart = ZOOM_PHASE_END + rank * STEP_INTERVAL;
-              revealProgress = Math.min(Math.max((elapsed - dotStart) / 650, 0), 1);
-              revealProgress = easeInOutCubic(revealProgress);
-            } else {
-              // सामान्य मोड: ज़ूम पूरा होने के साथ सभी डॉट्स एक साथ दिखेंगे
-              revealProgress = Math.min(Math.max((elapsed - ZOOM_PHASE_END * 0.72) / 700, 0), 1);
+    } catch (e) {
+      // Ignore storage restrictions
+    }
+
+    function saveProgress() {
+      try {
+        localStorage.setItem(STORAGE_KEY_CURRENT, String(currentLevelIndex));
+        localStorage.setItem(STORAGE_KEY_UNLOCKED, String(unlockedLevelIndex));
+      } catch (e) {}
+    }
+
+    /*************************************************************************
+     * 2. HIDDEN YOUTUBE BACKGROUND AUDIO PLAYER (Video ID: 5tNAz8iFB6E)
+     *************************************************************************/
+    let ytPlayer = null;
+    let ytReady = false;
+    let musicEnabled = true;
+    let userInteracted = false;
+
+    window.onYouTubeIframeAPIReady = function () {
+      ytPlayer = new YT.Player('yt-player', {
+        height: '0',
+        width: '0',
+        videoId: '5tNAz8iFB6E',
+        playerVars: {
+          autoplay: 0,
+          controls: 0,
+          disablekb: 1,
+          fs: 0,
+          loop: 1,
+          playlist: '5tNAz8iFB6E',
+          modestbranding: 1,
+          playsinline: 1
+        },
+        events: {
+          onReady: () => {
+            ytReady = true;
+            ytPlayer.setVolume(45);
+            if (userInteracted && musicEnabled) {
+              try { ytPlayer.playVideo(); } catch (e) {}
             }
           }
-          drawDot(d, d.id === farthestInfo.dot.id, revealProgress, showLines, farthestHighlight, mode === 'setup');
+        }
+      });
+    };
+
+    function syncMusicPlayback() {
+      if (!ytReady || !ytPlayer) return;
+      try {
+        if (musicEnabled && userInteracted) {
+          ytPlayer.playVideo();
+        } else {
+          ytPlayer.pauseVideo();
+        }
+      } catch (e) {}
+    }
+
+    /*************************************************************************
+     * 3. HEAVY PROCEDURAL WEB AUDIO SFX ENGINE
+     * Synthesizes punch whooshes, sub-bass impacts, errors, duck/jump, & slams.
+     *************************************************************************/
+    let sfxEnabled = true;
+    let audioCtx = null;
+
+    function ensureAudioContext() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+    }
+
+    function createNoiseBuffer(duration = 0.25) {
+      const sampleRate = audioCtx.sampleRate;
+      const length = Math.floor(sampleRate * duration);
+      const buffer = audioCtx.createBuffer(1, length, sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < length; i++) {
+        data[i] = Math.random() * 2 - 1;
+      }
+      return buffer;
+    }
+
+    const SFX = {
+      punch(intensity = 1) {
+        if (!sfxEnabled || !audioCtx) return;
+        const now = audioCtx.currentTime;
+        const pitchJitter = 0.9 + Math.random() * 0.22;
+
+        // 1. Sub-bass punch thud
+        const osc = audioCtx.createOscillator();
+        const oscGain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(145 * pitchJitter, now);
+        osc.frequency.exponentialRampToValueAtTime(34, now + 0.16);
+        oscGain.gain.setValueAtTime(0.65 * intensity, now);
+        oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+        osc.connect(oscGain).connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.19);
+
+        // 2. Whoosh / leather snap noise burst
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = createNoiseBuffer(0.14);
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(950 * pitchJitter, now);
+        filter.frequency.exponentialRampToValueAtTime(220, now + 0.12);
+        filter.Q.value = 1.6;
+        const nGain = audioCtx.createGain();
+        nGain.gain.setValueAtTime(0.38 * intensity, now);
+        nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+        noise.connect(filter).connect(nGain).connect(audioCtx.destination);
+        noise.start(now);
+      },
+
+      error() {
+        if (!sfxEnabled || !audioCtx) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(125, now);
+        osc.frequency.linearRampToValueAtTime(62, now + 0.16);
+
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = 340;
+
+        gain.gain.setValueAtTime(0.35, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+        osc.connect(filter).connect(gain).connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.19);
+      },
+
+      collision() {
+        if (!sfxEnabled || !audioCtx) return;
+        const now = audioCtx.currentTime;
+
+        // Heavy metallic/concrete bounce slam
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(110, now);
+        osc.frequency.exponentialRampToValueAtTime(24, now + 0.32);
+        gain.gain.setValueAtTime(0.85, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+        osc.connect(gain).connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.35);
+
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = createNoiseBuffer(0.28);
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(600, now);
+        filter.frequency.exponentialRampToValueAtTime(90, now + 0.25);
+        const nGain = audioCtx.createGain();
+        nGain.gain.setValueAtTime(0.5, now);
+        nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+        noise.connect(filter).connect(nGain).connect(audioCtx.destination);
+        noise.start(now);
+      },
+
+      whoosh(up = false) {
+        if (!sfxEnabled || !audioCtx) return;
+        const now = audioCtx.currentTime;
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = createNoiseBuffer(0.24);
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(up ? 280 : 1200, now);
+        filter.frequency.exponentialRampToValueAtTime(up ? 1400 : 220, now + 0.22);
+        filter.Q.value = 1.4;
+        const gain = audioCtx.createGain();
+        gain.gain.setValueAtTime(0.01, now);
+        gain.gain.linearRampToValueAtTime(0.45, now + 0.05);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.23);
+        noise.connect(filter).connect(gain).connect(audioCtx.destination);
+        noise.start(now);
+      },
+
+      wordBoom() {
+        if (!sfxEnabled || !audioCtx) return;
+        this.punch(1.25);
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(92, now);
+        osc.frequency.exponentialRampToValueAtTime(28, now + 0.28);
+        gain.gain.setValueAtTime(0.55, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+        osc.connect(gain).connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.32);
+      },
+
+      thak() {
+        if (!sfxEnabled || !audioCtx) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(160, now);
+        osc.frequency.exponentialRampToValueAtTime(42, now + 0.11);
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = 520;
+        gain.gain.setValueAtTime(0.45, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+        osc.connect(filter).connect(gain).connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.13);
+      },
+
+      levelUp() {
+        if (!sfxEnabled || !audioCtx) return;
+        const now = audioCtx.currentTime;
+        const notes = [146.83, 220.0, 293.66, 369.99];
+        notes.forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.06);
+          const filter = audioCtx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(1800, now + idx * 0.06);
+          filter.frequency.exponentialRampToValueAtTime(280, now + 1.1);
+          gain.gain.setValueAtTime(0.001, now + idx * 0.06);
+          gain.gain.linearRampToValueAtTime(0.14, now + idx * 0.06 + 0.04);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 1.15);
+          osc.connect(filter).connect(gain).connect(audioCtx.destination);
+          osc.start(now + idx * 0.06);
+          osc.stop(now + 1.2);
         });
+      }
+    };
 
-        // पेड़ (अपनी ही जगह पर स्थिर, केवल ओपेसिटी कम होती है)
-        if (treeAlpha > 0.005) {
-          trees.forEach((tree) => drawTree(tree, treeAlpha, now));
-        }
+    /*************************************************************************
+     * 4. CANVAS SETUP & 3D PERSPECTIVE CONSTANTS
+     *************************************************************************/
+    const canvas = document.getElementById('arenaCanvas');
+    const ctx = canvas.getContext('2d');
+    let W = window.innerWidth;
+    let H = window.innerHeight;
 
-        ctx.restore();
+    function resizeCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = window.innerWidth;
+      H = window.innerHeight;
+      canvas.width = W * dpr;
+      canvas.height = H * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
 
-        // हल्का सिनेमैटिक विनेट
-        const vig = ctx.createRadialGradient(vw / 2, vh / 2, Math.min(vw, vh) * 0.35, vw / 2, vh / 2, Math.max(vw, vh) * 0.72);
-        vig.addColorStop(0, 'rgba(0,0,0,0)');
-        vig.addColorStop(1, 'rgba(0,0,0,0.34)');
-        ctx.fillStyle = vig;
-        ctx.fillRect(0, 0, vw, vh);
+    // Project 3D lane coordinates (x in [-1.5..1.5], z in [0..1]) to 2D screen
+    // z = 0 is the far horizon emblem; z = 1 is the player glove line.
+    function project(xNorm, z) {
+      const horizonY = H * 0.25;
+      const bottomY = H * 0.86;
+      // Exponential perspective curve so targets accelerate visually near the player
+      const persp = Math.pow(Math.max(0, z), 2.15);
+      const y = horizonY + (bottomY - horizonY) * persp;
+      const halfWidth = (W * 0.05) + (W * 0.42) * persp;
+      const x = W * 0.5 + xNorm * halfWidth;
+      const scale = 0.14 + 1.05 * persp;
+      return { x, y, scale, persp, halfWidth };
+    }
 
-        requestAnimationFrame(render);
+    /*************************************************************************
+     * 5. GAME STATE & ENTITIES
+     *************************************************************************/
+    const IMPACT_WORDS = ['JAB!', 'CROSS!', 'BOOM!', 'SMASH!', 'CRACK!', 'POW!'];
+
+    let gameStarted = false;
+    let isTransitioning = false;
+    let sentenceIndex = 0;
+    let currentWords = [];
+    let currentWordIdx = 0;
+    let currentCharIdx = 0;
+
+    let combo = 0;
+    let baseSpeed = 0.26;
+    let currentSpeed = 0.26;
+    let screenShake = 0;
+    let pulseBeat = 0;
+
+    // Glove animation states
+    const leftGlove = { punch: 0, targetYOffset: 0 };
+    const rightGlove = { punch: 0, targetYOffset: 0 };
+    let playerAction = 'idle'; // 'idle' | 'duck' | 'jump'
+    let actionTimer = 0;
+
+    // Active target coming down the lane
+    // type: 'letter' | 'duck' | 'jump'
+    let activeTarget = null;
+    let obstacleCooldown = 4; // letters between obstacles
+
+    // Visual FX pools
+    let embers = [];
+    let sparks = [];
+    let shockwaves = [];
+    let popTexts = [];
+
+    // Initialize ambient drifting ember particles
+    for (let i = 0; i < 65; i++) {
+      embers.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        r: 1 + Math.random() * 2.5,
+        vy: 18 + Math.random() * 48,
+        vx: (Math.random() - 0.5) * 18,
+        alpha: 0.25 + Math.random() * 0.65,
+        phase: Math.random() * Math.PI * 2
+      });
+    }
+
+    // DOM References
+    const hudLevelEl = document.getElementById('hudLevel');
+    const comboDisplayEl = document.getElementById('comboDisplay');
+    const errorFlashEl = document.getElementById('errorFlash');
+    const slamBannerEl = document.getElementById('slamBanner');
+    const startOverlayEl = document.getElementById('startOverlay');
+    const startLevelLabelEl = document.getElementById('startLevelLabel');
+    const levelTransitionEl = document.getElementById('levelTransition');
+    const transitionTitleEl = document.getElementById('transitionTitle');
+    const transitionSubEl = document.getElementById('transitionSub');
+    const levelsModalEl = document.getElementById('levelsModal');
+    const levelsGridEl = document.getElementById('levelsGrid');
+    const btnLevels = document.getElementById('btnLevels');
+    const btnCloseLevels = document.getElementById('btnCloseLevels');
+    const btnMusic = document.getElementById('btnMusic');
+    const btnSfx = document.getElementById('btnSfx');
+
+    function updateHud() {
+      hudLevelEl.textContent = String(LEVELS[currentLevelIndex].id);
+      startLevelLabelEl.textContent = `LEVEL ${LEVELS[currentLevelIndex].id} — ${LEVELS[currentLevelIndex].name.toUpperCase()}`;
+      comboDisplayEl.textContent = `x${combo}`;
+    }
+
+    function flashError() {
+      errorFlashEl.classList.add('active');
+      setTimeout(() => errorFlashEl.classList.remove('active'), 160);
+    }
+
+    function spawnSparks(x, y, count = 18, color = '#ffae42') {
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 90 + Math.random() * 340;
+        sparks.push({
+          x, y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 60,
+          life: 0.35 + Math.random() * 0.35,
+          maxLife: 0.7,
+          r: 2 + Math.random() * 3.5,
+          color: Math.random() > 0.35 ? color : '#ffffff'
+        });
+      }
+    }
+
+    function spawnShockwave(x, y, color = '#ff5a1f', maxR = 140) {
+      shockwaves.push({
+        x, y,
+        r: 18,
+        maxR,
+        alpha: 1,
+        color
+      });
+    }
+
+    function spawnPopText(x, y, text, color = '#ffae42') {
+      popTexts.push({
+        x, y,
+        text,
+        color,
+        life: 0.65,
+        maxLife: 0.65,
+        scale: 0.6
+      });
+    }
+
+    function showSlamWord(word, autoFadeMs = 680) {
+      slamBannerEl.innerHTML = '';
+      const span = document.createElement('span');
+      span.className = 'slam-word';
+      span.textContent = word;
+      slamBannerEl.appendChild(span);
+      setTimeout(() => {
+        span.classList.add('fade-out');
+      }, autoFadeMs);
+    }
+
+    /*************************************************************************
+     * 6. LEVEL & TARGET SPAWNING LOGIC
+     *************************************************************************/
+    function loadSentence() {
+      const level = LEVELS[currentLevelIndex];
+      const sentence = level.sentences[sentenceIndex % level.sentences.length];
+      currentWords = sentence.split(' ').filter(Boolean);
+      currentWordIdx = 0;
+      currentCharIdx = 0;
+      baseSpeed = 0.25 + currentLevelIndex * 0.035;
+      currentSpeed = baseSpeed;
+      obstacleCooldown = 4 + Math.floor(Math.random() * 3);
+      spawnNextTarget();
+    }
+
+    function spawnNextTarget() {
+      if (isTransitioning) {
+        activeTarget = null;
+        return;
       }
 
-      function getPointerWorldPos(e) {
-        const rect = canvas.getBoundingClientRect();
-        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-        return {
-          x: clientX - rect.left - vw / 2,
-          y: clientY - rect.top - vh / 2
+      // Periodically spawn a DUCK (Shift) or JUMP (Space) obstacle bar
+      if (obstacleCooldown <= 0) {
+        obstacleCooldown = 5 + Math.floor(Math.random() * 4);
+        const isDuck = Math.random() > 0.45;
+        activeTarget = {
+          type: isDuck ? 'duck' : 'jump',
+          label: isDuck ? 'DUCK  [SHIFT]' : 'JUMP  [SPACE]',
+          z: 0.03,
+          laneX: 0,
+          bouncing: false,
+          bounceVel: 0,
+          color: isDuck ? '#ff5a1f' : '#ffae42'
         };
+        return;
       }
 
-      function findHitDot(pos) {
-        for (let i = dots.length - 1; i >= 0; i--) {
-          const d = dots[i];
-          if (Math.hypot(pos.x - d.x, pos.y - d.y) <= 26) {
-            return d;
+      if (currentWordIdx >= currentWords.length) {
+        triggerSentenceComplete();
+        return;
+      }
+
+      const word = currentWords[currentWordIdx];
+      const ch = word[currentCharIdx].toUpperCase();
+      const isLeft = LEFT_HAND_KEYS.has(ch);
+
+      activeTarget = {
+        type: 'letter',
+        char: ch,
+        isLeft,
+        z: 0.03,
+        laneX: isLeft ? -0.44 : 0.44,
+        bouncing: false,
+        bounceVel: 0,
+        color: isLeft ? '#ff5a1f' : '#f8f5f2'
+      };
+    }
+
+    function triggerSentenceComplete() {
+      isTransitioning = true;
+      activeTarget = null;
+      slamBannerEl.innerHTML = '';
+
+      // Rhythmic "thak-thak-thak-thak" word-by-word slam sequence
+      currentWords.forEach((word, idx) => {
+        setTimeout(() => {
+          const span = document.createElement('span');
+          span.className = 'slam-word';
+          span.textContent = word;
+          slamBannerEl.appendChild(span);
+          SFX.thak();
+          screenShake = Math.max(screenShake, 8);
+          spawnSparks(W * 0.5, H * 0.22, 14, '#ffae42');
+        }, idx * 210);
+      });
+
+      const totalDelay = currentWords.length * 210 + 950;
+      setTimeout(() => {
+        // Fade sentence out
+        Array.from(slamBannerEl.children).forEach(el => el.classList.add('fade-out'));
+        setTimeout(() => {
+          slamBannerEl.innerHTML = '';
+          // Advance to next level automatically
+          const nextIdx = (currentLevelIndex + 1) % LEVELS.length;
+          currentLevelIndex = nextIdx;
+          if (currentLevelIndex > unlockedLevelIndex) {
+            unlockedLevelIndex = currentLevelIndex;
           }
-        }
-        return null;
+          sentenceIndex = 0;
+          saveProgress();
+          updateHud();
+          runLevelTransition();
+        }, 420);
+      }, totalDelay);
+    }
+
+    function runLevelTransition() {
+      const lvl = LEVELS[currentLevelIndex];
+      transitionTitleEl.textContent = `LEVEL ${lvl.id}`;
+      transitionSubEl.textContent = lvl.name.toUpperCase();
+      levelTransitionEl.classList.add('active');
+      SFX.levelUp();
+
+      setTimeout(() => {
+        levelTransitionEl.classList.remove('active');
+        isTransitioning = false;
+        loadSentence();
+      }, 1400);
+    }
+
+    /*************************************************************************
+     * 7. INPUT HANDLING (ZERO VISIBLE TEXT INPUT BOX)
+     *************************************************************************/
+    function startGame() {
+      if (gameStarted) return;
+      userInteracted = true;
+      ensureAudioContext();
+      syncMusicPlayback();
+      gameStarted = true;
+      startOverlayEl.classList.add('hidden');
+      loadSentence();
+    }
+
+    function handleDuck() {
+      if (!gameStarted || isTransitioning) return;
+      playerAction = 'duck';
+      actionTimer = 0.42;
+      SFX.whoosh(false);
+
+      if (activeTarget && activeTarget.type === 'duck' && activeTarget.z > 0.25 && !activeTarget.bouncing) {
+        const p = project(0, activeTarget.z);
+        spawnShockwave(p.x, p.y, '#ffae42', 180);
+        spawnSparks(p.x, p.y, 26, '#ff5a1f');
+        spawnPopText(W * 0.5, H * 0.52, 'DODGED!', '#ffae42');
+        combo++;
+        comboDisplayEl.textContent = `x${combo}`;
+        comboDisplayEl.classList.add('pop');
+        setTimeout(() => comboDisplayEl.classList.remove('pop'), 100);
+        currentSpeed = Math.min(0.68, currentSpeed + 0.012);
+        screenShake = 6;
+        spawnNextTarget();
+      }
+    }
+
+    function handleJump() {
+      if (!gameStarted || isTransitioning) return;
+      playerAction = 'jump';
+      actionTimer = 0.44;
+      SFX.whoosh(true);
+
+      if (activeTarget && activeTarget.type === 'jump' && activeTarget.z > 0.25 && !activeTarget.bouncing) {
+        const p = project(0, activeTarget.z);
+        spawnShockwave(p.x, p.y, '#ffffff', 180);
+        spawnSparks(p.x, p.y, 26, '#ffae42');
+        spawnPopText(W * 0.5, H * 0.48, 'LEAP!', '#ffffff');
+        combo++;
+        comboDisplayEl.textContent = `x${combo}`;
+        comboDisplayEl.classList.add('pop');
+        setTimeout(() => comboDisplayEl.classList.remove('pop'), 100);
+        currentSpeed = Math.min(0.68, currentSpeed + 0.012);
+        screenShake = 6;
+        spawnNextTarget();
+      }
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (levelsModalEl.classList.contains('open')) {
+        if (e.key === 'Escape') levelsModalEl.classList.remove('open');
+        return;
       }
 
-      function onPointerDown(e) {
-        if (mode === 'playing') {
-          showResetButtonTemporarily();
-          return;
-        }
-        const pos = getPointerWorldPos(e);
-        const hit = findHitDot(pos);
-        if (hit) {
-          draggingDotId = hit.id;
-          dragOffset.x = pos.x - hit.x;
-          dragOffset.y = pos.y - hit.y;
-          canvas.style.cursor = 'grabbing';
-        }
+      if (!gameStarted) {
+        startGame();
+        return;
       }
 
-      function onPointerMove(e) {
-        if (mode === 'playing') {
-          showResetButtonTemporarily();
-          return;
+      if (isTransitioning || !activeTarget) return;
+
+      ensureAudioContext();
+
+      // Duck with Shift
+      if (e.key === 'Shift') {
+        e.preventDefault();
+        handleDuck();
+        return;
+      }
+
+      // Jump with Space
+      if (e.code === 'Space') {
+        e.preventDefault();
+        handleJump();
+        return;
+      }
+
+      // Ignore modifier/non-letter keys
+      if (e.key.length !== 1 || !/[a-zA-Z]/.test(e.key)) return;
+
+      const pressed = e.key.toUpperCase();
+
+      // If an obstacle is active, pressing a letter counts as a wrong action
+      if (activeTarget.type !== 'letter') {
+        flashError();
+        SFX.error();
+        return;
+      }
+
+      // CORRECT KEY PRESS
+      if (pressed === activeTarget.char && !activeTarget.bouncing) {
+        const isLeft = activeTarget.isLeft;
+        if (isLeft) {
+          leftGlove.punch = 1;
+        } else {
+          rightGlove.punch = 1;
         }
-        const pos = getPointerWorldPos(e);
-        if (draggingDotId !== null) {
-          if (e.cancelable) e.preventDefault();
-          const dot = dots.find((d) => d.id === draggingDotId);
-          if (dot) {
-            const pad = 30;
-            dot.x = Math.max(-vw / 2 + pad, Math.min(vw / 2 - pad, pos.x - dragOffset.x));
-            dot.y = Math.max(-vh / 2 + pad, Math.min(vh / 2 - pad, pos.y - dragOffset.y));
-            updateDistanceBadges();
+
+        const p = project(activeTarget.laneX, activeTarget.z);
+        spawnShockwave(p.x, p.y, isLeft ? '#ff5a1f' : '#ffffff', 135 * p.scale + 45);
+        spawnSparks(p.x, p.y, 24, isLeft ? '#ff5a1f' : '#ffae42');
+        const impactWord = IMPACT_WORDS[Math.floor(Math.random() * IMPACT_WORDS.length)];
+        spawnPopText(p.x, p.y - 24, impactWord, isLeft ? '#ffae42' : '#ffffff');
+
+        SFX.punch(1);
+        screenShake = 9;
+        pulseBeat = 1;
+        combo++;
+        comboDisplayEl.textContent = `x${combo}`;
+        comboDisplayEl.classList.add('pop');
+        setTimeout(() => comboDisplayEl.classList.remove('pop'), 100);
+
+        // Gradually increase speed
+        currentSpeed = Math.min(0.72, currentSpeed + 0.01);
+        obstacleCooldown--;
+
+        // Advance word/character progress
+        currentCharIdx++;
+        if (currentCharIdx >= currentWords[currentWordIdx].length) {
+          const completedWord = currentWords[currentWordIdx];
+          showSlamWord(completedWord);
+          SFX.wordBoom();
+          currentWordIdx++;
+          currentCharIdx = 0;
+        }
+
+        spawnNextTarget();
+      } else {
+        // WRONG KEY PRESS — does NOT advance target, flashes red
+        flashError();
+        SFX.error();
+        screenShake = 5;
+        combo = 0;
+        comboDisplayEl.textContent = `x0`;
+      }
+    });
+
+    startOverlayEl.addEventListener('click', startGame);
+
+    // Touch buttons for mobile Duck/Jump
+    document.getElementById('btnTouchDuck').addEventListener('click', handleDuck);
+    document.getElementById('btnTouchJump').addEventListener('click', handleJump);
+
+    // Music & SFX toggles
+    btnMusic.addEventListener('click', (e) => {
+      e.stopPropagation();
+      musicEnabled = !musicEnabled;
+      btnMusic.textContent = musicEnabled ? 'MUSIC: ON' : 'MUSIC: OFF';
+      btnMusic.classList.toggle('off', !musicEnabled);
+      syncMusicPlayback();
+    });
+
+    btnSfx.addEventListener('click', (e) => {
+      e.stopPropagation();
+      sfxEnabled = !sfxEnabled;
+      btnSfx.textContent = sfxEnabled ? 'SFX: ON' : 'SFX: OFF';
+      btnSfx.classList.toggle('off', !sfxEnabled);
+    });
+
+    // Levels Modal UI
+    function renderLevelsModal() {
+      levelsGridEl.innerHTML = '';
+      LEVELS.forEach((lvl, idx) => {
+        const tile = document.createElement('button');
+        tile.className = 'level-tile' + (idx === currentLevelIndex ? ' current' : '');
+        const statusText = idx === currentLevelIndex
+          ? 'CURRENT'
+          : (idx <= unlockedLevelIndex ? 'UNLOCKED' : 'SELECT TO PLAY');
+        tile.innerHTML = `
+          <div class="lvl-num">LEVEL ${lvl.id}</div>
+          <div class="lvl-name">${lvl.name}</div>
+          <div class="lvl-keys">${lvl.keysLabel}</div>
+          <div class="lvl-status">${statusText}</div>
+        `;
+        tile.addEventListener('click', () => {
+          userInteracted = true;
+          ensureAudioContext();
+          syncMusicPlayback();
+          currentLevelIndex = idx;
+          if (idx > unlockedLevelIndex) unlockedLevelIndex = idx;
+          sentenceIndex = 0;
+          saveProgress();
+          updateHud();
+          levelsModalEl.classList.remove('open');
+          if (!gameStarted) {
+            gameStarted = true;
+            startOverlayEl.classList.add('hidden');
+          }
+          isTransitioning = false;
+          slamBannerEl.innerHTML = '';
+          loadSentence();
+        });
+        levelsGridEl.appendChild(tile);
+      });
+    }
+
+    btnLevels.addEventListener('click', (e) => {
+      e.stopPropagation();
+      renderLevelsModal();
+      levelsModalEl.classList.add('open');
+    });
+    btnCloseLevels.addEventListener('click', () => levelsModalEl.classList.remove('open'));
+    levelsModalEl.addEventListener('click', (e) => {
+      if (e.target === levelsModalEl) levelsModalEl.classList.remove('open');
+    });
+
+    /*************************************************************************
+     * 8. RENDERING ENGINE (3D Fiery Arena, Reflections, Pillars, Gloves)
+     *************************************************************************/
+    function drawArenaBackground(time) {
+      // Deep fiery obsidian-to-ember sky gradient
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, H * 0.55);
+      skyGrad.addColorStop(0, '#090405');
+      skyGrad.addColorStop(0.45, '#1d0905');
+      skyGrad.addColorStop(0.85, '#471507');
+      skyGrad.addColorStop(1, '#0d0606');
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Glowing horizon flare emblem
+      const hx = W * 0.5;
+      const hy = H * 0.25;
+      const flareR = Math.min(W, H) * (0.28 + pulseBeat * 0.05);
+      const flare = ctx.createRadialGradient(hx, hy, 8, hx, hy, flareR);
+      flare.addColorStop(0, 'rgba(255, 190, 90, 0.85)');
+      flare.addColorStop(0.28, 'rgba(255, 90, 31, 0.42)');
+      flare.addColorStop(1, 'rgba(255, 40, 0, 0)');
+      ctx.fillStyle = flare;
+      ctx.beginPath();
+      ctx.arc(hx, hy, flareR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Stylized fiery crown/horned emblem silhouette at horizon
+      ctx.save();
+      ctx.translate(hx, hy - 18);
+      ctx.strokeStyle = 'rgba(255, 145, 50, 0.65)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-48, 22);
+      ctx.lineTo(-28, -22);
+      ctx.lineTo(0, 0);
+      ctx.lineTo(28, -22);
+      ctx.lineTo(48, 22);
+      ctx.stroke();
+      ctx.restore();
+
+      // Reflective dark perspective floor
+      const floorGrad = ctx.createLinearGradient(0, hy, 0, H);
+      floorGrad.addColorStop(0, '#1f0c07');
+      floorGrad.addColorStop(0.3, '#0e0706');
+      floorGrad.addColorStop(1, '#060303');
+      ctx.fillStyle = floorGrad;
+      ctx.fillRect(0, hy, W, H - hy);
+
+      // Subtle glossy center reflection stripe
+      const refl = ctx.createLinearGradient(hx - W * 0.22, 0, hx + W * 0.22, 0);
+      refl.addColorStop(0, 'rgba(255, 90, 31, 0)');
+      refl.addColorStop(0.5, 'rgba(255, 110, 35, 0.14)');
+      refl.addColorStop(1, 'rgba(255, 90, 31, 0)');
+      ctx.fillStyle = refl;
+      ctx.fillRect(0, hy, W, H - hy);
+
+      // Perspective lane lines stretching from horizon to player
+      const lanes = [-1.0, -0.5, 0, 0.5, 1.0];
+      lanes.forEach((lx) => {
+        const p0 = project(lx, 0);
+        const p1 = project(lx, 1.15);
+        ctx.beginPath();
+        ctx.moveTo(p0.x, p0.y);
+        ctx.lineTo(p1.x, p1.y);
+        if (Math.abs(lx) === 1.0) {
+          ctx.strokeStyle = 'rgba(255, 95, 30, 0.85)';
+          ctx.lineWidth = 4;
+        } else if (lx === 0) {
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+          ctx.lineWidth = 2;
+        } else {
+          ctx.strokeStyle = 'rgba(255, 150, 60, 0.28)';
+          ctx.lineWidth = 2;
+        }
+        ctx.stroke();
+      });
+
+      // Moving horizontal depth grid lines for speed sensation
+      const scrollOffset = (time * currentSpeed * 2.2) % 1;
+      for (let i = 0; i < 8; i++) {
+        const z = ((i / 8) + scrollOffset / 8) % 1;
+        const pL = project(-1.0, z);
+        const pR = project(1.0, z);
+        ctx.beginPath();
+        ctx.moveTo(pL.x, pL.y);
+        ctx.lineTo(pR.x, pR.y);
+        ctx.strokeStyle = `rgba(255, 110, 40, ${0.06 + z * 0.22})`;
+        ctx.lineWidth = 1 + z * 2;
+        ctx.stroke();
+      }
+
+      // Glowing Left & Right hit-zone rings at the bottom
+      const leftRing = project(-0.44, 0.9);
+      const rightRing = project(0.44, 0.9);
+      drawHitRing(leftRing.x, leftRing.y, 58, '#ff5a1f', leftGlove.punch > 0.2);
+      drawHitRing(rightRing.x, rightRing.y, 58, '#f8f5f2', rightGlove.punch > 0.2);
+    }
+
+    function drawHitRing(x, y, r, color, lit) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(x, y, r, r * 0.42, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = lit ? 6 : 3;
+      ctx.globalAlpha = lit ? 0.95 : 0.45;
+      ctx.shadowColor = color;
+      ctx.shadowBlur = lit ? 26 : 12;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawBurningPillars(time) {
+      const zPositions = [0.22, 0.42, 0.64, 0.85];
+      zPositions.forEach((z, idx) => {
+        [-1.18, 1.18].forEach((lx) => {
+          const p = project(lx, z);
+          const pw = 24 * p.scale;
+          const ph = 145 * p.scale;
+
+          // Pillar shadow/reflection on floor
+          const shadowGrad = ctx.createRadialGradient(p.x, p.y, 2, p.x, p.y, pw * 2.2);
+          shadowGrad.addColorStop(0, 'rgba(255, 90, 31, 0.32)');
+          shadowGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = shadowGrad;
+          ctx.beginPath();
+          ctx.ellipse(p.x, p.y, pw * 2.2, pw * 0.7, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Punching-bag pillar body with 3D cylindrical shading
+          const bodyGrad = ctx.createLinearGradient(p.x - pw * 0.5, 0, p.x + pw * 0.5, 0);
+          bodyGrad.addColorStop(0, '#1e0804');
+          bodyGrad.addColorStop(0.35, '#ff4d12');
+          bodyGrad.addColorStop(0.65, '#ff7d26');
+          bodyGrad.addColorStop(1, '#180603');
+          ctx.fillStyle = bodyGrad;
+          ctx.beginPath();
+          ctx.roundRect(p.x - pw * 0.5, p.y - ph, pw, ph, pw * 0.25);
+          ctx.fill();
+
+          // Flickering flame top
+          const flicker = Math.sin(time * 14 + idx * 2.1 + lx) * 6 * p.scale;
+          const flameY = p.y - ph;
+          const fGrad = ctx.createRadialGradient(p.x, flameY, 2, p.x, flameY - 12 * p.scale, 28 * p.scale);
+          fGrad.addColorStop(0, '#fff7cc');
+          fGrad.addColorStop(0.4, '#ffae42');
+          fGrad.addColorStop(0.8, 'rgba(255, 65, 10, 0.65)');
+          fGrad.addColorStop(1, 'rgba(255, 30, 0, 0)');
+          ctx.fillStyle = fGrad;
+          ctx.beginPath();
+          ctx.arc(p.x, flameY - 8 * p.scale + flicker * 0.4, 24 * p.scale, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      });
+    }
+
+    function drawActiveTarget() {
+      if (!activeTarget) return;
+
+      if (activeTarget.type === 'letter') {
+        const p = project(activeTarget.laneX, activeTarget.z);
+        const r = Math.max(16, 52 * p.scale);
+
+        ctx.save();
+        ctx.translate(p.x, p.y - r * 0.4);
+
+        // Glowing target pad shadow
+        ctx.shadowColor = activeTarget.bouncing ? '#ff1e1e' : activeTarget.color;
+        ctx.shadowBlur = 24;
+
+        // Outer metallic rim
+        const grad = ctx.createRadialGradient(-r * 0.25, -r * 0.25, r * 0.1, 0, 0, r);
+        grad.addColorStop(0, activeTarget.bouncing ? '#ff6b6b' : '#2a1814');
+        grad.addColorStop(1, '#090505');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.lineWidth = Math.max(2, 6 * p.scale);
+        ctx.strokeStyle = activeTarget.bouncing ? '#ff1e1e' : activeTarget.color;
+        ctx.stroke();
+
+        // Crisp target letter
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = '#ffffff';
+        ctx.font = `900 ${Math.max(18, r * 1.18)}px "Barlow Condensed", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(activeTarget.char, 0, 2 * p.scale);
+        ctx.restore();
+      } else {
+        // Wide glowing horizontal obstacle bar (DUCK or JUMP)
+        const pL = project(-1.0, activeTarget.z);
+        const pR = project(1.0, activeTarget.z);
+        const barW = pR.x - pL.x;
+        const barH = Math.max(18, 44 * pL.scale);
+        const yOffset = activeTarget.type === 'duck' ? -barH * 2.1 : barH * 0.15;
+        const bx = pL.x;
+        const by = pL.y + yOffset;
+
+        ctx.save();
+        ctx.shadowColor = activeTarget.bouncing ? '#ff1e1e' : activeTarget.color;
+        ctx.shadowBlur = 26;
+        const barGrad = ctx.createLinearGradient(0, by, 0, by + barH);
+        barGrad.addColorStop(0, '#fff1cc');
+        barGrad.addColorStop(0.45, activeTarget.color);
+        barGrad.addColorStop(1, '#7a1900');
+        ctx.fillStyle = barGrad;
+        ctx.beginPath();
+        ctx.roundRect(bx, by, barW, barH, 10);
+        ctx.fill();
+
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = '#090404';
+        ctx.font = `900 ${Math.max(14, barH * 0.65)}px "Bangers", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(activeTarget.label, W * 0.5, by + barH * 0.53);
+        ctx.restore();
+      }
+    }
+
+    function drawGlove(x, y, side, punchAmount, bobOffset, actionOffsetY) {
+      const isLeft = side === 'left';
+      const scale = Math.min(1.15, Math.max(0.75, W / 1100)) * (1 + punchAmount * 0.34);
+      const px = x + (isLeft ? punchAmount * 52 : -punchAmount * 52);
+      const py = y + bobOffset + actionOffsetY - punchAmount * 145;
+
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate((isLeft ? 0.18 : -0.18) * (1 - punchAmount * 0.7));
+      ctx.scale(scale, scale);
+
+      // Glove drop shadow
+      ctx.shadowColor = isLeft ? 'rgba(255, 70, 0, 0.55)' : 'rgba(255, 255, 255, 0.35)';
+      ctx.shadowBlur = punchAmount > 0.2 ? 32 : 14;
+
+      // Wrist cuff
+      ctx.fillStyle = '#140c0a';
+      ctx.strokeStyle = isLeft ? '#ff5a1f' : '#e0e0e0';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.roundRect(-48, 36, 96, 56, 16);
+      ctx.fill();
+      ctx.stroke();
+
+      // Main padded glove fist
+      const gGrad = ctx.createRadialGradient(isLeft ? -22 : 22, -26, 8, 0, 0, 82);
+      if (isLeft) {
+        gGrad.addColorStop(0, '#ffae42');
+        gGrad.addColorStop(0.45, '#ff4d12');
+        gGrad.addColorStop(1, '#5e1400');
+      } else {
+        gGrad.addColorStop(0, '#ffffff');
+        gGrad.addColorStop(0.55, '#d4d4d8');
+        gGrad.addColorStop(1, '#4b4b52');
+      }
+      ctx.fillStyle = gGrad;
+      ctx.beginPath();
+      ctx.ellipse(0, -10, 68, 62, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = '#090505';
+      ctx.stroke();
+
+      // Gloss highlight stripe
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+      ctx.beginPath();
+      ctx.ellipse(isLeft ? -18 : 18, -32, 22, 11, isLeft ? -0.4 : 0.4, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Cuff branding text
+      ctx.fillStyle = isLeft ? '#ffae42' : '#f8f5f2';
+      ctx.font = '900 18px "Barlow Condensed", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(isLeft ? 'LEFT' : 'RIGHT', 0, 70);
+
+      ctx.restore();
+    }
+
+    function drawParticles(dt) {
+      // Drifting ambient embers
+      embers.forEach((e) => {
+        e.y -= e.vy * dt;
+        e.x += (e.vx + Math.sin(e.phase) * 14) * dt;
+        e.phase += dt * 2;
+        if (e.y < -10) {
+          e.y = H + 10;
+          e.x = Math.random() * W;
+        }
+        ctx.fillStyle = `rgba(255, 145, 50, ${e.alpha})`;
+        ctx.beginPath();
+        ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Shockwave rings
+      for (let i = shockwaves.length - 1; i >= 0; i--) {
+        const s = shockwaves[i];
+        s.r += (s.maxR - s.r) * 10 * dt;
+        s.alpha -= 2.8 * dt;
+        if (s.alpha <= 0) {
+          shockwaves.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.strokeStyle = s.color;
+        ctx.globalAlpha = Math.max(0, s.alpha);
+        ctx.lineWidth = 6 * s.alpha;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Impact sparks
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const sp = sparks[i];
+        sp.x += sp.vx * dt;
+        sp.y += sp.vy * dt;
+        sp.vy += 420 * dt;
+        sp.life -= dt;
+        if (sp.life <= 0) {
+          sparks.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, sp.life / sp.maxLife);
+        ctx.fillStyle = sp.color;
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Comic impact pop texts (JAB!, CROSS!, BOOM!)
+      for (let i = popTexts.length - 1; i >= 0; i--) {
+        const pt = popTexts[i];
+        pt.y -= 55 * dt;
+        pt.life -= dt;
+        pt.scale += (1.15 - pt.scale) * 14 * dt;
+        if (pt.life <= 0) {
+          popTexts.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.translate(pt.x, pt.y);
+        ctx.scale(pt.scale, pt.scale);
+        ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+        ctx.font = '900 44px "Bangers", cursive';
+        ctx.textAlign = 'center';
+        ctx.strokeStyle = '#120604';
+        ctx.lineWidth = 8;
+        ctx.strokeText(pt.text, 0, 0);
+        ctx.fillStyle = pt.color;
+        ctx.fillText(pt.text, 0, 0);
+        ctx.restore();
+      }
+    }
+
+    /*************************************************************************
+     * 9. MAIN GAME LOOP
+     *************************************************************************/
+    let lastTime = performance.now();
+
+    function gameLoop(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      const timeSec = now / 1000;
+
+      // Decay screen shake, beat pulse, and glove animations
+      screenShake = Math.max(0, screenShake - 32 * dt);
+      pulseBeat = Math.max(0, pulseBeat - 4 * dt);
+      leftGlove.punch = Math.max(0, leftGlove.punch - 6.5 * dt);
+      rightGlove.punch = Math.max(0, rightGlove.punch - 6.5 * dt);
+
+      if (actionTimer > 0) {
+        actionTimer -= dt;
+        if (actionTimer <= 0) playerAction = 'idle';
+      }
+
+      // Update active target physics & collision bounce-back
+      if (gameStarted && !isTransitioning && activeTarget) {
+        if (activeTarget.bouncing) {
+          activeTarget.z += activeTarget.bounceVel * dt;
+          activeTarget.bounceVel += 1.45 * dt; // decelerate back and accelerate forward again
+          if (activeTarget.z <= 0.14) {
+            activeTarget.z = 0.14;
+            activeTarget.bouncing = false;
+            activeTarget.bounceVel = 0;
           }
         } else {
-          const hit = findHitDot(pos);
-          hoverDotId = hit ? hit.id : null;
-          canvas.style.cursor = hit ? 'grab' : 'default';
+          activeTarget.z += currentSpeed * dt;
+          if (activeTarget.z >= 0.96) {
+            // SLAM! Target hit the player — heavy impact + bounce back up the lane
+            activeTarget.z = 0.94;
+            activeTarget.bouncing = true;
+            activeTarget.bounceVel = -0.95;
+            combo = 0;
+            comboDisplayEl.textContent = 'x0';
+            screenShake = 18;
+            flashError();
+            SFX.collision();
+            spawnPopText(W * 0.5, H * 0.62, 'SLAM!', '#ff1e1e');
+            spawnSparks(W * 0.5, H * 0.72, 24, '#ff1e1e');
+          }
         }
       }
 
-      function onPointerUp() {
-        draggingDotId = null;
-        if (mode === 'setup') {
-          canvas.style.cursor = hoverDotId !== null ? 'grab' : 'default';
-        }
+      // Apply camera screen shake
+      ctx.save();
+      if (screenShake > 0.2) {
+        const sx = (Math.random() - 0.5) * screenShake;
+        const sy = (Math.random() - 0.5) * screenShake;
+        ctx.translate(sx, sy);
       }
 
-      function showResetButtonTemporarily() {
-        if (mode !== 'playing') return;
-        resetBtn.classList.remove('hidden');
-        resetBtn.classList.add('visible');
-        clearTimeout(hideResetTimer);
-        hideResetTimer = setTimeout(() => {
-          resetBtn.classList.remove('visible');
-        }, 2400);
-      }
+      drawArenaBackground(timeSec);
+      drawBurningPillars(timeSec);
+      drawActiveTarget();
 
-      function startDroneShot() {
-        mode = 'playing';
-        draggingDotId = null;
-        animStartTime = performance.now();
-        setupUI.classList.add('hidden-ui');
-        resetBtn.classList.remove('hidden');
-        resetBtn.classList.remove('visible');
-        canvas.style.cursor = 'default';
-      }
+      // Rhythm bob + Duck/Jump glove offset
+      const bob = Math.sin(timeSec * 6.5) * 6;
+      let actionY = 0;
+      if (playerAction === 'duck') actionY = 105;
+      if (playerAction === 'jump') actionY = -95;
 
-      function backToSetup() {
-        mode = 'setup';
-        setupUI.classList.remove('hidden-ui');
-        resetBtn.classList.add('hidden');
-        resetBtn.classList.remove('visible');
-        updateDistanceBadges();
-      }
+      drawGlove(W * 0.26, H * 0.88, 'left', leftGlove.punch, bob, actionY);
+      drawGlove(W * 0.74, H * 0.88, 'right', rightGlove.punch, -bob, actionY);
 
-      window.addEventListener('resize', resize);
-      canvas.addEventListener('mousedown', onPointerDown);
-      window.addEventListener('mousemove', onPointerMove);
-      window.addEventListener('mouseup', onPointerUp);
+      drawParticles(dt);
+      ctx.restore();
 
-      canvas.addEventListener('touchstart', onPointerDown, { passive: true });
-      window.addEventListener('touchmove', onPointerMove, { passive: false });
-      window.addEventListener('touchend', onPointerUp);
+      requestAnimationFrame(gameLoop);
+    }
 
-      sequenceModeToggle.addEventListener('change', renderDotsConfigUI);
-      startBtn.addEventListener('click', startDroneShot);
-      resetBtn.addEventListener('click', backToSetup);
-
-      toggleCollapse.addEventListener('click', () => {
-        const isHidden = panelBody.classList.toggle('hidden');
-        toggleCollapse.textContent = isHidden ? 'दिखाएँ' : 'छुपाएँ';
-      });
-
-      window.addEventListener('keydown', (e) => {
-        if ((e.key === 'r' || e.key === 'R') && mode === 'playing') {
-          backToSetup();
-        }
-      });
-
-      buildGrassTexture();
-      resize();
-      renderDotsConfigUI();
-      requestAnimationFrame(render);
-    })();
+    // Initialize HUD and start loop on load
+    window.onload = function () {
+      updateHud();
+      requestAnimationFrame(gameLoop);
+    };
   </script>
 </body>
-</html>
+</html>in 
