@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>PUNCH TO THE BEAT — Fiery Typing Arena</title>
+  <title>PUNCH TO THE BEAT — Heavy Impact Typing Arena</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,900;1,900&family=Bangers&family=Inter:wght@600;800&display=swap" rel="stylesheet" />
@@ -42,22 +42,37 @@
       z-index: 1;
     }
 
-    /* Intense Red Screen Effect on Wrong Key / Collision */
+    /* Heavy Impact White/Orange Screen Flash on Punch */
+    #impactFlash {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 9;
+      opacity: 0;
+      background: radial-gradient(circle at center, rgba(255, 220, 150, 0.35) 0%, rgba(255, 90, 31, 0.18) 55%, transparent 100%);
+      transition: opacity 0.11s ease-out;
+    }
+    #impactFlash.active {
+      opacity: 1;
+      transition: opacity 0.02s ease-in;
+    }
+
+    /* Error Flash */
     #errorFlash {
       position: fixed;
       inset: 0;
       pointer-events: none;
       z-index: 10;
       opacity: 0;
-      background: radial-gradient(circle at center, rgba(255, 25, 25, 0.28) 15%, rgba(255, 0, 0, 0.85) 100%);
-      transition: opacity 0.16s ease-out;
+      background: radial-gradient(circle at center, transparent 30%, rgba(255, 20, 20, 0.72) 100%);
+      transition: opacity 0.14s ease-out;
     }
     #errorFlash.active {
       opacity: 1;
-      transition: opacity 0.025s ease-in;
+      transition: opacity 0.03s ease-in;
     }
 
-    /* Active Single Word Display (Only current word visible) */
+    /* Single Active Word Display */
     #activeWordBar {
       position: fixed;
       top: 11vh;
@@ -94,11 +109,25 @@
       text-shadow: 0 0 20px rgba(255, 174, 66, 0.95), 0 5px 0 #4d1900;
       transform: scale(1.18) translateY(-4px);
     }
+    #activeWordBar .char.space-prompt {
+      font-size: clamp(1.4rem, 3.2vw, 2.2rem);
+      padding: 4px 16px;
+      border: 2px solid #ffae42;
+      border-radius: 10px;
+      background: rgba(255, 90, 31, 0.25);
+      color: #ffae42;
+      margin-left: 8px;
+      animation: pulseSpace 0.55s ease-in-out infinite alternate;
+    }
+    @keyframes pulseSpace {
+      from { transform: scale(1); }
+      to { transform: scale(1.12); }
+    }
 
     /* Word & Sentence Slam Banner */
     #slamBanner {
       position: fixed;
-      top: 18vh;
+      top: 19vh;
       left: 50%;
       transform: translateX(-50%);
       z-index: 18;
@@ -141,6 +170,68 @@
     @keyframes wordGoUp {
       0% { transform: scale(1) translateY(0); opacity: 1; }
       100% { transform: scale(1.22) translateY(-130px); opacity: 0; }
+    }
+
+    /* Spinning Vinyl Music Disc (Bottom-Left) */
+    #vinylWidget {
+      position: fixed;
+      left: 22px;
+      bottom: 22px;
+      z-index: 25;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+    }
+    #vinylDisc {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      position: relative;
+      background: #120c0b;
+      border: 3px solid rgba(255, 110, 40, 0.75);
+      box-shadow: 0 0 22px rgba(255, 90, 31, 0.45), 0 6px 18px rgba(0, 0, 0, 0.85);
+      overflow: hidden;
+      animation: spinDisc 4.5s linear infinite;
+      animation-play-state: paused;
+    }
+    #vinylDisc.playing {
+      animation-play-state: running;
+    }
+    #vinylThumb {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0.88;
+      filter: contrast(1.1) saturate(1.2);
+    }
+    #vinylDisc::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #070506;
+      border: 2px solid #ffae42;
+      transform: translate(-50%, -50%);
+    }
+    @keyframes spinDisc {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    #trackBadge {
+      background: rgba(16, 10, 9, 0.75);
+      border: 1px solid rgba(255, 110, 40, 0.35);
+      backdrop-filter: blur(6px);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      color: var(--molten-amber);
+      text-transform: uppercase;
     }
 
     /* Level Transition Overlay */
@@ -240,7 +331,7 @@
       transition: transform 0.09s ease;
     }
     #comboDisplay.pop {
-      transform: scale(1.35);
+      transform: scale(1.38);
     }
 
     /* Start Overlay */
@@ -252,7 +343,7 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      background: radial-gradient(circle at center, rgba(20, 10, 8, 0.25) 0%, rgba(7, 5, 6, 0.86) 100%);
+      background: radial-gradient(circle at center, rgba(20, 10, 8, 0.25) 0%, rgba(7, 5, 6, 0.88) 100%);
       cursor: pointer;
       transition: opacity 0.35s ease;
     }
@@ -300,28 +391,6 @@
     @keyframes pulsePrompt {
       0%, 100% { transform: scale(1); box-shadow: 0 0 24px rgba(255, 90, 31, 0.4); }
       50% { transform: scale(1.05); box-shadow: 0 0 42px rgba(255, 174, 66, 0.75); }
-    }
-
-    .start-hints {
-      margin-top: 22px;
-      display: flex;
-      gap: 18px;
-      flex-wrap: wrap;
-      justify-content: center;
-      font-size: 0.9rem;
-      letter-spacing: 0.1em;
-      color: rgba(248, 245, 242, 0.72);
-      text-transform: uppercase;
-    }
-    .key-cap {
-      display: inline-block;
-      padding: 2px 8px;
-      border-radius: 5px;
-      border: 1px solid rgba(255, 174, 66, 0.5);
-      background: rgba(255, 255, 255, 0.08);
-      color: var(--molten-amber);
-      font-weight: 800;
-      margin-right: 4px;
     }
 
     /* Levels Modal */
@@ -415,6 +484,7 @@
       font-weight: 800;
     }
 
+    /* Hidden YouTube IFrame container */
     #yt-hidden-container {
       position: fixed;
       width: 0;
@@ -425,40 +495,32 @@
       pointer-events: none;
       overflow: hidden;
     }
-
-    #touchControls {
-      display: none;
-      position: fixed;
-      bottom: 16px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 25;
-      gap: 12px;
-    }
-    @media (pointer: coarse) {
-      #touchControls {
-        display: flex;
-      }
-    }
   </style>
 </head>
 <body>
 
+  <!-- Hidden YouTube Background Audio Player -->
   <div id="yt-hidden-container">
     <div id="yt-player"></div>
   </div>
 
   <canvas id="arenaCanvas"></canvas>
+  <div id="impactFlash"></div>
   <div id="errorFlash"></div>
 
+  <!-- Single Active Word Bar -->
   <div id="activeWordBar" class="hidden"></div>
+
+  <!-- Slam Overlay -->
   <div id="slamBanner"></div>
 
+  <!-- Level Up Transition Overlay -->
   <div id="levelTransition">
     <h2 id="transitionTitle">LEVEL 2</h2>
     <p id="transitionSub">TOP ROW IGNITION</p>
   </div>
 
+  <!-- Minimal Top HUD -->
   <div id="hud">
     <div class="hud-group">
       <div class="hud-badge">LVL <span class="accent" id="hudLevel">1</span></div>
@@ -471,17 +533,22 @@
     </div>
   </div>
 
+  <!-- Spinning Circular Vinyl Music Disc with YouTube Thumbnail -->
+  <div id="vinylWidget" title="Click or press SHIFT to change song">
+    <div id="vinylDisc">
+      <img id="vinylThumb" src="https://img.youtube.com/vi/5tNAz8iFB6E/mqdefault.jpg" alt="Track" />
+    </div>
+    <div id="trackBadge">1 / 6</div>
+  </div>
+
+  <!-- Clean Start Overlay -->
   <div id="startOverlay">
     <div class="title-logo">PUNCH TO<br />THE BEAT</div>
     <div class="start-subtitle" id="startLevelLabel">LEVEL 1 — HOME ROW ONLY</div>
-    <div class="start-prompt">PRESS ANY KEY OR CLICK TO START</div>
-    <div class="start-hints">
-      <span><span class="key-cap">A–Z</span> PUNCH &amp; SHATTER</span>
-      <span><span class="key-cap">SHIFT</span> DUCK</span>
-      <span><span class="key-cap">SPACE</span> JUMP</span>
-    </div>
+    <div class="start-prompt">PRESS ANY KEY TO START</div>
   </div>
 
+  <!-- Levels Modal -->
   <div id="levelsModal">
     <div class="modal-card">
       <div class="modal-header">
@@ -490,11 +557,6 @@
       </div>
       <div class="levels-grid" id="levelsGrid"></div>
     </div>
-  </div>
-
-  <div id="touchControls">
-    <button class="hud-btn" id="btnTouchDuck">DUCK (SHIFT)</button>
-    <button class="hud-btn" id="btnTouchJump">JUMP (SPACE)</button>
   </div>
 
   <script src="https://www.youtube.com/iframe_api"></script>
@@ -588,47 +650,104 @@
     }
 
     /*************************************************************************
-     * 2. HIDDEN YOUTUBE BACKGROUND AUDIO (5tNAz8iFB6E)
+     * 2. YOUTUBE PLAYLIST (6 SONGS) & SPINNING VINYL THUMBNAIL
+     * Press SHIFT anytime (or click the spinning disc) to cycle 1->2->3...
      *************************************************************************/
+    const PLAYLIST = [
+      '5tNAz8iFB6E',
+      'vGYGz65EvKs',
+      'B6NtOs1h2_E',
+      'TUmRsXcS5_w',
+      'pymctNB5DCo',
+      'aad3_nUBHE8'
+    ];
+    let currentTrackIdx = 0;
     let ytPlayer = null;
     let ytReady = false;
     let musicEnabled = true;
+
+    const vinylDiscEl = document.getElementById('vinylDisc');
+    const vinylThumbEl = document.getElementById('vinylThumb');
+    const trackBadgeEl = document.getElementById('trackBadge');
+
+    function updateVinylUI() {
+      const vid = PLAYLIST[currentTrackIdx];
+      vinylThumbEl.src = `https://img.youtube.com/vi/${vid}/mqdefault.jpg`;
+      trackBadgeEl.textContent = `${currentTrackIdx + 1} / ${PLAYLIST.length}`;
+      vinylDiscEl.classList.toggle('playing', musicEnabled);
+    }
 
     window.onYouTubeIframeAPIReady = function () {
       ytPlayer = new YT.Player('yt-player', {
         height: '0',
         width: '0',
-        videoId: '5tNAz8iFB6E',
+        videoId: PLAYLIST[currentTrackIdx],
         playerVars: {
           autoplay: 1,
           controls: 0,
           disablekb: 1,
           fs: 0,
           loop: 1,
-          playlist: '5tNAz8iFB6E',
+          playlist: PLAYLIST[currentTrackIdx],
           modestbranding: 1,
           playsinline: 1
         },
         events: {
           onReady: () => {
             ytReady = true;
-            ytPlayer.setVolume(58);
+            ytPlayer.setVolume(60);
             try { ytPlayer.playVideo(); } catch (e) {}
+            updateVinylUI();
+          },
+          onStateChange: (event) => {
+            if (event.data === YT.PlayerState.ENDED) {
+              nextTrack();
+            }
           }
         }
       });
     };
 
     function syncMusicPlayback() {
+      updateVinylUI();
       if (!ytReady || !ytPlayer) return;
       try {
-        if (musicEnabled) ytPlayer.playVideo();
-        else ytPlayer.pauseVideo();
+        if (musicEnabled) {
+          ytPlayer.playVideo();
+        } else {
+          ytPlayer.pauseVideo();
+        }
       } catch (e) {}
     }
 
+    function nextTrack() {
+      currentTrackIdx = (currentTrackIdx + 1) % PLAYLIST.length;
+      const vid = PLAYLIST[currentTrackIdx];
+      updateVinylUI();
+      if (ytReady && ytPlayer) {
+        try {
+          ytPlayer.loadVideoById({ videoId: vid });
+          if (musicEnabled) ytPlayer.playVideo();
+        } catch (e) {}
+      }
+      // Subtle visual pop on disc
+      vinylDiscEl.style.transform = 'scale(1.18)';
+      setTimeout(() => { vinylDiscEl.style.transform = ''; }, 160);
+    }
+
+    document.getElementById('vinylWidget').addEventListener('click', (e) => {
+      e.stopPropagation();
+      ensureAudioContext();
+      if (!musicEnabled) {
+        musicEnabled = true;
+        btnMusic.textContent = 'MUSIC: ON';
+        btnMusic.classList.remove('off');
+      }
+      nextTrack();
+    });
+
     /*************************************************************************
-     * 3. HEAVY IMPACT WEB AUDIO SFX ENGINE
+     * 3. ULTRA-HEAVY REALISTIC BOXING SFX ENGINE
      *************************************************************************/
     let sfxEnabled = true;
     let audioCtx = null;
@@ -656,42 +775,61 @@
       heavyPunch() {
         if (!sfxEnabled || !audioCtx) return;
         const now = audioCtx.currentTime;
-        const pitch = 0.88 + Math.random() * 0.24;
+        const pitch = 0.86 + Math.random() * 0.25;
 
+        // Layer 1: Chest-rattling Sub-bass Punch
         const sub = audioCtx.createOscillator();
         const subGain = audioCtx.createGain();
         sub.type = 'sine';
-        sub.frequency.setValueAtTime(165 * pitch, now);
-        sub.frequency.exponentialRampToValueAtTime(26, now + 0.24);
-        subGain.gain.setValueAtTime(0.95, now);
-        subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+        sub.frequency.setValueAtTime(175 * pitch, now);
+        sub.frequency.exponentialRampToValueAtTime(24, now + 0.26);
+        subGain.gain.setValueAtTime(1.0, now);
+        subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
         sub.connect(subGain).connect(audioCtx.destination);
         sub.start(now);
-        sub.stop(now + 0.27);
+        sub.stop(now + 0.3);
 
-        const crack = audioCtx.createBufferSource();
-        crack.buffer = createNoiseBuffer(0.18);
+        // Layer 2: Leather Glove Impact Thwack
+        const thwack = audioCtx.createBufferSource();
+        thwack.buffer = createNoiseBuffer(0.19);
         const filter = audioCtx.createBiquadFilter();
         filter.type = 'bandpass';
-        filter.frequency.setValueAtTime(1900 * pitch, now);
-        filter.frequency.exponentialRampToValueAtTime(300, now + 0.16);
-        filter.Q.value = 1.1;
-        const cGain = audioCtx.createGain();
-        cGain.gain.setValueAtTime(0.7, now);
-        cGain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
-        crack.connect(filter).connect(cGain).connect(audioCtx.destination);
-        crack.start(now);
+        filter.frequency.setValueAtTime(1600 * pitch, now);
+        filter.frequency.exponentialRampToValueAtTime(220, now + 0.17);
+        filter.Q.value = 0.9;
+        const tGain = audioCtx.createGain();
+        tGain.gain.setValueAtTime(0.85, now);
+        tGain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+        thwack.connect(filter).connect(tGain).connect(audioCtx.destination);
+        thwack.start(now);
 
+        // Layer 3: Bone/Glass Shatter Snap
         const snap = audioCtx.createOscillator();
         const sGain = audioCtx.createGain();
         snap.type = 'triangle';
-        snap.frequency.setValueAtTime(440 * pitch, now);
-        snap.frequency.exponentialRampToValueAtTime(65, now + 0.09);
-        sGain.gain.setValueAtTime(0.58, now);
-        sGain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+        snap.frequency.setValueAtTime(520 * pitch, now);
+        snap.frequency.exponentialRampToValueAtTime(60, now + 0.1);
+        sGain.gain.setValueAtTime(0.65, now);
+        sGain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
         snap.connect(sGain).connect(audioCtx.destination);
         snap.start(now);
-        snap.stop(now + 0.11);
+        snap.stop(now + 0.12);
+      },
+
+      spaceSlam() {
+        if (!sfxEnabled || !audioCtx) return;
+        this.heavyPunch();
+        const now = audioCtx.currentTime;
+        const boom = audioCtx.createOscillator();
+        const bGain = audioCtx.createGain();
+        boom.type = 'sine';
+        boom.frequency.setValueAtTime(110, now);
+        boom.frequency.exponentialRampToValueAtTime(22, now + 0.38);
+        bGain.gain.setValueAtTime(0.95, now);
+        bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+        boom.connect(bGain).connect(audioCtx.destination);
+        boom.start(now);
+        boom.stop(now + 0.42);
       },
 
       error() {
@@ -700,16 +838,16 @@
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
         osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(115, now);
-        osc.frequency.linearRampToValueAtTime(48, now + 0.2);
+        osc.frequency.setValueAtTime(118, now);
+        osc.frequency.linearRampToValueAtTime(48, now + 0.18);
         const filter = audioCtx.createBiquadFilter();
         filter.type = 'lowpass';
-        filter.frequency.value = 320;
-        gain.gain.setValueAtTime(0.5, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        filter.frequency.value = 300;
+        gain.gain.setValueAtTime(0.45, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
         osc.connect(filter).connect(gain).connect(audioCtx.destination);
         osc.start(now);
-        osc.stop(now + 0.23);
+        osc.stop(now + 0.21);
       },
 
       collision() {
@@ -719,58 +857,12 @@
         const gain = audioCtx.createGain();
         osc.type = 'triangle';
         osc.frequency.setValueAtTime(135, now);
-        osc.frequency.exponentialRampToValueAtTime(20, now + 0.38);
+        osc.frequency.exponentialRampToValueAtTime(20, now + 0.4);
         gain.gain.setValueAtTime(1.0, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
         osc.connect(gain).connect(audioCtx.destination);
         osc.start(now);
-        osc.stop(now + 0.42);
-
-        const noise = audioCtx.createBufferSource();
-        noise.buffer = createNoiseBuffer(0.32);
-        const filter = audioCtx.createBiquadFilter();
-        filter.type = 'lowpass';
-        filter.frequency.setValueAtTime(800, now);
-        filter.frequency.exponentialRampToValueAtTime(75, now + 0.28);
-        const nGain = audioCtx.createGain();
-        nGain.gain.setValueAtTime(0.7, now);
-        nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
-        noise.connect(filter).connect(nGain).connect(audioCtx.destination);
-        noise.start(now);
-      },
-
-      whoosh(up = false) {
-        if (!sfxEnabled || !audioCtx) return;
-        const now = audioCtx.currentTime;
-        const noise = audioCtx.createBufferSource();
-        noise.buffer = createNoiseBuffer(0.24);
-        const filter = audioCtx.createBiquadFilter();
-        filter.type = 'bandpass';
-        filter.frequency.setValueAtTime(up ? 280 : 1200, now);
-        filter.frequency.exponentialRampToValueAtTime(up ? 1400 : 220, now + 0.22);
-        filter.Q.value = 1.4;
-        const gain = audioCtx.createGain();
-        gain.gain.setValueAtTime(0.01, now);
-        gain.gain.linearRampToValueAtTime(0.5, now + 0.05);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.23);
-        noise.connect(filter).connect(gain).connect(audioCtx.destination);
-        noise.start(now);
-      },
-
-      wordBoom() {
-        if (!sfxEnabled || !audioCtx) return;
-        this.heavyPunch();
-        const now = audioCtx.currentTime;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(102, now);
-        osc.frequency.exponentialRampToValueAtTime(22, now + 0.38);
-        gain.gain.setValueAtTime(0.9, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
-        osc.connect(gain).connect(audioCtx.destination);
-        osc.start(now);
-        osc.stop(now + 0.42);
+        osc.stop(now + 0.44);
       },
 
       thak() {
@@ -780,15 +872,15 @@
         const gain = audioCtx.createGain();
         osc.type = 'square';
         osc.frequency.setValueAtTime(180, now);
-        osc.frequency.exponentialRampToValueAtTime(36, now + 0.14);
+        osc.frequency.exponentialRampToValueAtTime(36, now + 0.15);
         const filter = audioCtx.createBiquadFilter();
         filter.type = 'lowpass';
         filter.frequency.value = 640;
-        gain.gain.setValueAtTime(0.68, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+        gain.gain.setValueAtTime(0.7, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
         osc.connect(filter).connect(gain).connect(audioCtx.destination);
         osc.start(now);
-        osc.stop(now + 0.16);
+        osc.stop(now + 0.17);
       },
 
       levelUp() {
@@ -802,10 +894,10 @@
           osc.frequency.setValueAtTime(freq, now + idx * 0.06);
           const filter = audioCtx.createBiquadFilter();
           filter.type = 'lowpass';
-          filter.frequency.setValueAtTime(1900, now + idx * 0.06);
+          filter.frequency.setValueAtTime(1950, now + idx * 0.06);
           filter.frequency.exponentialRampToValueAtTime(280, now + 1.15);
           gain.gain.setValueAtTime(0.001, now + idx * 0.06);
-          gain.gain.linearRampToValueAtTime(0.18, now + idx * 0.06 + 0.04);
+          gain.gain.linearRampToValueAtTime(0.2, now + idx * 0.06 + 0.04);
           gain.gain.exponentialRampToValueAtTime(0.001, now + 1.2);
           osc.connect(filter).connect(gain).connect(audioCtx.destination);
           osc.start(now + idx * 0.06);
@@ -848,9 +940,6 @@
      * 5. GAME STATE & FX POOLS
      *************************************************************************/
     const IMPACT_WORDS = ['BOOM!', 'SMASH!', 'CRACK!', 'POW!', 'SHATTER!', 'KO!'];
-    // Simulated ~130 BPM Phonk beat pulse clock for visual arena sync
-    const BEAT_INTERVAL = 60 / 130;
-    let beatAccum = 0;
 
     let gameStarted = false;
     let isTransitioning = false;
@@ -858,10 +947,11 @@
     let currentWords = [];
     let currentWordIdx = 0;
     let currentCharIdx = 0;
+    let awaitingSpace = false; // TRUE only right after a word ends!
 
     let combo = 0;
-    let baseSpeed = 0.36; // Faster speed as requested
-    let currentSpeed = 0.36;
+    let baseSpeed = 0.24;
+    let currentSpeed = 0.24;
     let screenShake = 0;
     let pulseBeat = 0;
 
@@ -871,7 +961,6 @@
     let actionTimer = 0;
 
     let activeTarget = null;
-    let obstacleCooldown = 5;
 
     let embers = [];
     let sparks = [];
@@ -884,15 +973,17 @@
         x: Math.random() * W,
         y: Math.random() * H,
         r: 1 + Math.random() * 2.5,
-        vy: 24 + Math.random() * 58,
+        vy: 18 + Math.random() * 48,
         vx: (Math.random() - 0.5) * 18,
         alpha: 0.25 + Math.random() * 0.65,
         phase: Math.random() * Math.PI * 2
       });
     }
 
+    // DOM References
     const hudLevelEl = document.getElementById('hudLevel');
     const comboDisplayEl = document.getElementById('comboDisplay');
+    const impactFlashEl = document.getElementById('impactFlash');
     const errorFlashEl = document.getElementById('errorFlash');
     const activeWordBarEl = document.getElementById('activeWordBar');
     const slamBannerEl = document.getElementById('slamBanner');
@@ -921,59 +1012,68 @@
       }
       activeWordBarEl.classList.remove('hidden');
       const word = currentWords[currentWordIdx];
-      activeWordBarEl.innerHTML = word
+      let html = word
         .split('')
         .map((ch, i) => {
           let cls = 'char';
-          if (i < currentCharIdx) cls += ' typed';
+          if (awaitingSpace || i < currentCharIdx) cls += ' typed';
           else if (i === currentCharIdx) cls += ' current';
           return `<span class="${cls}">${ch}</span>`;
         })
         .join('');
+      if (awaitingSpace) {
+        html += `<span class="char space-prompt">SPACE</span>`;
+      }
+      activeWordBarEl.innerHTML = html;
+    }
+
+    function flashImpact() {
+      impactFlashEl.classList.add('active');
+      setTimeout(() => impactFlashEl.classList.remove('active'), 85);
     }
 
     function flashError() {
       errorFlashEl.classList.add('active');
-      setTimeout(() => errorFlashEl.classList.remove('active'), 200);
+      setTimeout(() => errorFlashEl.classList.remove('active'), 180);
     }
 
-    function spawnSparks(x, y, count = 24, color = '#ffae42') {
+    function spawnSparks(x, y, count = 28, color = '#ffae42') {
       for (let i = 0; i < count; i++) {
         const angle = Math.random() * Math.PI * 2;
-        const speed = 130 + Math.random() * 440;
+        const speed = 150 + Math.random() * 480;
         sparks.push({
           x, y,
           vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed - 80,
-          life: 0.35 + Math.random() * 0.35,
-          maxLife: 0.7,
-          r: 2.2 + Math.random() * 4,
+          vy: Math.sin(angle) * speed - 90,
+          life: 0.35 + Math.random() * 0.38,
+          maxLife: 0.73,
+          r: 2.5 + Math.random() * 4.5,
           color: Math.random() > 0.3 ? color : '#ffffff'
         });
       }
     }
 
-    function spawnShatter(x, y, r, color = '#ff5a1f', count = 18) {
+    function spawnShatter(x, y, r, color = '#ff5a1f', count = 22) {
       for (let i = 0; i < count; i++) {
         const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
-        const speed = 170 + Math.random() * 400;
-        const size = Math.max(8, r * (0.22 + Math.random() * 0.25));
+        const speed = 190 + Math.random() * 420;
+        const size = Math.max(9, r * (0.24 + Math.random() * 0.28));
         shards.push({
           x, y,
           vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed - 120,
+          vy: Math.sin(angle) * speed - 130,
           rot: Math.random() * Math.PI * 2,
-          vRot: (Math.random() - 0.5) * 16,
+          vRot: (Math.random() - 0.5) * 18,
           size,
           color: i % 2 === 0 ? color : '#fff0d4',
-          life: 0.55 + Math.random() * 0.35,
-          maxLife: 0.9
+          life: 0.55 + Math.random() * 0.38,
+          maxLife: 0.93
         });
       }
     }
 
-    function spawnShockwave(x, y, color = '#ff5a1f', maxR = 165) {
-      shockwaves.push({ x, y, r: 20, maxR, alpha: 1, color });
+    function spawnShockwave(x, y, color = '#ff5a1f', maxR = 190) {
+      shockwaves.push({ x, y, r: 22, maxR, alpha: 1, color });
     }
 
     function spawnPopText(x, y, text, color = '#ffae42') {
@@ -986,13 +1086,11 @@
       span.className = 'slam-word';
       span.textContent = word;
       slamBannerEl.appendChild(span);
-      setTimeout(() => {
-        span.classList.add('go-up');
-      }, 420);
+      setTimeout(() => { span.classList.add('go-up'); }, 420);
     }
 
     /*************************************************************************
-     * 6. LEVEL & RANDOM-LANE TARGET SPAWNING
+     * 6. LEVEL & TARGET SPAWNING (SPACE ONLY AT END OF A WORD)
      *************************************************************************/
     function loadSentence() {
       const level = LEVELS[currentLevelIndex];
@@ -1000,9 +1098,9 @@
       currentWords = sentence.split(' ').filter(Boolean);
       currentWordIdx = 0;
       currentCharIdx = 0;
-      baseSpeed = 0.36 + currentLevelIndex * 0.04;
+      awaitingSpace = false;
+      baseSpeed = 0.24 + currentLevelIndex * 0.032;
       currentSpeed = baseSpeed;
-      obstacleCooldown = 5 + Math.floor(Math.random() * 3);
       renderActiveWordBar();
       spawnNextTarget();
     }
@@ -1013,23 +1111,22 @@
         return;
       }
 
-      if (obstacleCooldown <= 0) {
-        obstacleCooldown = 6 + Math.floor(Math.random() * 4);
-        const isDuck = Math.random() > 0.45;
-        activeTarget = {
-          type: isDuck ? 'duck' : 'jump',
-          label: isDuck ? 'DUCK  [SHIFT]' : 'JUMP  [SPACE]',
-          z: 0.04,
-          laneX: 0,
-          bouncing: false,
-          bounceVel: 0,
-          color: isDuck ? '#ff5a1f' : '#ffae42'
-        };
+      if (currentWordIdx >= currentWords.length) {
+        triggerSentenceComplete();
         return;
       }
 
-      if (currentWordIdx >= currentWords.length) {
-        triggerSentenceComplete();
+      // If a word just finished, spawn the SPACE bar (NOT random!)
+      if (awaitingSpace) {
+        activeTarget = {
+          type: 'space',
+          label: 'SPACE',
+          z: 0.03,
+          laneX: 0,
+          bouncing: false,
+          bounceVel: 0,
+          color: '#ffae42'
+        };
         return;
       }
 
@@ -1041,7 +1138,7 @@
         type: 'letter',
         char: ch,
         isLeft,
-        z: 0.04,
+        z: 0.03,
         laneX: isLeft ? -0.44 : 0.44,
         bouncing: false,
         bounceVel: 0,
@@ -1052,6 +1149,7 @@
     function triggerSentenceComplete() {
       isTransitioning = true;
       activeTarget = null;
+      awaitingSpace = false;
       activeWordBarEl.classList.add('hidden');
       slamBannerEl.innerHTML = '';
 
@@ -1062,15 +1160,15 @@
           span.textContent = word;
           slamBannerEl.appendChild(span);
           SFX.thak();
-          screenShake = Math.max(screenShake, 12);
-          spawnSparks(W * 0.5, H * 0.25, 18, '#ffae42');
+          flashImpact();
+          screenShake = Math.max(screenShake, 15);
+          spawnSparks(W * 0.5, H * 0.25, 22, '#ffae42');
         }, idx * 240);
       });
 
       const pauseDuration = currentWords.length * 240 + 1800;
       setTimeout(() => {
         Array.from(slamBannerEl.children).forEach(el => el.classList.add('go-up'));
-        SFX.whoosh(true);
         setTimeout(() => {
           slamBannerEl.innerHTML = '';
           const nextIdx = (currentLevelIndex + 1) % LEVELS.length;
@@ -1099,7 +1197,7 @@
     }
 
     /*************************************************************************
-     * 7. INPUT HANDLING (NO VISIBLE TEXT INPUT)
+     * 7. INPUT HANDLING (REAL 'PRESS ANY KEY' + SHIFT = SONG CHANGE)
      *************************************************************************/
     function startGame() {
       if (gameStarted) return;
@@ -1110,75 +1208,70 @@
       loadSentence();
     }
 
-    function handleDuck() {
-      if (!gameStarted || isTransitioning) return;
-      playerAction = 'duck';
-      actionTimer = 0.42;
-      SFX.whoosh(false);
-
-      if (activeTarget && activeTarget.type === 'duck' && activeTarget.z > 0.25) {
-        const p = project(0, activeTarget.z);
-        spawnShockwave(p.x, p.y, '#ffae42', 190);
-        spawnSparks(p.x, p.y, 28, '#ff5a1f');
-        spawnShatter(p.x, p.y, 40, '#ff5a1f', 14);
-        spawnPopText(W * 0.5, H * 0.52, 'DODGED!', '#ffae42');
-        combo++;
-        comboDisplayEl.textContent = `x${combo}`;
-        comboDisplayEl.classList.add('pop');
-        setTimeout(() => comboDisplayEl.classList.remove('pop'), 100);
-        currentSpeed = Math.min(0.85, currentSpeed + 0.015);
-        screenShake = 10;
-        spawnNextTarget();
-      }
-    }
-
-    function handleJump() {
-      if (!gameStarted || isTransitioning) return;
-      playerAction = 'jump';
-      actionTimer = 0.44;
-      SFX.whoosh(true);
-
-      if (activeTarget && activeTarget.type === 'jump' && activeTarget.z > 0.25) {
-        const p = project(0, activeTarget.z);
-        spawnShockwave(p.x, p.y, '#ffffff', 190);
-        spawnSparks(p.x, p.y, 28, '#ffae42');
-        spawnShatter(p.x, p.y, 40, '#ffae42', 14);
-        spawnPopText(W * 0.5, H * 0.48, 'LEAP!', '#ffffff');
-        combo++;
-        comboDisplayEl.textContent = `x${combo}`;
-        comboDisplayEl.classList.add('pop');
-        setTimeout(() => comboDisplayEl.classList.remove('pop'), 100);
-        currentSpeed = Math.min(0.85, currentSpeed + 0.015);
-        screenShake = 10;
-        spawnNextTarget();
-      }
-    }
-
     window.addEventListener('keydown', (e) => {
       if (levelsModalEl.classList.contains('open')) {
         if (e.key === 'Escape') levelsModalEl.classList.remove('open');
         return;
       }
 
+      // Truly ANY key starts the game from the start overlay
       if (!gameStarted) {
+        e.preventDefault();
         startGame();
+        return;
+      }
+
+      ensureAudioContext();
+
+      // SHIFT always switches to the next song in the YouTube playlist
+      if (e.key === 'Shift') {
+        e.preventDefault();
+        if (!musicEnabled) {
+          musicEnabled = true;
+          btnMusic.textContent = 'MUSIC: ON';
+          btnMusic.classList.remove('off');
+        }
+        nextTrack();
         return;
       }
 
       if (isTransitioning || !activeTarget) return;
 
-      ensureAudioContext();
-      syncMusicPlayback();
-
-      if (e.key === 'Shift') {
-        e.preventDefault();
-        handleDuck();
-        return;
-      }
-
+      // SPACE pressed right after finishing a word
       if (e.code === 'Space') {
         e.preventDefault();
-        handleJump();
+        if (activeTarget.type === 'space' && !activeTarget.bouncing) {
+          playerAction = 'jump';
+          actionTimer = 0.35;
+          leftGlove.punch = 0.9;
+          rightGlove.punch = 0.9;
+
+          const p = project(0, activeTarget.z);
+          spawnShockwave(p.x, p.y, '#ffae42', 240);
+          spawnSparks(p.x, p.y, 40, '#ffae42');
+          spawnShatter(p.x, p.y, 48, '#ff5a1f', 24);
+          spawnPopText(W * 0.5, H * 0.52, 'SMASH!', '#ffae42');
+
+          SFX.spaceSlam();
+          flashImpact();
+          screenShake = 24;
+          pulseBeat = 1.2;
+          combo++;
+          comboDisplayEl.textContent = `x${combo}`;
+          comboDisplayEl.classList.add('pop');
+          setTimeout(() => comboDisplayEl.classList.remove('pop'), 100);
+
+          awaitingSpace = false;
+          currentWordIdx++;
+          currentCharIdx = 0;
+          currentSpeed = Math.min(0.74, currentSpeed + 0.012);
+          renderActiveWordBar();
+          spawnNextTarget();
+        } else {
+          flashError();
+          SFX.error();
+          screenShake = 8;
+        }
         return;
       }
 
@@ -1189,59 +1282,63 @@
       if (activeTarget.type !== 'letter') {
         flashError();
         SFX.error();
-        screenShake = 10;
         return;
       }
 
-      // CORRECT PUNCH — Allowed anytime while target is visible (even during bounce-back loop!)
-      if (pressed === activeTarget.char) {
+      // CORRECT LETTER PUNCH
+      if (pressed === activeTarget.char && !activeTarget.bouncing) {
         const isLeft = activeTarget.isLeft;
         if (isLeft) leftGlove.punch = 1;
         else rightGlove.punch = 1;
 
         const p = project(activeTarget.laneX, activeTarget.z);
-        const r = Math.max(18, 54 * p.scale);
-        spawnShockwave(p.x, p.y, isLeft ? '#ff5a1f' : '#ffffff', 165 * p.scale + 55);
-        spawnSparks(p.x, p.y, 32, isLeft ? '#ff5a1f' : '#ffae42');
-        spawnShatter(p.x, p.y, r, isLeft ? '#ff5a1f' : '#ffae42', 18);
-        spawnPopText(p.x, p.y - 28, IMPACT_WORDS[Math.floor(Math.random() * IMPACT_WORDS.length)], isLeft ? '#ffae42' : '#ffffff');
+        const r = Math.max(18, 56 * p.scale);
+        spawnShockwave(p.x, p.y, isLeft ? '#ff5a1f' : '#ffffff', 180 * p.scale + 65);
+        spawnSparks(p.x, p.y, 38, isLeft ? '#ff5a1f' : '#ffae42');
+        spawnShatter(p.x, p.y, r, isLeft ? '#ff5a1f' : '#ffae42', 22);
+        spawnPopText(p.x, p.y - 30, IMPACT_WORDS[Math.floor(Math.random() * IMPACT_WORDS.length)], isLeft ? '#ffae42' : '#ffffff');
 
         SFX.heavyPunch();
-        screenShake = 17;
-        pulseBeat = 1;
+        flashImpact();
+        screenShake = 20;
+        pulseBeat = 1.1;
         combo++;
         comboDisplayEl.textContent = `x${combo}`;
         comboDisplayEl.classList.add('pop');
         setTimeout(() => comboDisplayEl.classList.remove('pop'), 100);
 
-        currentSpeed = Math.min(0.88, currentSpeed + 0.014);
-        obstacleCooldown--;
-
+        currentSpeed = Math.min(0.74, currentSpeed + 0.01);
         currentCharIdx++;
+
+        // If that was the last letter of the word:
         if (currentCharIdx >= currentWords[currentWordIdx].length) {
           const completedWord = currentWords[currentWordIdx];
           showSlamWord(completedWord);
-          SFX.wordBoom();
-          screenShake = 22;
-          currentWordIdx++;
-          currentCharIdx = 0;
+          SFX.spaceSlam();
+          screenShake = 24;
+
+          // If there is another word after this, prompt SPACE before the next word!
+          if (currentWordIdx < currentWords.length - 1) {
+            awaitingSpace = true;
+          } else {
+            // Very last word of sentence complete
+            currentWordIdx++;
+            currentCharIdx = 0;
+          }
         }
 
         renderActiveWordBar();
         spawnNextTarget();
       } else {
-        // WRONG KEY — Intense Red Screen Effect + Error Sound
         flashError();
         SFX.error();
-        screenShake = 10;
+        screenShake = 8;
         combo = 0;
         comboDisplayEl.textContent = `x0`;
       }
     });
 
     startOverlayEl.addEventListener('click', startGame);
-    document.getElementById('btnTouchDuck').addEventListener('click', handleDuck);
-    document.getElementById('btnTouchJump').addEventListener('click', handleJump);
 
     btnMusic.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -1351,7 +1448,7 @@
         ctx.stroke();
       });
 
-      const scrollOffset = (time * currentSpeed * 2.4) % 1;
+      const scrollOffset = (time * currentSpeed * 2.2) % 1;
       for (let i = 0; i < 8; i++) {
         const z = ((i / 8) + scrollOffset / 8) % 1;
         const pL = project(-1.0, z);
@@ -1403,14 +1500,14 @@
 
           const flicker = Math.sin(time * 14 + idx * 2.1 + lx) * 6 * p.scale;
           const flameY = p.y - ph;
-          const fGrad = ctx.createRadialGradient(p.x, flameY, 2, p.x, flameY - 12 * p.scale, (28 + pulseBeat * 6) * p.scale);
+          const fGrad = ctx.createRadialGradient(p.x, flameY, 2, p.x, flameY - 12 * p.scale, 28 * p.scale);
           fGrad.addColorStop(0, '#fff7cc');
           fGrad.addColorStop(0.4, '#ffae42');
           fGrad.addColorStop(0.8, 'rgba(255, 65, 10, 0.65)');
           fGrad.addColorStop(1, 'rgba(255, 30, 0, 0)');
           ctx.fillStyle = fGrad;
           ctx.beginPath();
-          ctx.arc(p.x, flameY - 8 * p.scale + flicker * 0.4, (24 + pulseBeat * 4) * p.scale, 0, Math.PI * 2);
+          ctx.arc(p.x, flameY - 8 * p.scale + flicker * 0.4, 24 * p.scale, 0, Math.PI * 2);
           ctx.fill();
         });
       });
@@ -1421,7 +1518,7 @@
 
       if (activeTarget.type === 'letter') {
         const p = project(activeTarget.laneX, activeTarget.z);
-        const r = Math.max(18, 56 * p.scale * (1 + pulseBeat * 0.08));
+        const r = Math.max(16, 54 * p.scale);
 
         ctx.save();
         ctx.translate(p.x, p.y - r * 0.4);
@@ -1448,49 +1545,49 @@
         ctx.fillText(activeTarget.char, 0, 2 * p.scale);
         ctx.restore();
       } else {
+        // SPACE bar right after finishing a word
         const pL = project(-1.0, activeTarget.z);
         const pR = project(1.0, activeTarget.z);
         const barW = pR.x - pL.x;
-        const barH = Math.max(18, 44 * pL.scale);
-        const yOffset = activeTarget.type === 'duck' ? -barH * 2.1 : barH * 0.15;
+        const barH = Math.max(22, 48 * pL.scale);
         const bx = pL.x;
-        const by = pL.y + yOffset;
+        const by = pL.y - barH * 0.6;
 
         ctx.save();
-        ctx.shadowColor = activeTarget.bouncing ? '#ff1e1e' : activeTarget.color;
-        ctx.shadowBlur = 26;
+        ctx.shadowColor = activeTarget.bouncing ? '#ff1e1e' : '#ffae42';
+        ctx.shadowBlur = 32;
         const barGrad = ctx.createLinearGradient(0, by, 0, by + barH);
-        barGrad.addColorStop(0, '#fff1cc');
-        barGrad.addColorStop(0.45, activeTarget.color);
-        barGrad.addColorStop(1, '#7a1900');
+        barGrad.addColorStop(0, '#fff5cc');
+        barGrad.addColorStop(0.45, '#ffae42');
+        barGrad.addColorStop(1, '#ff4500');
         ctx.fillStyle = barGrad;
         ctx.beginPath();
-        ctx.roundRect(bx, by, barW, barH, 10);
+        ctx.roundRect(bx, by, barW, barH, 12);
         ctx.fill();
 
         ctx.shadowBlur = 0;
         ctx.fillStyle = '#090404';
-        ctx.font = `900 ${Math.max(14, barH * 0.65)}px "Bangers", sans-serif`;
+        ctx.font = `900 ${Math.max(16, barH * 0.66)}px "Bangers", sans-serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(activeTarget.label, W * 0.5, by + barH * 0.53);
+        ctx.fillText('SPACE', W * 0.5, by + barH * 0.53);
         ctx.restore();
       }
     }
 
     function drawGlove(x, y, side, punchAmount, bobOffset, actionOffsetY) {
       const isLeft = side === 'left';
-      const scale = Math.min(1.15, Math.max(0.75, W / 1100)) * (1 + punchAmount * 0.38);
-      const px = x + (isLeft ? punchAmount * 58 : -punchAmount * 58);
-      const py = y + bobOffset + actionOffsetY - punchAmount * 155;
+      const scale = Math.min(1.18, Math.max(0.75, W / 1080)) * (1 + punchAmount * 0.44);
+      const px = x + (isLeft ? punchAmount * 68 : -punchAmount * 68);
+      const py = y + bobOffset + actionOffsetY - punchAmount * 175;
 
       ctx.save();
       ctx.translate(px, py);
-      ctx.rotate((isLeft ? 0.18 : -0.18) * (1 - punchAmount * 0.7));
+      ctx.rotate((isLeft ? 0.18 : -0.18) * (1 - punchAmount * 0.78));
       ctx.scale(scale, scale);
 
-      ctx.shadowColor = isLeft ? 'rgba(255, 70, 0, 0.58)' : 'rgba(255, 255, 255, 0.38)';
-      ctx.shadowBlur = punchAmount > 0.2 ? 36 : 14;
+      ctx.shadowColor = isLeft ? 'rgba(255, 70, 0, 0.72)' : 'rgba(255, 255, 255, 0.5)';
+      ctx.shadowBlur = punchAmount > 0.2 ? 42 : 14;
 
       ctx.fillStyle = '#140c0a';
       ctx.strokeStyle = isLeft ? '#ff5a1f' : '#e0e0e0';
@@ -1519,7 +1616,7 @@
       ctx.stroke();
 
       ctx.shadowBlur = 0;
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.32)';
       ctx.beginPath();
       ctx.ellipse(isLeft ? -18 : 18, -32, 22, 11, isLeft ? -0.4 : 0.4, 0, Math.PI * 2);
       ctx.fill();
@@ -1548,7 +1645,7 @@
 
       for (let i = shockwaves.length - 1; i >= 0; i--) {
         const s = shockwaves[i];
-        s.r += (s.maxR - s.r) * 11 * dt;
+        s.r += (s.maxR - s.r) * 12 * dt;
         s.alpha -= 2.8 * dt;
         if (s.alpha <= 0) {
           shockwaves.splice(i, 1);
@@ -1557,7 +1654,7 @@
         ctx.save();
         ctx.strokeStyle = s.color;
         ctx.globalAlpha = Math.max(0, s.alpha);
-        ctx.lineWidth = 8 * s.alpha;
+        ctx.lineWidth = 10 * s.alpha;
         ctx.beginPath();
         ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
         ctx.stroke();
@@ -1568,7 +1665,7 @@
         const sh = shards[i];
         sh.x += sh.vx * dt;
         sh.y += sh.vy * dt;
-        sh.vy += 650 * dt;
+        sh.vy += 680 * dt;
         sh.rot += sh.vRot * dt;
         sh.life -= dt;
         if (sh.life <= 0) {
@@ -1611,9 +1708,9 @@
 
       for (let i = popTexts.length - 1; i >= 0; i--) {
         const pt = popTexts[i];
-        pt.y -= 55 * dt;
+        pt.y -= 58 * dt;
         pt.life -= dt;
-        pt.scale += (1.2 - pt.scale) * 14 * dt;
+        pt.scale += (1.25 - pt.scale) * 14 * dt;
         if (pt.life <= 0) {
           popTexts.splice(i, 1);
           continue;
@@ -1622,10 +1719,10 @@
         ctx.translate(pt.x, pt.y);
         ctx.scale(pt.scale, pt.scale);
         ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
-        ctx.font = '900 46px "Bangers", cursive';
+        ctx.font = '900 48px "Bangers", cursive';
         ctx.textAlign = 'center';
         ctx.strokeStyle = '#120604';
-        ctx.lineWidth = 8;
+        ctx.lineWidth = 9;
         ctx.strokeText(pt.text, 0, 0);
         ctx.fillStyle = pt.color;
         ctx.fillText(pt.text, 0, 0);
@@ -1643,41 +1740,22 @@
       lastTime = now;
       const timeSec = now / 1000;
 
-      // Simulated Phonk beat pulse (~130 BPM)
-      beatAccum += dt;
-      if (beatAccum >= BEAT_INTERVAL) {
-        beatAccum -= BEAT_INTERVAL;
-        if (gameStarted && musicEnabled) pulseBeat = Math.max(pulseBeat, 0.75);
-      }
-
-      screenShake = Math.max(0, screenShake - 34 * dt);
-      pulseBeat = Math.max(0, pulseBeat - 4.2 * dt);
-      leftGlove.punch = Math.max(0, leftGlove.punch - 6.5 * dt);
-      rightGlove.punch = Math.max(0, rightGlove.punch - 6.5 * dt);
+      screenShake = Math.max(0, screenShake - 38 * dt);
+      pulseBeat = Math.max(0, pulseBeat - 4 * dt);
+      leftGlove.punch = Math.max(0, leftGlove.punch - 6.8 * dt);
+      rightGlove.punch = Math.max(0, rightGlove.punch - 6.8 * dt);
 
       if (actionTimer > 0) {
         actionTimer -= dt;
         if (actionTimer <= 0) playerAction = 'idle';
       }
 
-      // Persistent Hit-Loop: Target stays in front & keeps rebounding until pressed!
       if (gameStarted && !isTransitioning && activeTarget) {
         if (activeTarget.bouncing) {
           activeTarget.z += activeTarget.bounceVel * dt;
-          activeTarget.bounceVel += 2.6 * dt; // Quick bounce back right toward the player
-          if (activeTarget.bounceVel > 0 && activeTarget.z >= 0.94) {
-            activeTarget.z = 0.94;
-            activeTarget.bounceVel = -0.92;
-            combo = 0;
-            comboDisplayEl.textContent = 'x0';
-            screenShake = 20;
-            flashError();
-            SFX.collision();
-            spawnPopText(W * 0.5, H * 0.62, 'HIT!', '#ff1e1e');
-            spawnSparks(W * 0.5, H * 0.72, 24, '#ff1e1e');
-          } else if (activeTarget.z <= 0.38) {
-            // Re-engage forward slam from close range so it stays clearly visible
-            activeTarget.z = 0.38;
+          activeTarget.bounceVel += 1.45 * dt;
+          if (activeTarget.z <= 0.14) {
+            activeTarget.z = 0.14;
             activeTarget.bouncing = false;
             activeTarget.bounceVel = 0;
           }
@@ -1686,14 +1764,14 @@
           if (activeTarget.z >= 0.96) {
             activeTarget.z = 0.94;
             activeTarget.bouncing = true;
-            activeTarget.bounceVel = -0.98;
+            activeTarget.bounceVel = -0.95;
             combo = 0;
             comboDisplayEl.textContent = 'x0';
-            screenShake = 24;
+            screenShake = 26;
             flashError();
             SFX.collision();
             spawnPopText(W * 0.5, H * 0.62, 'SLAM!', '#ff1e1e');
-            spawnSparks(W * 0.5, H * 0.72, 28, '#ff1e1e');
+            spawnSparks(W * 0.5, H * 0.72, 32, '#ff1e1e');
           }
         }
       }
@@ -1710,9 +1788,7 @@
       drawActiveTarget();
 
       const bob = Math.sin(timeSec * 6.5) * 6;
-      let actionY = 0;
-      if (playerAction === 'duck') actionY = 105;
-      if (playerAction === 'jump') actionY = -95;
+      const actionY = playerAction === 'jump' ? -105 : 0;
 
       drawGlove(W * 0.26, H * 0.88, 'left', leftGlove.punch, bob, actionY);
       drawGlove(W * 0.74, H * 0.88, 'right', rightGlove.punch, -bob, actionY);
@@ -1725,6 +1801,7 @@
 
     window.onload = function () {
       updateHud();
+      updateVinylUI();
       requestAnimationFrame(gameLoop);
     };
   </script>
