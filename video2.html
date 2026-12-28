@@ -553,8 +553,8 @@
     /*************************************************************************
      * 1. 50 LEVELS DATA & LOCALSTORAGE PERSISTENCE
      *************************************************************************/
-    const STORAGE_KEY_CURRENT = 'punch_beat_current_level_50_v1';
-    const STORAGE_KEY_UNLOCKED = 'punch_beat_unlocked_level_50_v1';
+    const STORAGE_KEY_CURRENT = 'punch_beat_current_level_50_v2';
+    const STORAGE_KEY_UNLOCKED = 'punch_beat_unlocked_level_50_v2';
 
     const BASE_LEVELS = [
       {
@@ -1014,6 +1014,15 @@
     const btnMusic = document.getElementById('btnMusic');
     const btnSfx = document.getElementById('btnSfx');
 
+    function focusArena() {
+      try {
+        window.focus();
+        if (document.activeElement && typeof document.activeElement.blur === 'function') {
+          document.activeElement.blur();
+        }
+      } catch (e) {}
+    }
+
     function updateHud() {
       hudLevelEl.textContent = String(LEVELS[currentLevelIndex].id);
       startLevelLabelEl.textContent = `LEVEL ${LEVELS[currentLevelIndex].id} — ${LEVELS[currentLevelIndex].name.toUpperCase()}`;
@@ -1261,9 +1270,10 @@
     }
 
     /*************************************************************************
-     * 7. INPUT HANDLING
+     * 7. INPUT HANDLING (CAPTURE MODE + FOCUS RECOVERY)
      *************************************************************************/
     function startGame() {
+      focusArena();
       if (gameStarted) return;
       ensureAudioContext();
       syncMusicPlayback();
@@ -1272,9 +1282,14 @@
       loadSentence();
     }
 
-    window.addEventListener('keydown', (e) => {
+    function handleKeyDown(e) {
+      if (e.ctrlKey || e.altKey || e.metaKey) return;
+
       if (levelsModalEl.classList.contains('open')) {
-        if (e.key === 'Escape') levelsModalEl.classList.remove('open');
+        if (e.key === 'Escape') {
+          levelsModalEl.classList.remove('open');
+          focusArena();
+        }
         return;
       }
 
@@ -1286,7 +1301,7 @@
 
       ensureAudioContext();
 
-      if (e.key === 'Shift') {
+      if (e.key === 'Shift' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
         e.preventDefault();
         leftGlove.punch = 1.05;
         rightGlove.punch = 1.05;
@@ -1322,7 +1337,7 @@
         return;
       }
 
-      if (e.key.length !== 1 || !/[a-zA-Z]/.test(e.key)) return;
+      if (typeof e.key !== 'string' || e.key.length !== 1 || !/[a-zA-Z]/.test(e.key)) return;
 
       const pressed = e.key.toUpperCase();
 
@@ -1379,6 +1394,13 @@
         combo = 0;
         comboDisplayEl.textContent = `x0`;
       }
+    }
+
+    window.addEventListener('keydown', handleKeyDown, true);
+    document.addEventListener('keydown', handleKeyDown, true);
+    canvas.addEventListener('click', () => {
+      focusArena();
+      if (!gameStarted) startGame();
     });
 
     startOverlayEl.addEventListener('click', startGame);
@@ -1389,6 +1411,7 @@
       btnMusic.textContent = musicEnabled ? 'MUSIC: ON' : 'MUSIC: OFF';
       btnMusic.classList.toggle('off', !musicEnabled);
       syncMusicPlayback();
+      focusArena();
     });
 
     btnSfx.addEventListener('click', (e) => {
@@ -1396,6 +1419,7 @@
       sfxEnabled = !sfxEnabled;
       btnSfx.textContent = sfxEnabled ? 'SFX: ON' : 'SFX: OFF';
       btnSfx.classList.toggle('off', !sfxEnabled);
+      focusArena();
     });
 
     function renderLevelsModal() {
@@ -1419,6 +1443,7 @@
           saveProgress();
           updateHud();
           levelsModalEl.classList.remove('open');
+          focusArena();
           if (!gameStarted) {
             gameStarted = true;
             startOverlayEl.classList.add('hidden');
@@ -1436,9 +1461,15 @@
       renderLevelsModal();
       levelsModalEl.classList.add('open');
     });
-    btnCloseLevels.addEventListener('click', () => levelsModalEl.classList.remove('open'));
+    btnCloseLevels.addEventListener('click', () => {
+      levelsModalEl.classList.remove('open');
+      focusArena();
+    });
     levelsModalEl.addEventListener('click', (e) => {
-      if (e.target === levelsModalEl) levelsModalEl.classList.remove('open');
+      if (e.target === levelsModalEl) {
+        levelsModalEl.classList.remove('open');
+        focusArena();
+      }
     });
 
     /*************************************************************************
@@ -1941,6 +1972,7 @@
     window.onload = function () {
       updateHud();
       updateVinylUI();
+      focusArena();
       requestAnimationFrame(gameLoop);
     };
   </script>
