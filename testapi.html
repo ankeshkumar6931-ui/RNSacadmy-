@@ -1,3732 +1,607 @@
-<!DOCTYPE html>
-<html lang="hi">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Ranjan Sir Academy - Admin Panel Pro</title>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-
-  <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      -webkit-user-select: none;
-      -moz-user-select: none;
-      -ms-user-select: none;
-      user-select: none;
-      -webkit-touch-callout: none;
-      -webkit-tap-highlight-color: transparent;
-      font-family: 'Plus Jakarta Sans', sans-serif;
-    }
-
-    input, select, textarea, pre, code {
-      user-select: text;
-      -webkit-user-select: text;
-    }
-
-    :root {
-      --bg-gradient: radial-gradient(circle at 40% 30%, #dbe8df, #9cb3a8);
-      --text-dark: #1f3a2b;
-      --text-muted: #3d5e4a;
-      --card-border: rgba(255, 255, 255, 0.75);
-    }
-
-    html, body {
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background: var(--bg-gradient);
-      color: var(--text-dark);
-    }
-
-    body {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-    }
-
-    .app-container {
-      width: 100%;
-      height: 100%;
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-      background: var(--bg-gradient);
-    }
-
-    #global-progress-bar {
-      position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      height: 4px;
-      background: linear-gradient(90deg, #10b981, #3b82f6, #10b981);
-      background-size: 200% 100%;
-      z-index: 999999999999;
-      display: none;
-      animation: shimmerProgress 1.5s infinite linear;
-    }
-    @keyframes shimmerProgress {
-      0% { background-position: 200% 0; }
-      100% { background-position: -200% 0; }
-    }
-
-    .skeleton-shimmer {
-      background: linear-gradient(90deg, rgba(255,255,255,0.35) 25%, rgba(255,255,255,0.8) 50%, rgba(255,255,255,0.35) 75%);
-      background-size: 200% 100%;
-      animation: skeletonWave 1.3s infinite linear;
-      border-radius: 12px;
-    }
-    @keyframes skeletonWave {
-      0% { background-position: 200% 0; }
-      100% { background-position: -200% 0; }
-    }
-
-    /* Smoke collapse animation */
-    @keyframes smokeCollapse {
-      0% {
-        opacity: 1;
-        transform: scale(1) translateY(0);
-        filter: blur(0px);
-      }
-      60% {
-        opacity: 0.45;
-        transform: scale(1.08) translateY(-10px);
-        filter: blur(5px);
-      }
-      100% {
-        opacity: 0;
-        transform: scale(1.18) translateY(-22px);
-        filter: blur(12px);
-      }
-    }
-    .smoke-collapsing {
-      animation: smokeCollapse 0.36s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-      pointer-events: none;
-    }
-
-    /* Red border + horizontal shake */
-    @keyframes redAlertShake {
-      0%, 100% { transform: translateX(0); }
-      20% { transform: translateX(-7px); }
-      40% { transform: translateX(7px); }
-      60% { transform: translateX(-5px); }
-      80% { transform: translateX(5px); }
-    }
-    .red-shake-alert {
-      border: 2px solid #dc2626 !important;
-      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.22) !important;
-      animation: redAlertShake 0.42s ease;
-    }
-
-    .top-bar {
-      padding: 14px 20px;
-      background: rgba(220, 240, 225, 0.55);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      z-index: 20;
-      border-bottom: 1.5px solid var(--card-border);
-      box-shadow: 0 8px 20px rgba(20, 45, 30, 0.08);
-      flex-shrink: 0;
-    }
-
-    .brand-area { display: flex; align-items: center; gap: 8px; }
-    .top-bar h2 {
-      font-size: 1.1rem;
-      font-weight: 800;
-      color: var(--text-dark);
-      text-shadow: 1px 1px 1px rgba(255, 255, 255, 0.8);
-    }
-
-    #custom-toast {
-      position: fixed;
-      top: -70px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: rgba(225, 250, 230, 0.96);
-      border: 1.5px solid var(--card-border);
-      color: var(--text-dark);
-      padding: 12px 22px;
-      border-radius: 40px;
-      font-size: 0.85rem;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      box-shadow: inset -4px -5px 8px rgba(30, 70, 50, 0.2), inset 4px 5px 8px rgba(255, 255, 255, 0.9), 0 12px 20px rgba(15, 35, 15, 0.15);
-      backdrop-filter: blur(16px);
-      z-index: 9999999999999;
-      transition: top 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
-      pointer-events: none;
-    }
-    #custom-toast.show { top: 20px; }
-    #custom-toast i { color: #2e6618; font-size: 1.1rem; }
-
-    /* Firebase 0-100% progress modal */
-    #firebase-op-modal {
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 32, 22, 0.52);
-      display: none;
-      justify-content: center;
-      align-items: center;
-      z-index: 999999999999;
-      backdrop-filter: blur(8px);
-    }
-    .fb-op-card {
-      background: rgba(225, 248, 230, 0.99);
-      border: 1.5px solid var(--card-border);
-      padding: 22px;
-      border-radius: 28px;
-      width: 88%;
-      max-width: 350px;
-      text-align: center;
-      box-shadow: 0 22px 40px rgba(0, 0, 0, 0.28);
-    }
-    .fb-op-track {
-      width: 100%;
-      height: 12px;
-      background: rgba(20, 45, 30, 0.14);
-      border-radius: 999px;
-      overflow: hidden;
-      margin: 12px 0 8px 0;
-      border: 1px solid var(--card-border);
-    }
-    .fb-op-fill {
-      width: 0%;
-      height: 100%;
-      background: linear-gradient(90deg, #10b981, #15803d);
-      transition: width 0.2s ease;
-    }
-
-    /* Startup Top 1-2-3 Podium Spotlight */
-    #startup-podium-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 30, 22, 0.72);
-      backdrop-filter: blur(10px);
-      display: none;
-      justify-content: center;
-      align-items: center;
-      z-index: 99999999999;
-      padding: 18px;
-    }
-    .startup-podium-box {
-      width: 100%;
-      max-width: 360px;
-      background: rgba(225, 248, 230, 0.97);
-      border: 1.5px solid var(--card-border);
-      border-radius: 32px;
-      padding: 22px 16px 20px 16px;
-      position: relative;
-      overflow: hidden;
-      box-shadow: 0 24px 45px rgba(0, 0, 0, 0.35);
-      text-align: center;
-    }
-    .podium-cut-btn {
-      position: absolute;
-      top: 12px;
-      right: 12px;
-      width: 32px;
-      height: 32px;
-      border-radius: 50%;
-      border: 1.5px solid var(--card-border);
-      background: rgba(255, 255, 255, 0.85);
-      color: var(--text-dark);
-      font-weight: 800;
-      font-size: 0.9rem;
-      cursor: pointer;
-      z-index: 10;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .stage-123 {
-      display: flex;
-      align-items: flex-end;
-      justify-content: center;
-      gap: 10px;
-      margin: 22px 0 12px 0;
-      min-height: 155px;
-      position: relative;
-      z-index: 4;
-    }
-    .stage-slot {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      position: relative;
-    }
-    .stage-slot.slot-2 { order: 1; transform: translateY(14px); }
-    .stage-slot.slot-1 { order: 2; transform: translateY(-12px); }
-    .stage-slot.slot-3 { order: 3; transform: translateY(18px); }
-
-    .stage-avatar-wrap {
-      position: relative;
-      display: inline-block;
-    }
-    .stage-avatar {
-      border-radius: 50%;
-      object-fit: cover;
-      border: 3px solid #fff;
-      box-shadow: 0 10px 20px rgba(0,0,0,0.2);
-      background: #fff;
-    }
-    .slot-1 .stage-avatar { width: 78px; height: 78px; border-color: #eab308; }
-    .slot-2 .stage-avatar { width: 60px; height: 60px; border-color: #94a3b8; }
-    .slot-3 .stage-avatar { width: 56px; height: 56px; border-color: #d97706; }
-
-    .stage-rank-tag {
-      margin-top: 6px;
-      font-size: 0.72rem;
-      font-weight: 800;
-      padding: 2px 9px;
-      border-radius: 999px;
-      color: #fff;
-    }
-    .tag-r1 { background: #eab308; color: #000; }
-    .tag-r2 { background: #64748b; }
-    .tag-r3 { background: #b45309; }
-
-    /* Birthday pop celebration particles */
-    .pop-burst-layer {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      overflow: hidden;
-      z-index: 3;
-    }
-    @keyframes popParticleFly {
-      0% {
-        opacity: 1;
-        transform: translate(0, 0) scale(0.4) rotate(0deg);
-      }
-      100% {
-        opacity: 0;
-        transform: translate(var(--dx), var(--dy)) scale(1.25) rotate(240deg);
-      }
-    }
-    .pop-confetti {
-      position: absolute;
-      left: 50%;
-      top: 42%;
-      width: 9px;
-      height: 9px;
-      border-radius: 2px;
-      animation: popParticleFly 1.35s cubic-bezier(0.16, 1, 0.3, 1) infinite;
-    }
-
-    .modal-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(20, 45, 30, 0.45);
-      display: none;
-      justify-content: center;
-      align-items: center;
-      z-index: 9999999999 !important;
-      backdrop-filter: blur(8px);
-    }
-    #top-layer-profile-modal {
-      z-index: 9999999999999 !important;
-    }
-    .modal-card {
-      background: rgba(225, 248, 230, 0.99);
-      border: 1.5px solid var(--card-border);
-      padding: 22px;
-      border-radius: 32px;
-      width: 90%;
-      max-width: 390px;
-      text-align: center;
-      box-shadow: inset -6px -8px 12px rgba(30, 70, 50, 0.2), inset 6px 8px 12px rgba(255, 255, 255, 0.9), 0 25px 40px rgba(15, 35, 15, 0.35);
-      z-index: 10000000000 !important;
-      position: relative;
-    }
-
-    .content-area {
-      flex: 1;
-      overflow-y: auto;
-      padding: 16px;
-      padding-bottom: 100px;
-      scroll-behavior: smooth;
-      z-index: 10;
-      -webkit-overflow-scrolling: touch;
-      position: relative;
-    }
-    .content-area::-webkit-scrollbar { display: none; }
-
-    .view-section { display: none; }
-    .view-section.active { display: block; animation: viewIn 0.2s ease-out; }
-
-    #view-chat.active {
-      display: flex;
-      flex-direction: column;
-      height: 100%;
-      padding-bottom: 115px;
-    }
-
-    @keyframes viewIn {
-      from { opacity: 0; transform: translateY(6px); }
-      to   { opacity: 1; transform: translateY(0); }
-    }
-
-    .card {
-      background: rgba(215, 242, 222, 0.45);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border: 1.5px solid var(--card-border);
-      border-radius: 28px;
-      padding: 18px;
-      margin-bottom: 18px;
-      box-shadow: inset -6px -8px 12px rgba(30, 70, 50, 0.15), inset 6px 8px 12px rgba(255, 255, 255, 0.85), 0 12px 20px -4px rgba(20, 45, 30, 0.12);
-    }
-
-    .form-group { margin-bottom: 14px; text-align: left; }
-    .form-group label { display: block; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 6px; font-weight: 700; }
-
-    .input-field {
-      width: 100%;
-      background: rgba(255, 255, 255, 0.65);
-      border: 1.5px solid var(--card-border);
-      border-radius: 18px;
-      padding: 12px 16px;
-      color: var(--text-dark);
-      outline: none;
-      font-size: 0.9rem;
-      font-weight: 600;
-      box-shadow: inset 2px 3px 6px rgba(20, 45, 30, 0.1);
-    }
-
-    .btn-submit {
-      width: 100%;
-      padding: 14px;
-      border-radius: 20px;
-      border: 1.5px solid rgba(255, 255, 255, 0.85);
-      background: rgba(200, 240, 208, 0.75);
-      backdrop-filter: blur(12px);
-      color: #1f3a2b;
-      font-weight: 800;
-      font-size: 0.92rem;
-      cursor: pointer;
-      box-shadow: inset -4px -5px 8px rgba(30, 70, 50, 0.2), inset 4px 5px 8px rgba(255, 255, 255, 0.9), 0 8px 15px -3px rgba(20, 45, 30, 0.15);
-      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
-    }
-    .btn-submit:active { transform: translateY(3px) scale(0.97); }
-
-    .btn-disabled-publish {
-      background: rgba(200, 200, 200, 0.35) !important;
-      border-color: rgba(180, 180, 180, 0.5) !important;
-      color: #8e8e93 !important;
-      opacity: 0.65;
-      cursor: not-allowed !important;
-      pointer-events: none !important;
-      box-shadow: none !important;
-    }
-
-    .btn-upload-video {
-      background: rgba(16, 185, 129, 0.85);
-      color: #ffffff;
-      text-shadow: 0 1px 2px rgba(0,0,0,0.3);
-      margin-top: 10px;
-    }
-
-    .btn-danger {
-      background: rgba(239, 68, 68, 0.25);
-      border-color: rgba(239, 68, 68, 0.5);
-      color: #b91c1c;
-      margin-top: 10px;
-      padding: 8px 12px;
-      font-size: 0.8rem;
-    }
-
-    .btn-secondary {
-      background: rgba(255, 255, 255, 0.65);
-      color: var(--text-dark);
-      margin-top: 10px;
-      padding: 10px 14px;
-      font-size: 0.82rem;
-    }
-
-    .btn-warning {
-      background: rgba(234, 179, 8, 0.3);
-      border-color: rgba(234, 179, 8, 0.6);
-      color: #854d0e;
-    }
-
-    .btn-lock-red {
-      background: rgba(239, 68, 68, 0.25) !important;
-      border-color: rgba(239, 68, 68, 0.6) !important;
-      color: #b91c1c !important;
-    }
-
-    .btn-lock-green {
-      background: rgba(16, 185, 129, 0.25) !important;
-      border-color: rgba(16, 185, 129, 0.6) !important;
-      color: #047857 !important;
-    }
-
-    .nav-bar {
-      position: absolute;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      height: 85px;
-      background: rgba(220, 242, 225, 0.55);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      border-top: 1.5px solid var(--card-border);
-      display: flex;
-      justify-content: space-around;
-      align-items: center;
-      z-index: 9999;
-      padding: 0 6px;
-    }
-
-    .nav-item {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      color: var(--text-dark);
-      cursor: pointer;
-      width: 52px;
-      height: 52px;
-      position: relative;
-      border: 1.5px solid var(--card-border);
-      background: rgba(200, 238, 208, 0.55);
-      backdrop-filter: blur(12px);
-      box-shadow: inset -4px -5px 8px rgba(30, 70, 50, 0.2), inset 4px 5px 8px rgba(255, 255, 255, 0.9), 0 6px 12px -3px rgba(20, 45, 30, 0.15);
-      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
-    }
-
-    .nav-item i { font-size: 1.1rem; pointer-events: none; }
-    .nav-item span { font-size: 0.52rem; margin-top: 2px; font-weight: 800; pointer-events: none; }
-
-    .nav-pebble-1 { border-radius: 48% 52% 45% 55% / 53% 47% 53% 47%; }
-    .nav-pebble-2 { border-radius: 54% 46% 58% 42% / 44% 56% 44% 56%; }
-    .nav-pebble-3 { border-radius: 45% 55% 48% 52% / 55% 45% 55% 45%; }
-    .nav-pebble-4 { border-radius: 52% 48% 54% 46% / 47% 53% 47% 53%; }
-    .nav-pebble-5 { border-radius: 49% 51% 52% 48% / 46% 54% 46% 54%; }
-
-    .nav-item.active {
-      transform: translateY(-3px) scale(1.05);
-      border-color: rgba(255, 255, 255, 0.95);
-      background: rgba(185, 232, 198, 0.85);
-    }
-    .nav-item:active { transform: translateY(6px) scale(0.92) !important; }
-
-    /* Chat */
-    .chat-container {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      flex: 1;
-      overflow-y: auto;
-      padding: 10px 0 15px 0;
-      -webkit-overflow-scrolling: touch;
-    }
-    .chat-container::-webkit-scrollbar { display: none; }
-
-    .chat-message {
-      display: flex;
-      align-items: flex-end;
-      gap: 8px;
-      max-width: 86%;
-      position: relative;
-    }
-    .chat-message.my-message { align-self: flex-end; flex-direction: row-reverse; }
-    .chat-message.other-message { align-self: flex-start; flex-direction: row; }
-
-    .chat-avatar {
-      width: 40px;
-      height: 40px;
-      border-radius: 50%;
-      object-fit: cover;
-      border: 2px solid var(--card-border);
-      cursor: pointer;
-      flex-shrink: 0;
-      background: #fff;
-    }
-    .chat-bubble-wrapper {
-      display: flex;
-      flex-direction: column;
-      max-width: 100%;
-      position: relative;
-      touch-action: pan-y;
-    }
-
-    .chat-bubble {
-      padding: 12px 16px;
-      border-radius: 22px;
-      font-size: 0.9rem;
-      border: 1.5px solid var(--card-border);
-      box-shadow: inset -4px -5px 8px rgba(30, 70, 50, 0.12), inset 4px 5px 8px rgba(255, 255, 255, 0.8);
-      word-break: break-word;
-      transition: transform 0.15s ease-out, background 0.25s ease;
-    }
-
-    .my-message .chat-bubble { background: rgba(234, 179, 8, 0.9); color: #000; font-weight: 700; border-bottom-right-radius: 4px; }
-    .other-message .chat-bubble { background: rgba(255, 255, 255, 0.78); color: var(--text-dark); border-bottom-left-radius: 4px; }
-    .chat-bubble.sir-msg-bubble {
-      background: rgba(255, 165, 0, 0.24) !important;
-      border-color: rgba(255, 165, 0, 0.85) !important;
-      color: #6b21a8 !important;
-      font-weight: 700;
-    }
-    .sir-badge-pill {
-      display: inline-block;
-      font-size: 0.58rem;
-      font-weight: 800;
-      padding: 1px 6px;
-      border-radius: 8px;
-      background: #FFA500;
-      color: #1f1300;
-      margin-left: 4px;
-      vertical-align: middle;
-    }
-
-    .chat-photo-thumb {
-      max-width: 210px;
-      max-height: 210px;
-      border-radius: 14px;
-      object-fit: cover;
-      display: block;
-      margin-top: 6px;
-      border: 2px solid rgba(255,255,255,0.85);
-      cursor: pointer;
-    }
-
-    .chat-input-bar {
-      display: none;
-      gap: 8px;
-      padding: 10px 14px;
-      background: rgba(220, 242, 225, 0.95);
-      backdrop-filter: blur(16px);
-      border-top: 1.5px solid var(--card-border);
-      position: absolute;
-      bottom: 85px;
-      left: 0;
-      right: 0;
-      z-index: 1000;
-      box-shadow: 0 -6px 20px rgba(0,0,0,0.08);
-      flex-direction: column;
-    }
-    .send-btn {
-      width: 44px;
-      height: 44px;
-      border-radius: 50%;
-      background: rgba(200, 240, 210, 0.85);
-      border: 1.5px solid rgba(255, 255, 255, 0.85);
-      color: #1f3a2b;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      flex-shrink: 0;
-    }
-
-    /* Groq AI Chat Styles */
-    .groq-chat-box {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      height: 310px;
-      overflow-y: auto;
-      padding: 10px 6px;
-      margin-bottom: 10px;
-      background: rgba(255, 255, 255, 0.35);
-      border-radius: 20px;
-      border: 1px solid var(--card-border);
-    }
-    .groq-msg {
-      max-width: 88%;
-      padding: 10px 14px;
-      border-radius: 18px;
-      font-size: 0.84rem;
-      line-height: 1.45;
-      word-break: break-word;
-    }
-    .groq-msg.user {
-      align-self: flex-end;
-      background: rgba(234, 179, 8, 0.88);
-      color: #000;
-      font-weight: 700;
-      border-bottom-right-radius: 4px;
-    }
-    .groq-msg.ai {
-      align-self: flex-start;
-      background: rgba(255, 255, 255, 0.88);
-      color: var(--text-dark);
-      font-weight: 600;
-      border-bottom-left-radius: 4px;
-      border: 1px solid rgba(31, 58, 43, 0.12);
-    }
-    .groq-code-box {
-      background: #102419;
-      color: #d1fae5;
-      padding: 10px;
-      border-radius: 12px;
-      font-family: monospace;
-      font-size: 0.72rem;
-      overflow-x: auto;
-      white-space: pre-wrap;
-      margin-top: 6px;
-      border: 1px solid rgba(255,255,255,0.2);
-    }
-    .groq-copy-btn {
-      margin-top: 6px;
-      padding: 6px 12px;
-      border-radius: 10px;
-      border: none;
-      background: #15803d;
-      color: #fff;
-      font-size: 0.72rem;
-      font-weight: 800;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .groq-copy-btn:active { transform: scale(0.95); }
-
-    /* Side action bar when chat messages are selected */
-    #chat-side-action-bar {
-      position: fixed;
-      right: 12px;
-      top: 50%;
-      transform: translateY(-50%);
-      display: none;
-      flex-direction: column;
-      gap: 10px;
-      background: rgba(225, 248, 230, 0.97);
-      border: 1.5px solid var(--card-border);
-      padding: 10px;
-      border-radius: 22px;
-      z-index: 9999999;
-      box-shadow: 0 14px 28px rgba(0,0,0,0.25);
-      backdrop-filter: blur(14px);
-    }
-
-    .seen-list-item {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 10px 0;
-      border-bottom: 1px solid rgba(0,0,0,0.08);
-      text-align: left;
-      position: relative;
-    }
-    .seen-list-avatar {
-      width: 40px;
-      height: 40px;
-      border-radius: 50%;
-      object-fit: cover;
-      border: 1.5px solid var(--card-border);
-      flex-shrink: 0;
-      cursor: pointer;
-    }
-
-    /* Graph + straight connecting line + smoke card */
-    .graph-section-wrapper {
-      position: relative;
-    }
-    .graph-container {
-      display: flex;
-      align-items: flex-end;
-      justify-content: space-around;
-      height: 175px;
-      background: rgba(255, 255, 255, 0.45);
-      border: 1.5px solid var(--card-border);
-      border-radius: 20px;
-      padding: 15px 10px 10px 10px;
-      margin-top: 10px;
-      gap: 8px;
-    }
-    .graph-bar-col {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      height: 100%;
-      justify-content: flex-end;
-      max-width: 52px;
-    }
-    .graph-bar-value {
-      font-size: 0.65rem;
-      font-weight: 800;
-      color: var(--text-dark);
-      margin-bottom: 4px;
-    }
-    .graph-building-bar {
-      width: 100%;
-      border-top-left-radius: 8px;
-      border-top-right-radius: 8px;
-      border: 1px solid rgba(255, 255, 255, 0.7);
-      box-shadow: inset 2px 2px 4px rgba(255,255,255,0.4), 0 4px 10px rgba(0,0,0,0.1);
-      transition: height 0.4s ease-in-out;
-      min-height: 6px;
-      cursor: pointer;
-    }
-    .graph-bar-label {
-      font-size: 0.72rem;
-      font-weight: 800;
-      color: var(--text-dark);
-      margin-top: 6px;
-      text-align: center;
-      width: 100%;
-    }
-
-    .straight-line-connector {
-      position: fixed;
-      height: 2.5px;
-      background: linear-gradient(90deg, #15803d, #10b981);
-      transform-origin: 0 50%;
-      z-index: 99999990;
-      pointer-events: none;
-      box-shadow: 0 0 8px rgba(16, 185, 129, 0.55);
-      border-radius: 4px;
-    }
-
-    .connected-voter-card {
-      position: fixed;
-      left: 50%;
-      top: 14%;
-      transform: translateX(-50%);
-      width: 90%;
-      max-width: 375px;
-      max-height: 54vh;
-      background: rgba(230, 250, 235, 0.98);
-      border: 1.5px solid var(--card-border);
-      border-radius: 24px;
-      padding: 14px;
-      z-index: 99999995;
-      box-shadow: 0 20px 38px rgba(15, 35, 25, 0.28);
-      backdrop-filter: blur(16px);
-      display: flex;
-      flex-direction: column;
-    }
-
-    .gold-dot-btn {
-      width: 22px;
-      height: 22px;
-      border-radius: 50%;
-      background: radial-gradient(circle at 30% 30%, #fde047, #eab308);
-      border: 2px solid #fff;
-      box-shadow: 0 2px 8px rgba(234, 179, 8, 0.6);
-      cursor: pointer;
-      flex-shrink: 0;
-    }
-
-    .sub-tab-bar {
-      display: flex;
-      gap: 6px;
-      margin-bottom: 14px;
-    }
-    .sub-tab-btn {
-      flex: 1;
-      padding: 10px 6px;
-      border-radius: 16px;
-      border: 1.5px solid var(--card-border);
-      background: rgba(255, 255, 255, 0.5);
-      color: var(--text-dark);
-      font-weight: 800;
-      font-size: 0.78rem;
-      cursor: pointer;
-      text-align: center;
-    }
-    .sub-tab-btn.active {
-      background: rgba(185, 232, 198, 0.92);
-      border-color: rgba(255, 255, 255, 0.95);
-    }
-
-    /* Paper slide panel */
-    .paper-panel-viewport {
-      position: relative;
-      overflow: hidden;
-      width: 100%;
-    }
-    .paper-panel-track {
-      display: flex;
-      width: 200%;
-      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    .paper-panel-track.slid-to-students {
-      transform: translateX(-50%);
-    }
-    .paper-panel-page {
-      width: 50%;
-      flex-shrink: 0;
-    }
-
-    /* Circular progress ring for inline text grading */
-    .inline-ring-wrap {
-      position: relative;
-      width: 34px;
-      height: 34px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-    .inline-ring-pct {
-      position: absolute;
-      font-size: 0.52rem;
-      font-weight: 800;
-      color: #047857;
-    }
-  </style>
-</head>
-<body>
-
-  <div id="global-progress-bar"></div>
-
-  <div id="custom-toast">
-    <i class="fa-solid fa-circle-check"></i>
-    <span id="toast-message">Action Completed!</span>
+<!doctype html><html lang="hi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>फूलों की दुनिया</title>
+<meta name="claude:search" content="A walkable 3D night garden full of flowers beside a reflective lake, with a table for two, a cottage you can enter, a Christmas tree, snow, fireflies, hot air balloons and fireworks.">
+<style>
+:root{color-scheme:dark}html,body{height:100%;margin:0;overflow:hidden;background:#0b1030;font:15px system-ui,sans-serif}
+canvas{display:block;touch-action:none}
+button{font:inherit;color:#fff;background:#1b1f4acc;border:1px solid #ffd9a066;border-radius:22px;padding:10px 14px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
+button:active{transform:scale(.97)}
+div{position:fixed;display:flex;gap:8px}
+#top{top:calc(8px + env(safe-area-inset-top,0px));left:8px;right:8px;justify-content:center;flex-wrap:wrap;z-index:3}
+#pad{bottom:calc(14px + env(safe-area-inset-bottom,0px));left:14px;z-index:3}#pad button{width:58px;height:58px}
+#act{bottom:calc(84px + env(safe-area-inset-bottom,0px));right:14px;flex-wrap:wrap;justify-content:flex-end;max-width:68vw;z-index:3}
+#lt,#lb{left:0;right:0;height:0;background:#000;pointer-events:none;z-index:2}#lt{top:0}#lb{bottom:0}
+#say{left:12px;right:12px;bottom:calc(90px + env(safe-area-inset-bottom,0px));justify-content:center;text-align:center;font-size:18px;text-shadow:0 2px 6px #000;opacity:0;z-index:3;pointer-events:none}
+#choose{inset:0;background:#0b1030ee;align-items:center;justify-content:center;flex-direction:column;gap:16px;z-index:10}
+#choose button{padding:14px 26px;font-size:17px}
+#blackout{inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .5s;align-items:center;justify-content:center;flex-direction:column;gap:14px;z-index:6}
+#blackout.on{opacity:1;pointer-events:auto}
+#blackout button{pointer-events:auto}
+#roleTag{top:calc(52px + env(safe-area-inset-top,0px));left:12px;font-size:12px;opacity:.8;pointer-events:none;z-index:3}
+</style></head><body>
+<div id="choose">
+  <div style="position:static;font-size:20px;color:#ffe3a3">अपना किरदार चुनें</div>
+  <div style="position:static">
+    <button id="pickBoy">Boy</button>
+    <button id="pickGirl">Girl</button>
   </div>
-
-  <!-- Firebase 0-100% progress modal -->
-  <div id="firebase-op-modal">
-    <div class="fb-op-card" onclick="event.stopPropagation()">
-      <h3 id="fb-op-title" style="font-size: 1rem; font-weight: 800; color: var(--text-dark);">Syncing with Firebase...</h3>
-      <p id="fb-op-sub" style="font-size: 0.74rem; color: var(--text-muted); margin-top: 4px;">Communicating with database...</p>
-      <div class="fb-op-track">
-        <div id="fb-op-fill" class="fb-op-fill"></div>
-      </div>
-      <div id="fb-op-pct" style="font-size: 0.85rem; font-weight: 800; color: #15803d;">0%</div>
-    </div>
-  </div>
-
-  <!-- Startup 1-2-3 podium spotlight -->
-  <div id="startup-podium-overlay">
-    <div id="startup-podium-card" class="startup-podium-box" onclick="event.stopPropagation()">
-      <button type="button" class="podium-cut-btn" onclick="dismissStartupPodium()" title="Close">×</button>
-      <div class="pop-burst-layer" id="startup-pop-layer"></div>
-      <div style="font-size: 0.95rem; font-weight: 800; color: var(--text-dark); position: relative; z-index: 4;">
-        <i class="fa-solid fa-crown" style="color: #eab308;"></i> Top Ranks Spotlight
-      </div>
-
-      <div id="startup-podium-skeleton" style="margin: 22px 0;">
-        <div style="display:flex; justify-content:center; align-items:flex-end; gap:12px;">
-          <div class="skeleton-shimmer" style="width:62px; height:62px; border-radius:50%;"></div>
-          <div class="skeleton-shimmer" style="width:80px; height:80px; border-radius:50%; transform:translateY(-10px);"></div>
-          <div class="skeleton-shimmer" style="width:58px; height:58px; border-radius:50%;"></div>
-        </div>
-      </div>
-
-      <div id="startup-podium-stage" class="stage-123" style="display:none;"></div>
-    </div>
-  </div>
-
-  <!-- Chat multi-select side action bar -->
-  <div id="chat-side-action-bar">
-    <div id="chat-sel-count-label" style="font-size:0.68rem; font-weight:800; text-align:center; color:var(--text-dark);">0 sel</div>
-    <button type="button" class="btn-submit btn-danger" style="margin:0; padding:8px 10px; font-size:0.72rem;" onclick="promptConfirmChatAction('delete')">
-      <i class="fa-solid fa-trash"></i> Delete
-    </button>
-    <button type="button" class="btn-submit btn-warning" style="margin:0; padding:8px 10px; font-size:0.72rem;" onclick="promptConfirmChatAction('block')">
-      <i class="fa-solid fa-ban"></i> Block
-    </button>
-  </div>
-
-  <div class="app-container">
-    <div class="top-bar">
-      <div class="brand-area">
-        <h2>Ranjan Sir Admin</h2>
-      </div>
-      <div style="display: flex; gap: 10px; align-items: center;">
-        <button class="btn-submit" style="width: auto; padding: 6px 12px; font-size: 0.75rem;" onclick="openGlobalRankingsModal()"><i class="fa-solid fa-trophy" style="color: #eab308;"></i> Rankings</button>
-      </div>
-    </div>
-
-    <div class="content-area" id="main-content-scroll">
-
-      <!-- 1. VIDEOS -->
-      <div id="view-videos" class="view-section active">
-        <div class="card">
-          <h3 style="font-size: 1rem; font-weight: 800; margin-bottom: 12px; color: var(--text-dark);"><i class="fa-solid fa-video"></i> Post Video Lecture</h3>
-          <div class="form-group"><label>Title</label><input type="text" id="v-title" class="input-field" placeholder="Video Title"></div>
-          <div class="form-group"><label>YouTube Video ID</label><input type="text" id="v-id" class="input-field" placeholder="e.g. dQw4w9WgXcQ"></div>
-          <button class="btn-submit" type="button" onclick="postVideo()">Publish Video</button>
-
-          <button class="btn-submit btn-upload-video" type="button" onclick="triggerExternalVideoUpload()">
-            <i class="fa-solid fa-cloud-arrow-up"></i> Upload Video
-          </button>
-        </div>
-        <div id="videos-list-container"></div>
-      </div>
-
-      <!-- 2. QUIZZES, PAPERS & GROQ AI -->
-      <div id="view-quizzes" class="view-section">
-        <div class="sub-tab-bar">
-          <div id="subtab-btn-single" class="sub-tab-btn active" onclick="switchQuizSubTab('single')">Single Quiz</div>
-          <div id="subtab-btn-papers" class="sub-tab-btn" onclick="switchQuizSubTab('papers')">Papers (HTML)</div>
-          <div id="subtab-btn-groq" class="sub-tab-btn" onclick="switchQuizSubTab('groq')"><i class="fa-solid fa-bolt"></i> Groq AI</div>
-        </div>
-
-        <div id="quiz-subview-single">
-          <div class="card">
-            <h3 style="font-size: 1rem; font-weight: 800; margin-bottom: 12px; color: var(--text-dark);"><i class="fa-solid fa-file-pen"></i> Create Quiz & Select Answer</h3>
-            <div class="form-group"><textarea id="q-text" class="input-field" style="height: 60px; resize: none;" placeholder="Question text..."></textarea></div>
-            <div class="form-group">
-              <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 8px;"><input type="radio" name="quizCorrect" value="0" checked><input type="text" id="q-opt-0" class="input-field" placeholder="Option A"></div>
-              <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 8px;"><input type="radio" name="quizCorrect" value="1"><input type="text" id="q-opt-1" class="input-field" placeholder="Option B"></div>
-              <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 8px;"><input type="radio" name="quizCorrect" value="2"><input type="text" id="q-opt-2" class="input-field" placeholder="Option C"></div>
-              <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 8px;"><input type="radio" name="quizCorrect" value="3"><input type="text" id="q-opt-3" class="input-field" placeholder="Option D"></div>
-            </div>
-            <button class="btn-submit" type="button" onclick="postQuiz()">Publish Quiz</button>
-          </div>
-          <div id="quizzes-list-container"></div>
-        </div>
-
-        <div id="quiz-subview-papers" style="display: none;">
-          <div class="card">
-            <h3 style="font-size: 1rem; font-weight: 800; margin-bottom: 8px; color: var(--text-dark);"><i class="fa-solid fa-newspaper"></i> Publish Bulk Question Paper Set</h3>
-            <p style="font-size: 0.72rem; color: var(--text-muted); margin-bottom: 12px;">Paste AI-generated HTML containing multiple MCQ or Text-Input questions.</p>
-
-            <div class="form-group">
-              <label>Paper Title / Chapter Name</label>
-              <input type="text" id="paper-title-input" class="input-field" placeholder="e.g. Science Chapter 1 Mock Test">
-            </div>
-
-            <div class="form-group">
-              <label>Time Limit (Minutes)</label>
-              <div style="display:flex; gap:8px; align-items:center;">
-                <input type="number" id="paper-time-limit" class="input-field" value="15" min="1" placeholder="e.g. 15 minutes" style="flex:1;">
-                <button type="button" class="btn-submit btn-secondary" style="width:auto; margin:0; padding:12px 14px;" onclick="openClockTimerModal()" title="Set Time via 12-Hour Clock">
-                  <i class="fa-solid fa-clock"></i>
-                </button>
-              </div>
-            </div>
-
-            <div class="form-group">
-              <label>Paper HTML Code</label>
-              <textarea id="paper-html-input" class="input-field" style="height: 120px; font-family: monospace; font-size: 0.8rem;" placeholder="Paste HTML questions here..."></textarea>
-            </div>
-
-            <button class="btn-submit" type="button" onclick="postPaperSet()">Publish Paper Set</button>
-            <button class="btn-submit btn-secondary" type="button" onclick="showAIPromptGuide()"><i class="fa-solid fa-robot"></i> View AI Prompt Format</button>
-          </div>
-          <div id="papers-list-container"></div>
-        </div>
-
-        <!-- Groq AI Chat Subview -->
-        <div id="quiz-subview-groq" style="display: none;">
-          <div class="card" style="padding: 14px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-              <div style="font-weight: 800; font-size: 0.92rem; color: var(--text-dark);">
-                <i class="fa-solid fa-bolt" style="color:#eab308;"></i> Groq AI • Admin Assistant
-              </div>
-              <button type="button" class="btn-submit btn-secondary" style="width:auto; margin:0; padding:4px 10px; font-size:0.7rem;" onclick="clearGroqChat()">Clear</button>
-            </div>
-
-            <div id="groq-chat-messages" class="groq-chat-box">
-              <div class="groq-msg ai">
-                नमस्ते सर! मैं Groq AI हूँ। आप मुझसे कोई भी सवाल पूछ सकते हैं, कह सकते हैं <b>"चैट में हाय लिख कर भेज दो"</b>, या <b>"20 पेपर सेट दो"</b> बोल सकते हैं।
-              </div>
-            </div>
-
-            <div style="display:flex; gap:8px; align-items:center;">
-              <input type="text" id="groq-input-msg" class="input-field" placeholder="पूछें या कमांड दें..." style="flex:1; padding:10px 14px;" onkeypress="handleGroqKeyPress(event)">
-              <button type="button" id="groq-send-btn" class="send-btn" onclick="sendGroqPrompt()" title="Send to Groq AI">
-                <i class="fa-solid fa-paper-plane"></i>
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- 3. POLLS -->
-      <div id="view-polls" class="view-section">
-        <div class="card">
-          <h3 style="font-size: 1rem; font-weight: 800; margin-bottom: 12px; color: var(--text-dark);"><i class="fa-solid fa-square-poll-vertical"></i> Create Voting Poll (Max 10)</h3>
-          <div class="form-group"><input type="text" id="poll-title" class="input-field" placeholder="Poll Question..."></div>
-
-          <div id="poll-options-dynamic-box">
-            <div class="poll-opt-input-row" style="display:flex; gap:8px; align-items:center; margin-bottom:8px;"><input type="text" class="input-field poll-opt-val" placeholder="Option 1"></div>
-            <div class="poll-opt-input-row" style="display:flex; gap:8px; align-items:center; margin-bottom:8px;"><input type="text" class="input-field poll-opt-val" placeholder="Option 2"></div>
-          </div>
-
-          <div style="display: flex; gap: 10px; margin-bottom: 14px;">
-            <button class="btn-submit" style="background: rgba(255,255,255,0.6);" type="button" onclick="addPollOptionInput()"><i class="fa-solid fa-plus"></i> Add Option</button>
-          </div>
-          <button class="btn-submit" type="button" onclick="postPoll()">Publish Poll</button>
-        </div>
-        <div id="polls-list-container"></div>
-      </div>
-
-      <!-- 4. LIVE CLASS, GAME MODE & GIVE SIR TAG -->
-      <div id="view-live" class="view-section">
-        <div class="card">
-          <h3 style="font-size: 1rem; font-weight: 800; margin-bottom: 12px; color: var(--text-dark);"><i class="fa-solid fa-tower-broadcast"></i> Live Class Control</h3>
-          <div class="form-group">
-            <label>YouTube Live Stream Title</label>
-            <input type="text" id="live-stream-title" class="input-field" placeholder="e.g. Chapter 4 Special Live Class">
-          </div>
-          <div class="form-group">
-            <label>YouTube Live Video ID / URL</label>
-            <input type="text" id="live-stream-id" class="input-field" placeholder="e.g. dQw4w9WgXcQ">
-          </div>
-          <button class="btn-submit" type="button" onclick="startLiveStream()">Start Live Broadcast</button>
-          <button class="btn-submit btn-danger" type="button" onclick="endLiveStream()">Stop & Save Live Class</button>
-        </div>
-
-        <div class="card">
-          <h3 style="font-size: 1rem; font-weight: 800; margin-bottom: 12px; color: var(--text-dark);"><i class="fa-solid fa-gamepad"></i> Game Mode Live</h3>
-          <div class="form-group">
-            <label>Game URL / Link</label>
-            <input type="text" id="game-mode-url-input" class="input-field" placeholder="https://...">
-          </div>
-          <label style="display:flex; align-items:center; justify-content:space-between; background:rgba(255,255,255,0.6); padding:12px 14px; border-radius:18px; border:1.5px solid var(--card-border); font-weight:800; font-size:0.86rem; cursor:pointer;">
-            <span>Live Game Mode (Tick)</span>
-            <input type="checkbox" id="game-mode-tick-checkbox" onchange="toggleGameModeTick()" style="width:20px; height:20px; accent-color:#15803d; cursor:pointer;">
-          </label>
-        </div>
-
-        <div class="card">
-          <h3 style="font-size: 1rem; font-weight: 800; margin-bottom: 10px; color: var(--text-dark);"><i class="fa-solid fa-chalkboard-user"></i> Give Sir Tag</h3>
-          <div class="form-group" style="margin-bottom:10px;">
-            <input type="text" id="sir-tag-search-input" class="input-field" placeholder="Search user name..." oninput="renderGiveSirTagList()">
-          </div>
-          <div id="give-sir-tag-list" style="max-height:260px; overflow-y:auto;"></div>
-        </div>
-
-        <h3 style="font-size: 0.95rem; font-weight: 800; margin: 15px 0 10px 4px; color: var(--text-dark);">Past Ended Live Classes (Saved)</h3>
-        <div id="past-lives-container"></div>
-      </div>
-
-      <!-- 5. GROUP CHAT VIEW -->
-      <div id="view-chat" class="view-section">
-        <div class="chat-container" id="chat-messages-container"></div>
-      </div>
-
-    </div>
-
-    <!-- CHAT INPUT BAR WITH + PHOTO UPLOAD AND REPLY PREVIEW -->
-    <div id="chat-bar-wrapper" class="chat-input-bar">
-      <div id="reply-preview-box" style="display:none; width:100%; background:rgba(255,255,255,0.85); padding:6px 12px; border-radius:12px; margin-bottom:4px; font-size:0.78rem; justify-content:space-between; align-items:center; border:1px solid var(--card-border);">
-        <span id="reply-preview-text" style="font-weight:700; color:var(--text-dark); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Replying to...</span>
-        <i class="fa-solid fa-xmark" style="cursor:pointer;" onclick="cancelReplyMessage()"></i>
-      </div>
-      <div style="display:flex; width:100%; gap:8px; align-items:center;">
-        <button type="button" class="send-btn" onclick="document.getElementById('chat-photo-file-input').click()" title="Send Photo">
-          <i class="fa-solid fa-plus"></i>
-        </button>
-        <input type="file" id="chat-photo-file-input" accept="image/*" style="display:none;" onchange="handleAdminChatPhotoSelected(event)">
-        <input type="text" id="chat-input-msg" class="input-field" placeholder="Type as Principal..." style="flex:1;" onkeypress="handleChatKeyPress(event)">
-        <button class="send-btn" type="button" onclick="sendAdminMessage()"><i class="fa-solid fa-paper-plane"></i></button>
-      </div>
-    </div>
-
-    <!-- 12-Hour Minute-Hand Clock Modal for Paper Timer -->
-    <div id="clock-timer-modal" class="modal-overlay" onclick="closeClockTimerModal()">
-      <div class="modal-card" onclick="event.stopPropagation()">
-        <h3 style="font-size:1rem; font-weight:800; margin-bottom:4px;">Set End Time (12-Hr Clock)</h3>
-        <p id="clock-live-now-label" style="font-size:0.72rem; color:var(--text-muted); margin-bottom:10px;">Current Time: --:--</p>
-
-        <div style="font-size:1.25rem; font-weight:800; color:#15803d; margin-bottom:8px;">
-          <span id="clock-selected-time-display">12:00</span> <span id="clock-ampm-label">AM</span>
-        </div>
-
-        <canvas id="clock-dial-canvas" width="210" height="210" style="margin:0 auto 10px auto; display:block; touch-action:none; cursor:pointer; background:rgba(255,255,255,0.75); border-radius:50%; border:2px solid var(--card-border);"></canvas>
-
-        <div style="display:flex; justify-content:center; gap:10px; margin-bottom:12px;">
-          <button type="button" id="btn-ampm-am" class="sub-tab-btn active" style="max-width:85px;" onclick="setClockAmPm('AM')">AM</button>
-          <button type="button" id="btn-ampm-pm" class="sub-tab-btn" style="max-width:85px;" onclick="setClockAmPm('PM')">PM</button>
-        </div>
-
-        <div id="clock-calc-mins-preview" style="font-size:0.8rem; font-weight:800; color:var(--text-dark); margin-bottom:12px;">Minutes: 0 min</div>
-
-        <div style="display:flex; gap:8px;">
-          <button type="button" class="btn-submit btn-secondary" style="margin-top:0;" onclick="closeClockTimerModal()">Cancel</button>
-          <button type="button" class="btn-submit" style="margin-top:0;" onclick="applyClockTimerToInput()">Set Minutes</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Diagram Full-Photo Upload Modal (+ icon) -->
-    <div id="admin-diagram-modal" class="modal-overlay" onclick="closeAdminDiagramModal()">
-      <div class="modal-card" onclick="event.stopPropagation()">
-        <h3 style="font-size: 1rem; font-weight: 800; margin-bottom: 6px; color: var(--text-dark);">Upload Question Diagram</h3>
-        <p style="font-size: 0.74rem; color: var(--text-muted); margin-bottom: 10px;">Tap + to choose photo from gallery</p>
-
-        <div style="margin-bottom:10px;">
-          <button type="button" class="btn-submit btn-secondary" style="width:auto; margin:0 auto; padding:8px 16px;" onclick="document.getElementById('diagram-file-input').click()">
-            <i class="fa-solid fa-plus"></i> Choose Photo
-          </button>
-          <input type="file" id="diagram-file-input" accept="image/*" style="display:none;" onchange="handleDiagramFileSelected(event)">
-        </div>
-
-        <div id="diagram-full-preview-wrap" style="display:none; margin-bottom:12px;">
-          <img id="diagram-full-preview-img" src="" style="width:100%; max-height:190px; object-fit:contain; border-radius:16px; border:1.5px solid var(--card-border); background:#fff;">
-        </div>
-
-        <div style="display: flex; gap: 8px; margin-top: 10px;">
-          <button class="btn-submit btn-secondary" style="margin-top:0;" onclick="closeAdminDiagramModal()">Cancel</button>
-          <button class="btn-submit" style="margin-top:0; background: rgba(16, 185, 129, 0.85); color:#fff;" onclick="uploadAndSaveDiagramPhoto()">Upload</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Full-Photo Diagram Viewer Modal -->
-    <div id="diagram-photo-view-modal" class="modal-overlay" onclick="closeDiagramPhotoViewModal()">
-      <div class="modal-card" onclick="event.stopPropagation()">
-        <h3 style="font-size:1rem; font-weight:800; margin-bottom:10px;">Diagram Preview</h3>
-        <img id="diagram-photo-view-img" src="" style="width:100%; max-height:60vh; object-fit:contain; border-radius:16px; border:1.5px solid var(--card-border); background:#fff;">
-        <button type="button" class="btn-submit btn-secondary" onclick="closeDiagramPhotoViewModal()">Close</button>
-      </div>
-    </div>
-
-    <!-- Student Submitted Paper Grading Modal -->
-    <div id="student-paper-grade-modal" class="modal-overlay" onclick="closeStudentPaperGradeModal()">
-      <div class="modal-card" style="width:94%; max-width:420px; max-height:85vh; overflow-y:auto; text-align:left;" onclick="event.stopPropagation()">
-        <div style="display:flex; align-items:center; gap:10px; margin-bottom:12px;">
-          <img id="spg-avatar" src="" style="width:44px; height:44px; border-radius:50%; object-fit:cover; border:2px solid var(--card-border);">
-          <div>
-            <h3 id="spg-student-name" style="font-size:0.95rem; font-weight:800;">Student</h3>
-            <p id="spg-paper-title" style="font-size:0.72rem; color:var(--text-muted);">Paper</p>
-          </div>
-        </div>
-        <div id="spg-questions-container"></div>
-        <button type="button" class="btn-submit btn-secondary" onclick="closeStudentPaperGradeModal()">Close</button>
-      </div>
-    </div>
-
-    <!-- Publish Result Preview + Celebration Modal -->
-    <div id="publish-result-modal" class="modal-overlay" onclick="closePublishResultModal()">
-      <div class="modal-card" style="max-height: 82vh; overflow-y: auto; position:relative;" onclick="event.stopPropagation()">
-        <div class="pop-burst-layer" id="publish-celebration-layer"></div>
-        <h3 style="font-size: 1.05rem; font-weight: 800; margin-bottom: 4px; color: var(--text-dark); position:relative; z-index:4;"><i class="fa-solid fa-bullhorn" style="color: #2563eb;"></i> Publish Result</h3>
-        <p style="font-size: 0.72rem; color: var(--text-muted); margin-bottom: 12px; position:relative; z-index:4;">All text answers must be approved before publishing.</p>
-        <div id="publish-result-list-container" style="text-align: left; max-height: 48vh; overflow-y: auto; position:relative; z-index:4;"></div>
-        <div style="display: flex; gap: 8px; margin-top: 15px; position:relative; z-index:4;">
-          <button class="btn-submit btn-secondary" style="margin-top:0;" onclick="closePublishResultModal()">Close</button>
-          <button id="btn-confirm-publish-final" class="btn-submit" style="margin-top:0; background: rgba(16, 185, 129, 0.9); color:#fff;" onclick="confirmPublishResultFinal()">Publish Now</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Score Manager Modal (+ / - delta only) -->
-    <div id="score-manager-modal" class="modal-overlay" onclick="closeScoreManagerModal()">
-      <div class="modal-card" onclick="event.stopPropagation()">
-        <img id="sm-dp" src="" style="width: 72px; height: 72px; border-radius: 50%; border: 2px solid var(--card-border); margin-bottom: 8px; object-fit: cover;">
-        <h3 id="sm-name" style="font-weight: 800; font-size: 1.05rem;">Student Name</h3>
-        <p id="sm-roll" style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 10px;">Roll: -</p>
-
-        <div id="sm-score-chain-box" style="text-align:left; background:rgba(255,255,255,0.65); padding:10px 12px; border-radius:16px; border:1px solid var(--card-border); font-size:0.78rem; font-weight:700; margin-bottom:12px;"></div>
-
-        <div style="display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:12px;">
-          <input type="number" id="sm-delta-input" class="input-field" value="1" min="0" style="width:92px; text-align:center; padding:8px;">
-          <button type="button" class="btn-submit" style="width:auto; padding:10px 14px; background:rgba(16,185,129,0.25); color:#047857;" onclick="applyScoreDelta(1)">+ Plus</button>
-          <button type="button" class="btn-submit btn-danger" style="width:auto; margin:0; padding:10px 14px;" onclick="applyScoreDelta(-1)">- Minus</button>
-        </div>
-
-        <button class="btn-submit" type="button" onclick="saveStudentScore()"><i class="fa-solid fa-floppy-disk"></i> Save Score</button>
-        <button class="btn-submit btn-danger" type="button" onclick="confirmDeleteProfilePrompt()"><i class="fa-solid fa-trash"></i> Delete Profile</button>
-      </div>
-    </div>
-
-    <!-- Confirmation Modal -->
-    <div id="confirm-delete-modal" class="modal-overlay">
-      <div class="modal-card" style="padding: 25px;" onclick="event.stopPropagation()">
-        <i class="fa-solid fa-triangle-exclamation" style="font-size: 2.2rem; color: #b91c1c; margin-bottom: 10px;"></i>
-        <h3 id="confirm-modal-title" style="font-size: 1.1rem; font-weight: 800; margin-bottom: 8px;">Are you sure?</h3>
-        <p id="confirm-modal-desc" style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 20px; font-weight: 600;">Confirm this action?</p>
-        <div style="display: flex; gap: 10px;">
-          <button id="confirm-modal-cancel-btn" class="btn-submit btn-secondary" style="margin-top:0;" onclick="closeConfirmDeleteModal()">Cancel</button>
-          <button id="confirm-modal-ok-btn" class="btn-submit btn-danger" style="margin-top:0;" onclick="executeConfirmAction()">OK</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Top-Layer Student / Sir Details Modal -->
-    <div id="top-layer-profile-modal" class="modal-overlay" onclick="closeTopLayerProfileModal()">
-      <div class="modal-card" onclick="event.stopPropagation()">
-        <img id="m-dp" src="" style="width: 82px; height: 82px; border-radius: 50%; border: 2px solid var(--card-border); margin-bottom: 8px; object-fit: cover;">
-        <h3 id="m-name" style="margin-bottom: 4px; font-weight:800;">Name</h3>
-        <p id="m-role" style="font-size: 0.75rem; color: #2e6618; font-weight:800; margin-bottom: 12px;">Student</p>
-        <div id="m-details-body" style="text-align: left; background: rgba(255,255,255,0.6); padding: 14px; border-radius: 18px; font-size: 0.82rem; border: 1px solid var(--card-border);"></div>
-        <button type="button" class="btn-submit btn-secondary" onclick="closeTopLayerProfileModal()">Close</button>
-      </div>
-    </div>
-
-    <!-- Global Rankings Modal -->
-    <div id="rankings-modal" class="modal-overlay" onclick="closeRankingsModal()">
-      <div class="modal-card" style="max-height: 78vh; overflow-y: auto;" onclick="event.stopPropagation()">
-        <h3 style="font-size: 1.1rem; font-weight: 800; margin-bottom: 4px; color: var(--text-dark);"><i class="fa-solid fa-trophy" style="color: #eab308;"></i> Class Rankings</h3>
-        <p style="font-size: 0.7rem; color: var(--text-muted); margin-bottom: 12px;">Long-press a student to + / - Score or Delete Profile</p>
-        <div id="rankings-list-container"></div>
-        <button class="btn-submit" style="margin-top: 15px; padding: 10px;" type="button" onclick="closeRankingsModal()">Close</button>
-      </div>
-    </div>
-
-    <!-- AI Prompt Guide Modal -->
-    <div id="ai-prompt-modal" class="modal-overlay" onclick="closeAIPromptGuide()">
-      <div class="modal-card" style="max-height: 85vh; overflow-y: auto; text-align: left;" onclick="event.stopPropagation()">
-        <h3 style="font-size: 1.05rem; font-weight: 800; margin-bottom: 8px; color: var(--text-dark);"><i class="fa-solid fa-robot"></i> Smart AI Prompt Template</h3>
-        <textarea class="input-field" style="height: 190px; font-size: 0.72rem; font-family: monospace;" readonly>Hello AI! Generate questions strictly in this HTML format:
-
-For MCQ:
-&lt;div class="question-block" data-type="mcq" data-correct="0"&gt;
-  &lt;p class="q-text"&gt;1. Question text here?&lt;/p&gt;
-  &lt;div class="q-opt"&gt;Option A&lt;/div&gt;
-  &lt;div class="q-opt"&gt;Option B&lt;/div&gt;
-&lt;/div&gt;
-
-For Text-Input:
-&lt;div class="question-block" data-type="text"&gt;
-  &lt;p class="q-text"&gt;1. What is the capital of India?&lt;/p&gt;
-  &lt;div class="q-opt"&gt;[TEXT_INPUT]&lt;/div&gt;
-&lt;/div&gt;</textarea>
-        <button class="btn-submit" style="margin-top: 15px; padding: 10px;" type="button" onclick="closeAIPromptGuide()">Got It</button>
-      </div>
-    </div>
-
-    <!-- Nav Bar -->
-    <div class="nav-bar">
-      <div class="nav-item nav-pebble-1 active" onclick="switchTab('videos')"><i class="fa-solid fa-video"></i><span>Videos</span></div>
-      <div class="nav-item nav-pebble-2" onclick="switchTab('quizzes')"><i class="fa-solid fa-file-pen"></i><span>Quizzes</span></div>
-      <div class="nav-item nav-pebble-3" onclick="switchTab('polls')"><i class="fa-solid fa-square-poll-vertical"></i><span>Polls</span></div>
-      <div class="nav-item nav-pebble-4" onclick="switchTab('live')"><i class="fa-solid fa-tower-broadcast"></i><span>Live</span></div>
-      <div class="nav-item nav-pebble-5" onclick="switchTab('chat')"><i class="fa-solid fa-comment-dots"></i><span>Chat</span></div>
-    </div>
-  </div>
-
-  <script>
-    const FIREBASE_URL = "https://live-app-bdba9-default-rtdb.firebaseio.com/";
-    const TARGET_UPLOADER_URL = "https://ankeshkumar6931-ui.github.io/RNS-live/RNSadmin.html";
-    // =========================================================================
-    // 🟡🟡🟡 यहाँ पर अपना GROQ API KEY भरें (Replace the yellow dots below) 🟡🟡🟡
-    const GROQ_API_KEY = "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";
-    // =========================================================================
-    const GROQ_MODEL = "openai/gpt-oss-120b";
-    const CLOUDINARY_CLOUD_NAME = "vijvpsmy";
-    const CLOUDINARY_UPLOAD_PRESET = "MrAnkesh";
-
-    const SPECTRUM_7_COLORS = [
-      "#ef4444", // Red (lowest)
-      "#f97316", // Orange
-      "#eab308", // Yellow
-      "#22c55e", // Green
-      "#06b6d4", // Cyan
-      "#3b82f6", // Blue
-      "#8b5cf6"  // Violet (highest)
-    ];
-
-    let homePosts = [];
-    let quizzesList = [];
-    let papersList = [];
-    let pollsList = [];
-    let savedLivesList = [];
-    let currentLiveObj = null;
-    let gameModeState = { enabled: false, url: "" };
-    let userProfilesMap = {};
-    let currentChatList = [];
-    let lastRenderedChatSignature = "";
-
-    let isChatSelectMode = false;
-    let selectedMessageIds = new Set();
-    let replyingToMsg = null;
-    let chatHoldTimer = null;
-
-    let currentSelectedStudentUid = null;
-    let pendingScoreDelta = 0;
-    let rankHoldTimer = null;
-
-    let activeDiagramPaperId = null;
-    let activeDiagramQIdx = null;
-    let selectedDiagramFile = null;
-
-    let publishingPaperId = null;
-    let pendingConfirmAction = null;
-
-    let connectedOverlayEl = null;
-    let connectedLineEl = null;
-    let activeConnectedState = null;
-
-    let hasShownStartupPodium = false;
-    let audioCtx = null;
-
-    let groqConversationHistory = [];
-
-    const adminUser = {
-      id: 'admin_ranjan_sir',
-      name: 'Ranjan Sir',
-      dp: 'https://res.cloudinary.com/vijvpsmy/image/upload/v1793725017/c8w7dvm0gwstvsjcibxh.jpg',
-      isAdmin: true
-    };
-
-    function playUiSound(freq = 620, duration = 0.06, type = 'sine') {
-      try {
-        const Ctx = window.AudioContext || window.webkitAudioContext;
-        if (!Ctx) return;
-        if (!audioCtx) audioCtx = new Ctx();
-        if (audioCtx.state === 'suspended') audioCtx.resume();
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = type;
-        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-        gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start();
-        osc.stop(audioCtx.currentTime + duration);
-      } catch (e) {}
-    }
-
-    function showToast(msg) {
-      const toast = document.getElementById('custom-toast');
-      document.getElementById('toast-message').innerText = msg;
-      toast.classList.add('show');
-      setTimeout(() => { toast.classList.remove('show'); }, 2600);
-    }
-
-    function toggleProgressBar(show) {
-      const bar = document.getElementById('global-progress-bar');
-      if (bar) bar.style.display = show ? 'block' : 'none';
-    }
-
-    /* Firebase-backed 0-100% progress runner */
-    async function runFirebaseProgressTask(label, asyncFirebaseWork) {
-      const modal = document.getElementById('firebase-op-modal');
-      const fill = document.getElementById('fb-op-fill');
-      const pct = document.getElementById('fb-op-pct');
-      const title = document.getElementById('fb-op-title');
-      const sub = document.getElementById('fb-op-sub');
-
-      title.innerText = label || 'Syncing with Firebase...';
-      sub.innerText = 'Writing to Firebase...';
-      fill.style.width = '15%';
-      pct.innerText = '15%';
-      modal.style.display = 'flex';
-      toggleProgressBar(true);
-
-      try {
-        fill.style.width = '45%';
-        pct.innerText = '45%';
-        const result = await asyncFirebaseWork();
-
-        sub.innerText = 'Confirming sync from Firebase...';
-        fill.style.width = '82%';
-        pct.innerText = '82%';
-        await fetch(`${FIREBASE_URL}/.json?shallow=true`);
-
-        fill.style.width = '100%';
-        pct.innerText = '100%';
-        sub.innerText = 'Synced!';
-        await new Promise(r => setTimeout(r, 220));
-        return result;
-      } finally {
-        modal.style.display = 'none';
-        toggleProgressBar(false);
-      }
-    }
-
-    function isSirTagUser(uid, uObj = null) {
-      const u = uObj || (uid && userProfilesMap ? userProfilesMap[uid] : null);
-      if (!u) return false;
-      return u.isTeacher === true || u.teacherTag === true || u.role === 'teacher' || u.isSir === true;
-    }
-
-    function triggerExternalVideoUpload() {
-      showToast('Opening External Video Uploader...');
-      if (window.AppInventor && window.AppInventor.setWebViewString) {
-        window.AppInventor.setWebViewString("OPEN_URL:" + TARGET_UPLOADER_URL);
-      } else {
-        window.open(TARGET_UPLOADER_URL, '_blank');
-      }
-    }
-
-    function getFirstLetterLabel(text) {
-      if (!text) return "?";
-      const clean = String(text).trim();
-      return clean ? clean.charAt(0).toUpperCase() : "?";
-    }
-
-    /* Spectrum coloring: lowest -> Red, highest -> Violet, distinct colors even on ties */
-    function assignSpectrumColors(items) {
-      const n = items.length;
-      if (n === 0) return [];
-      const sortedIdx = items
-        .map((it, idx) => ({ idx, val: it.count }))
-        .sort((a, b) => a.val - b.val || a.idx - b.idx);
-
-      const colorMap = new Array(n);
-      sortedIdx.forEach((entry, pos) => {
-        let paletteIdx = 0;
-        if (n === 1) {
-          paletteIdx = SPECTRUM_7_COLORS.length - 1;
-        } else {
-          paletteIdx = Math.round((pos / (n - 1)) * (SPECTRUM_7_COLORS.length - 1));
-        }
-        colorMap[entry.idx] = SPECTRUM_7_COLORS[paletteIdx];
-      });
-      return colorMap;
-    }
-
-    function getUserDisplayName(uid) {
-      if (!uid) return 'Student';
-      if (uid === adminUser.id) return adminUser.name;
-      const u = userProfilesMap[uid];
-      return (u && u.name) ? u.name : ('Student (' + uid + ')');
-    }
-
-    function getUserDisplayDp(uid) {
-      if (uid === adminUser.id) return adminUser.dp;
-      const u = userProfilesMap[uid];
-      if (u && u.dp) return u.dp;
-      return 'https://api.dicebear.com/7.x/micah/svg?seed=' + encodeURIComponent(uid || 'User');
-    }
-
-    /* Startup Top 1-2-3 Podium Spotlight */
-    function renderStartupPodium() {
-      const overlay = document.getElementById('startup-podium-overlay');
-      const skel = document.getElementById('startup-podium-skeleton');
-      const stage = document.getElementById('startup-podium-stage');
-      const popLayer = document.getElementById('startup-pop-layer');
-
-      if (!overlay || hasShownStartupPodium) return;
-      overlay.style.display = 'flex';
-
-      const rankedStudents = Object.keys(userProfilesMap)
-        .filter(uid => !isSirTagUser(uid, userProfilesMap[uid]))
-        .map(uid => ({
-          id: uid,
-          score: userProfilesMap[uid].score || 0,
-          dp: getUserDisplayDp(uid)
-        }))
-        .sort((a, b) => b.score - a.score)
-        .slice(0, 3);
-
-      if (!rankedStudents.length) return;
-
-      skel.style.display = 'none';
-      stage.style.display = 'flex';
-      spawnPopConfetti(popLayer, 18);
-
-      const rankLabels = ['1st', '2nd', '3rd'];
-      const rankClasses = ['tag-r1', 'tag-r2', 'tag-r3'];
-
-      stage.innerHTML = rankedStudents.map((st, i) => `
-        <div class="stage-slot slot-${i + 1}">
-          <div class="stage-avatar-wrap">
-            <img src="${st.dp}" class="stage-avatar" alt="Rank ${i + 1}">
-          </div>
-          <div class="stage-rank-tag ${rankClasses[i]}">${rankLabels[i]}</div>
-        </div>
-      `).join('');
-    }
-
-    function spawnPopConfetti(container, count = 16) {
-      if (!container) return;
-      const colors = ['#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6', '#ec4899'];
-      container.innerHTML = '';
-      for (let i = 0; i < count; i++) {
-        const angle = (Math.PI * 2 * i) / count;
-        const dist = 65 + (i % 4) * 22;
-        const dx = Math.round(Math.cos(angle) * dist) + 'px';
-        const dy = Math.round(Math.sin(angle) * dist - 20) + 'px';
-        const el = document.createElement('div');
-        el.className = 'pop-confetti';
-        el.style.background = colors[i % colors.length];
-        el.style.setProperty('--dx', dx);
-        el.style.setProperty('--dy', dy);
-        el.style.animationDelay = ((i % 5) * 0.12) + 's';
-        container.appendChild(el);
-      }
-    }
-
-    function dismissStartupPodium() {
-      playUiSound(520, 0.08, 'triangle');
-      const overlay = document.getElementById('startup-podium-overlay');
-      const card = document.getElementById('startup-podium-card');
-      if (!overlay || !card) return;
-      card.classList.add('smoke-collapsing');
-      setTimeout(() => {
-        overlay.style.display = 'none';
-        card.classList.remove('smoke-collapsing');
-        hasShownStartupPodium = true;
-      }, 360);
-    }
-
-    /* Straight line + smoke collapse connected voter/leaderboard card */
-    function closeConnectedOverlay(withSmoke = true, callback = null) {
-      if (!connectedOverlayEl && !connectedLineEl) {
-        activeConnectedState = null;
-        if (callback) callback();
-        return;
-      }
-      if (withSmoke) playUiSound(420, 0.07, 'sine');
-
-      const cardRef = connectedOverlayEl;
-      const lineRef = connectedLineEl;
-      connectedOverlayEl = null;
-      connectedLineEl = null;
-      activeConnectedState = null;
-
-      if (withSmoke) {
-        if (cardRef) cardRef.classList.add('smoke-collapsing');
-        if (lineRef) lineRef.classList.add('smoke-collapsing');
-        setTimeout(() => {
-          if (cardRef && cardRef.parentNode) cardRef.parentNode.removeChild(cardRef);
-          if (lineRef && lineRef.parentNode) lineRef.parentNode.removeChild(lineRef);
-          if (callback) callback();
-        }, 350);
-      } else {
-        if (cardRef && cardRef.parentNode) cardRef.parentNode.removeChild(cardRef);
-        if (lineRef && lineRef.parentNode) lineRef.parentNode.removeChild(lineRef);
-        if (callback) callback();
-      }
-    }
-
-    function positionStraightLineToCard(sourceEl, cardEl, lineEl) {
-      if (!sourceEl || !cardEl || !lineEl) return;
-      const sRect = sourceEl.getBoundingClientRect();
-      const cRect = cardEl.getBoundingClientRect();
-
-      const x1 = sRect.left + sRect.width / 2;
-      const y1 = sRect.top + sRect.height / 2;
-      const x2 = cRect.left + cRect.width / 2;
-      const y2 = cRect.bottom - 8;
-
-      const dx = x2 - x1;
-      const dy = y2 - y1;
-      const len = Math.hypot(dx, dy);
-      const angleRad = Math.atan2(dy, dx);
-
-      lineEl.style.left = x1 + 'px';
-      lineEl.style.top = y1 + 'px';
-      lineEl.style.width = len + 'px';
-      lineEl.style.transform = `rotate(${angleRad}rad)`;
-    }
-
-    function openConnectedCard({ sourceEl, titleText, itemsList, showGoldControls = false, isLeaderboard = false }) {
-      playUiSound(680, 0.07, 'sine');
-
-      if (activeConnectedState && activeConnectedState.sourceEl === sourceEl) {
-        closeConnectedOverlay(true);
-        return;
-      }
-
-      closeConnectedOverlay(false);
-
-      const lineEl = document.createElement('div');
-      lineEl.className = 'straight-line-connector';
-      document.body.appendChild(lineEl);
-
-      const cardEl = document.createElement('div');
-      cardEl.className = 'connected-voter-card';
-      cardEl.innerHTML = `
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
-          <div style="font-size:0.86rem; font-weight:800; color:var(--text-dark); flex:1; word-break:break-word;">${titleText}</div>
-          ${showGoldControls ? `<div class="gold-dot-btn" title="Search & Avatar View" onclick="toggleGoldToolbar(this)"></div>` : ''}
-          <button type="button" onclick="closeConnectedOverlay(true)" style="border:none; background:rgba(0,0,0,0.08); width:26px; height:26px; border-radius:50%; font-weight:800; cursor:pointer;">×</button>
-        </div>
-        <div class="conn-gold-toolbar" style="display:none; gap:6px; align-items:center; margin-bottom:8px;">
-          <input type="text" class="input-field conn-search-input" placeholder="Search name..." style="padding:7px 12px; font-size:0.78rem; flex:1;" oninput="filterConnectedItems(this)">
-          <button type="button" class="btn-submit btn-secondary conn-avatar-toggle" style="width:auto; margin:0; padding:7px 10px; font-size:0.72rem;" onclick="toggleConnectedAvatarOnly(this)" title="Avatar Only">
-            <i class="fa-solid fa-user-circle"></i>
-          </button>
-        </div>
-        <div class="conn-items-body" style="overflow-y:auto; flex:1;">
-          <div class="skeleton-shimmer" style="height:36px; margin-bottom:6px;"></div>
-          <div class="skeleton-shimmer" style="height:36px;"></div>
-        </div>
-      `;
-      document.body.appendChild(cardEl);
-
-      connectedLineEl = lineEl;
-      connectedOverlayEl = cardEl;
-      activeConnectedState = {
-        sourceEl,
-        itemsList: itemsList || [],
-        avatarOnly: false,
-        searchQuery: '',
-        isLeaderboard
-      };
-
-      positionStraightLineToCard(sourceEl, cardEl, lineEl);
-
-      setTimeout(() => {
-        if (!activeConnectedState) return;
-        renderConnectedCardItems();
-        positionStraightLineToCard(sourceEl, cardEl, lineEl);
-      }, 140);
-    }
-
-    function toggleGoldToolbar(dotEl) {
-      playUiSound(760, 0.05, 'triangle');
-      const card = dotEl.closest('.connected-voter-card');
-      const bar = card ? card.querySelector('.conn-gold-toolbar') : null;
-      if (!bar) return;
-      bar.style.display = (bar.style.display === 'none' || !bar.style.display) ? 'flex' : 'none';
-    }
-
-    function filterConnectedItems(inp) {
-      if (!activeConnectedState) return;
-      activeConnectedState.searchQuery = (inp.value || '').trim().toLowerCase();
-      renderConnectedCardItems();
-    }
-
-    function toggleConnectedAvatarOnly(btn) {
-      if (!activeConnectedState) return;
-      playUiSound(640, 0.05, 'sine');
-      activeConnectedState.avatarOnly = !activeConnectedState.avatarOnly;
-      btn.style.background = activeConnectedState.avatarOnly ? 'rgba(234,179,8,0.45)' : 'rgba(255,255,255,0.65)';
-      renderConnectedCardItems();
-    }
-
-    function renderConnectedCardItems() {
-      if (!connectedOverlayEl || !activeConnectedState) return;
-      const body = connectedOverlayEl.querySelector('.conn-items-body');
-      if (!body) return;
-
-      const { itemsList, avatarOnly, searchQuery, isLeaderboard } = activeConnectedState;
-      const filtered = (itemsList || []).filter(item => {
-        if (!searchQuery) return true;
-        return (item.name || '').toLowerCase().includes(searchQuery);
-      });
-
-      if (!filtered.length) {
-        body.innerHTML = `<div style="text-align:center; font-size:0.78rem; color:var(--text-muted); padding:14px;">No matching users found.</div>`;
-        return;
-      }
-
-      if (avatarOnly) {
-        body.innerHTML = `
-          <div style="display:flex; flex-wrap:wrap; gap:10px; justify-content:center; padding:6px;">
-            ${filtered.map(it => `
-              <img src="${it.dp}" onclick="openTopLayerProfile('${it.uid}')" style="width:46px; height:46px; border-radius:50%; object-fit:cover; border:2px solid #fff; cursor:pointer; box-shadow:0 4px 10px rgba(0,0,0,0.15);" title="${it.name}">
-            `).join('')}
-          </div>
-        `;
-      } else {
-        body.innerHTML = filtered.map((it, i) => `
-          <div class="seen-list-item" onclick="openTopLayerProfile('${it.uid}')" style="cursor:pointer;">
-            ${isLeaderboard ? `<span style="font-weight:800; font-size:0.78rem; width:22px;">#${i + 1}</span>` : ''}
-            <img src="${it.dp}" class="seen-list-avatar">
-            <div style="flex:1; font-size:0.84rem; font-weight:800;">${it.name}</div>
-            ${isLeaderboard ? `<span style="font-size:0.78rem; font-weight:800; color:#15803d;">${it.score} pts</span>` : ''}
-          </div>
-        `).join('');
-      }
-    }
-
-    document.getElementById('main-content-scroll').addEventListener('scroll', () => {
-      if (activeConnectedState && connectedOverlayEl && connectedLineEl) {
-        positionStraightLineToCard(activeConnectedState.sourceEl, connectedOverlayEl, connectedLineEl);
-      }
-    });
-
-    /* Top-layer profile modal */
-    function openTopLayerProfile(uid) {
-      if (!uid) return;
-      if (uid === adminUser.id) {
-        document.getElementById('m-dp').src = adminUser.dp;
-        document.getElementById('m-name').innerText = adminUser.name;
-        document.getElementById('m-role').innerText = 'Principal / Admin';
-        document.getElementById('m-details-body').innerHTML = `<p><strong>Role:</strong> Academy Admin</p>`;
-        document.getElementById('top-layer-profile-modal').style.display = 'flex';
-        return;
-      }
-      const u = userProfilesMap[uid];
-      if (!u) return;
-
-      const isSir = isSirTagUser(uid, u);
-      document.getElementById('m-dp').src = getUserDisplayDp(uid);
-      document.getElementById('m-name').innerText = u.name || 'Student';
-
-      if (isSir) {
-        document.getElementById('m-role').innerHTML = `SIR <span class="sir-badge-pill">SIR</span>`;
-        document.getElementById('m-details-body').innerHTML = `<p><strong>Tag:</strong> SIR</p>`;
-      } else {
-        const b = getScoreBreakdown(uid);
-        document.getElementById('m-role').innerText = u.isBlocked ? 'Student (Blocked)' : 'Student';
-        document.getElementById('m-details-body').innerHTML = `
-          <p><strong>Roll No:</strong> ${u.roll || 'N/A'}</p>
-          <p><strong>Class:</strong> ${u.classVal || 'N/A'}</p>
-          <p><strong>Board:</strong> ${u.board || 'N/A'}</p>
-          <p style="margin-top:6px;"><strong>Quiz:</strong> ${b.quizScore} + <strong>Paper:</strong> ${b.paperScore} = <strong>${b.baseScore}</strong></p>
-          <p><strong>Adjustment:</strong> ${b.adjustment >= 0 ? '+' + b.adjustment : b.adjustment} → <strong>Final Score: ${b.finalScore}</strong></p>
-        `;
-      }
-      document.getElementById('top-layer-profile-modal').style.display = 'flex';
-    }
-
-    function closeTopLayerProfileModal() {
-      document.getElementById('top-layer-profile-modal').style.display = 'none';
-    }
-
-    /* Score chain: Quiz + Paper = Base; +/- Adjustment = Final Score */
-    function getScoreBreakdown(uid) {
-      const u = userProfilesMap[uid] || {};
-      let quizScore = 0;
-      quizzesList.forEach(q => {
-        if (q && q.responses && q.responses[uid] === q.correctIndex) quizScore += 1;
-      });
-
-      let paperScore = 0;
-      papersList.forEach(p => {
-        if (p && p.isPublished && p.paperSubmissions && p.paperSubmissions[uid]) {
-          paperScore += (p.paperSubmissions[uid].earnedPoints || 0);
-        }
-      });
-
-      const baseScore = quizScore + paperScore;
-      const totalStored = (typeof u.score === 'number') ? u.score : baseScore;
-      const adjustment = (typeof u.adminScoreAdj === 'number') ? u.adminScoreAdj : (totalStored - baseScore);
-      const finalScore = baseScore + adjustment;
-
-      return { quizScore, paperScore, baseScore, adjustment, finalScore };
-    }
-
-    /* Fetch Firebase data */
-    async function fetchData() {
-      try {
-        const res = await fetch(`${FIREBASE_URL}/.json`);
-        const data = await res.json();
-        if (!data) return;
-
-        userProfilesMap = data.UsersMap || {};
-        if (!hasShownStartupPodium) {
-          renderStartupPodium();
-        }
-
-        if (data.homePosts) {
-          homePosts = Array.isArray(data.homePosts) ? data.homePosts.filter(Boolean) : Object.values(data.homePosts).filter(Boolean);
-        } else {
-          homePosts = [];
-        }
-        renderVideosList();
-
-        if (data.Quizzes) {
-          quizzesList = Array.isArray(data.Quizzes) ? data.Quizzes.filter(Boolean) : Object.values(data.Quizzes).filter(Boolean);
-        } else {
-          quizzesList = [];
-        }
-        renderQuizzesList();
-
-        if (data.Papers) {
-          papersList = Array.isArray(data.Papers) ? data.Papers.filter(Boolean) : Object.values(data.Papers).filter(Boolean);
-        } else {
-          papersList = [];
-        }
-        renderPapersList();
-
-        if (data.Polls) {
-          pollsList = Array.isArray(data.Polls) ? data.Polls.filter(Boolean) : Object.values(data.Polls).filter(Boolean);
-        } else {
-          pollsList = [];
-        }
-        renderPollsList();
-
-        if (data.SavedLives) {
-          savedLivesList = Array.isArray(data.SavedLives) ? data.SavedLives.filter(Boolean) : Object.values(data.SavedLives).filter(Boolean);
-        } else {
-          savedLivesList = [];
-        }
-        renderPastLivesList();
-
-        if (data.liveVideoData) {
-          currentLiveObj = data.liveVideoData;
-        } else {
-          currentLiveObj = null;
-        }
-
-        if (data.GameMode && typeof data.GameMode === 'object') {
-          gameModeState = {
-            enabled: Boolean(data.GameMode.enabled || data.GameMode.active),
-            url: data.GameMode.url || data.GameMode.link || ""
-          };
-        } else {
-          gameModeState = {
-            enabled: Boolean(data.gameMode),
-            url: data.gameLink || data.gameUrl || ""
-          };
-        }
-        syncGameModeInputs();
-        renderGiveSirTagList();
-
-        const rawChat = data.GlobalChat
-          ? (Array.isArray(data.GlobalChat) ? data.GlobalChat.filter(Boolean) : Object.values(data.GlobalChat).filter(Boolean))
-          : [];
-        const dedupedChat = deduplicateChatMessages(rawChat);
-        const sig = dedupedChat.map(m => `${m.msgId}:${selectedMessageIds.has(m.msgId) ? 1 : 0}:${m.text || ''}:${m.imageUrl || ''}`).join('|');
-        if (sig !== lastRenderedChatSignature) {
-          lastRenderedChatSignature = sig;
-          currentChatList = dedupedChat;
-          renderChatMessages(currentChatList);
-        }
-      } catch (e) {}
-    }
-
-    fetchData();
-    setInterval(fetchData, 2000);
-
-    function switchTab(tabName) {
-      closeConnectedOverlay(false);
-      document.querySelectorAll('.view-section').forEach(s => s.classList.remove('active'));
-      document.getElementById('view-' + tabName).classList.add('active');
-
-      const tabMap = { 'videos': 0, 'quizzes': 1, 'polls': 2, 'live': 3, 'chat': 4 };
-      const navItems = document.querySelectorAll('.nav-item');
-      navItems.forEach(i => i.classList.remove('active'));
-      if (navItems[tabMap[tabName]]) navItems[tabMap[tabName]].classList.add('active');
-
-      document.getElementById('chat-bar-wrapper').style.display = (tabName === 'chat') ? 'flex' : 'none';
-      if (tabName === 'chat') {
-        setTimeout(scrollChatToBottom, 80);
-      } else {
-        isChatSelectMode = false;
-        selectedMessageIds.clear();
-        updateChatSideActionBar();
-      }
-      if (tabName === 'live') {
-        syncGameModeInputs();
-        renderGiveSirTagList();
-      }
-    }
-
-    function switchQuizSubTab(subType) {
-      closeConnectedOverlay(false);
-      ['single', 'papers', 'groq'].forEach(k => {
-        document.getElementById('subtab-btn-' + k).classList.toggle('active', k === subType);
-        document.getElementById('quiz-subview-' + k).style.display = (k === subType) ? 'block' : 'none';
-      });
-    }
-
-    /* ==================== GROQ AI ASSISTANT LOGIC ==================== */
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;');
-    }
-
-    function handleGroqKeyPress(e) {
-      if (e.key === 'Enter') sendGroqPrompt();
-    }
-
-    function clearGroqChat() {
-      groqConversationHistory = [];
-      const box = document.getElementById('groq-chat-messages');
-      if (box) {
-        box.innerHTML = `<div class="groq-msg ai">चैट साफ़ हो गई है। बताइए सर, क्या मदद करूँ?</div>`;
-      }
-    }
-
-    function appendGroqMessage(role, text, codeToCopy = null) {
-      const box = document.getElementById('groq-chat-messages');
-      if (!box) return null;
-
-      const div = document.createElement('div');
-      div.className = `groq-msg ${role}`;
-      div.innerHTML = `<div>${escapeHtml(text).replace(/\n/g, '<br>')}</div>`;
-
-      if (codeToCopy) {
-        const pre = document.createElement('pre');
-        pre.className = 'groq-code-box';
-        pre.textContent = codeToCopy;
-        div.appendChild(pre);
-
-        const copyBtn = document.createElement('button');
-        copyBtn.type = 'button';
-        copyBtn.className = 'groq-copy-btn';
-        copyBtn.innerHTML = `<i class="fa-solid fa-copy"></i> Copy Code`;
-        copyBtn.onclick = async () => {
-          try {
-            await navigator.clipboard.writeText(codeToCopy);
-            showToast('Code Copied!');
-          } catch (err) {
-            const ta = document.createElement('textarea');
-            ta.value = codeToCopy;
-            document.body.appendChild(ta);
-            ta.select();
-            document.execCommand('copy');
-            document.body.removeChild(ta);
-            showToast('Code Copied!');
-          }
-        };
-        div.appendChild(copyBtn);
-      }
-
-      box.appendChild(div);
-      box.scrollTop = box.scrollHeight;
-      return div;
-    }
-
-    async function sendGroqAdminChatMessage(messageText) {
-      const msgObj = {
-        msgId: 'msg_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
-        senderId: adminUser.id,
-        senderName: adminUser.name,
-        text: messageText,
-        imageUrl: null,
-        isAdmin: true,
-        isTeacher: false,
-        timestamp: Date.now(),
-        replyTo: null
-      };
-      currentChatList = deduplicateChatMessages([...currentChatList, msgObj]);
-      lastRenderedChatSignature = '';
-      renderChatMessages(currentChatList);
-      await fetch(`${FIREBASE_URL}/GlobalChat.json`, { method: 'PUT', body: JSON.stringify(currentChatList) });
-    }
-
-    async function addGroqQuizzesToFirebase(quizItems) {
-      if (!Array.isArray(quizItems) || !quizItems.length) return 0;
-
-      const normalized = quizItems
-        .map((item, idx) => {
-          const question = String(item.question || item.q || '').trim();
-          const rawOpts = Array.isArray(item.options) ? item.options : [];
-          const options = rawOpts.map(o => String(o || '').trim()).filter(Boolean);
-          if (!question || options.length < 2) return null;
-
-          const correctIndex = Math.max(0, Math.min(options.length - 1, parseInt(item.correctIndex, 10) || 0));
-          const title = String(item.title || '').trim();
-          const finalQuestion = title ? `[${title}] ${question}` : question;
-
-          return {
-            id: 'quiz_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).substring(2, 6),
-            question: finalQuestion,
-            options: options.slice(0, 4),
-            correctIndex,
-            isAnswersDisabled: false,
-            responses: {}
-          };
-        })
-        .filter(Boolean);
-
-      if (!normalized.length) return 0;
-
-      quizzesList = [...normalized, ...quizzesList];
-      await fetch(`${FIREBASE_URL}/Quizzes.json`, { method: 'PUT', body: JSON.stringify(quizzesList) });
-      renderQuizzesList();
-      return normalized.length;
-    }
-
-    async function sendGroqPrompt() {
-      const input = document.getElementById('groq-input-msg');
-      const sendBtn = document.getElementById('groq-send-btn');
-      const userText = (input.value || '').trim();
-      if (!userText) return;
-
-      if (!GROQ_API_KEY || GROQ_API_KEY.includes('🟡')) {
-        showToast('पहले कोड में GROQ_API_KEY भरें!');
-        appendGroqMessage('ai', '⚠️ कृपया कोड में जहाँ 🟡🟡🟡 लगा है, वहाँ अपना Groq API Key पेस्ट करें।');
-        return;
-      }
-
-      input.value = '';
-      appendGroqMessage('user', userText);
-      const loadingEl = appendGroqMessage('ai', 'सोच रहा हूँ...');
-      sendBtn.disabled = true;
-
-      const systemPrompt = `You are the smart AI Admin Assistant for "Ranjan Sir Academy" (Admin Name: Ranjan Sir).
-Follow these rules strictly:
-1. Only generate exam questions or paper sets when the user EXPLICITLY asks for questions or a quiz.
-2. If the user asks you to send a message in the group chat (e.g., "चैट में हाय लिख कर भेज दो", "chat me hello bhej do", "send hi in chat"), you MUST respond with ONLY this exact format:
-[SEND_CHAT]:<message text here>
-3. If the user asks to add/set quiz questions (Single Quiz tab, NOT Papers HTML):
-   - If subject/class/topic AND question details are missing (and user did NOT say random), DO NOT add any quiz; politely ask which class/subject, which question(s), and what title they want (or if they want a related auto-title).
-   - If the user asks for random quiz (e.g. "रैंडम बायो का कर दो", "9th math random quiz") OR gives a question (with or without options), generate 4 options and correctIndex (0-3), and decide title: if user gave a title use it; if user said "खुद से रख दो" / auto-title use a short topic-related title; if missing and not explicitly auto, ask for title.
-   - When ready to add quizzes, respond with ONLY this exact format (valid JSON array):
-[ADD_QUIZ_LIST]:[{"title":"Topic Title","question":"Question?","options":["A","B","C","D"],"correctIndex":0}]
-4. If the user explicitly asks for a paper set HTML (e.g., "20 पेपर सेट दो"), generate HTML using \`\`\`html ... \`\`\` with .question-block templates.
-5. For normal conversation, reply concisely in Hindi/English.`;
-
-      groqConversationHistory.push({ role: 'user', content: userText });
-      if (groqConversationHistory.length > 10) {
-        groqConversationHistory = groqConversationHistory.slice(-10);
-      }
-
-      try {
-        const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${GROQ_API_KEY}`
-          },
-          body: JSON.stringify({
-            model: GROQ_MODEL,
-            messages: [
-              { role: 'system', content: systemPrompt },
-              ...groqConversationHistory
-            ],
-            temperature: 0.6
-          })
-        });
-
-        const data = await res.json();
-        if (loadingEl && loadingEl.parentNode) loadingEl.parentNode.removeChild(loadingEl);
-
-        if (!res.ok) {
-          const errMsg = (data.error && data.error.message) ? data.error.message : 'Groq API Error';
-          appendGroqMessage('ai', `❌ Error: ${errMsg}`);
-          return;
-        }
-
-        const aiReply = (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content)
-          ? data.choices[0].message.content.trim()
-          : 'कोई जवाब नहीं मिला।';
-
-        groqConversationHistory.push({ role: 'assistant', content: aiReply });
-
-        // Check if AI wants to send a message as Admin in GlobalChat
-        if (aiReply.startsWith('[SEND_CHAT]:')) {
-          const msgToSend = aiReply.replace('[SEND_CHAT]:', '').trim();
-          if (msgToSend) {
-            await sendGroqAdminChatMessage(msgToSend);
-            appendGroqMessage('ai', `✅ चैट में आपके Admin ID से भेज दिया गया:\n"${msgToSend}"`);
-            showToast('Sent to Chat as Admin!');
-          } else {
-            appendGroqMessage('ai', 'मैसेज खाली था, इसलिए चैट में नहीं भेजा गया।');
-          }
-          return;
-        }
-
-        // Check if AI wants to add Single Quiz items to Firebase Quizzes
-        const quizMatch = aiReply.match(/\[ADD_QUIZ_LIST\]:\s*([\s\S]*)$/);
-        if (quizMatch) {
-          try {
-            const jsonStr = quizMatch[1].trim().replace(/^```json\s*|\s*```$/g, '');
-            const parsedQuizzes = JSON.parse(jsonStr);
-            const addedCount = await addGroqQuizzesToFirebase(parsedQuizzes);
-            if (addedCount > 0) {
-              appendGroqMessage('ai', `✅ Single Quiz सेक्शन में ${addedCount} क्विज़ जोड़ दिया गया है।`);
-              showToast(`${addedCount} Quiz Added!`);
-              return;
-            }
-          } catch (parseErr) {
-            appendGroqMessage('ai', '⚠️ क्विज़ JSON पार्स नहीं हो सका, कृपया फिर से कोशिश करें।');
-            return;
-          }
-        }
-
-        // Check if response contains HTML code block (Paper Set)
-        const htmlMatch = aiReply.match(/```html\s*([\s\S]*?)```/i) || aiReply.match(/```\s*([\s\S]*?)```/);
-        if (htmlMatch) {
-          const extractedCode = htmlMatch[1].trim();
-          const textWithoutCode = aiReply.replace(htmlMatch[0], '').trim() || 'यह रहा आपका पेपर सेट HTML कोड:';
-          appendGroqMessage('ai', textWithoutCode, extractedCode);
-        } else {
-          appendGroqMessage('ai', aiReply);
-        }
-      } catch (err) {
-        if (loadingEl && loadingEl.parentNode) loadingEl.parentNode.removeChild(loadingEl);
-        appendGroqMessage('ai', '❌ नेटवर्क त्रुटि: Groq API से कनेक्ट नहीं हो सका।');
-      } finally {
-        sendBtn.disabled = false;
-      }
-    }
-
-    function showAIPromptGuide() { document.getElementById('ai-prompt-modal').style.display = 'flex'; }
-    function closeAIPromptGuide() { document.getElementById('ai-prompt-modal').style.display = 'none'; }
-
-    function scrollChatToBottom() {
-      const chatContainer = document.getElementById('chat-messages-container');
-      if (chatContainer) chatContainer.scrollTop = chatContainer.scrollHeight;
-    }
-
-    /* Cloudinary helper (based on dp.html) */
-    function uploadFileToCloudinary(file) {
-      return new Promise((resolve, reject) => {
-        const url = `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`;
-        const formData = new FormData();
-        formData.append('file', file);
-        formData.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
-
-        const xhr = new XMLHttpRequest();
-        xhr.open('POST', url, true);
-        xhr.onload = () => {
-          if (xhr.status === 200) {
-            const res = JSON.parse(xhr.responseText);
-            resolve(res.secure_url);
-          } else {
-            reject(new Error('Upload failed'));
-          }
-        };
-        xhr.onerror = () => reject(new Error('Network error'));
-        xhr.send(formData);
-      });
-    }
-
-    /* 1. Videos (YouTube + Cloudinary thumbnails, preview, delete with 0-100% progress) */
-    async function postVideo() {
-      const title = document.getElementById('v-title').value.trim();
-      const videoId = document.getElementById('v-id').value.trim();
-      if (!title || !videoId) { showToast('Fill all video details'); return; }
-
-      await runFirebaseProgressTask('Publishing Video...', async () => {
-        const nextPosts = [{ id: 'vid_' + Date.now(), title, videoId, date: new Date().toLocaleDateString() }, ...homePosts];
-        await fetch(`${FIREBASE_URL}/homePosts.json`, { method: 'PUT', body: JSON.stringify(nextPosts) });
-        homePosts = nextPosts;
-      });
-
-      document.getElementById('v-title').value = '';
-      document.getElementById('v-id').value = '';
-      renderVideosList();
-      showToast('Video Published!');
-    }
-
-    async function deleteVideoItem(idx) {
-      const target = homePosts[idx];
-      if (!target) return;
-
-      await runFirebaseProgressTask('Deleting Video...', async () => {
-        if (target._fromPostsPath) {
-          const res = await fetch(`${FIREBASE_URL}/posts.json`);
-          const raw = await res.json();
-          if (raw && typeof raw === 'object') {
-            const entries = Object.entries(raw);
-            const matchEntry = entries.find(([, val]) => val && (val.id === target.id || val.title === target.title));
-            if (matchEntry) {
-              await fetch(`${FIREBASE_URL}/posts/${matchEntry[0]}.json`, { method: 'DELETE' });
-            }
-          }
-        } else {
-          const updated = homePosts.filter((item, i) => !(i === idx && !item._fromPostsPath));
-          await fetch(`${FIREBASE_URL}/homePosts.json`, { method: 'PUT', body: JSON.stringify(updated) });
-        }
-      });
-
-      await fetchData();
-      showToast('Video Deleted!');
-    }
-
-    function previewVideoItem(idx) {
-      const v = homePosts[idx];
-      if (!v) return;
-      const isCloud = v.media && v.media.video && v.media.video.provider === 'cloudinary';
-      const url = isCloud ? v.media.video.url : (v.videoId || v.videoUrl || v.url || '');
-      if (!url) { showToast('No video URL found'); return; }
-      if (isCloud) {
-        window.open(url, '_blank');
-      } else {
-        const m = String(url).match(/(?:v=|\/embed\/|youtu\.be\/|\/shorts\/)([a-zA-Z0-9_-]{11})/);
-        const vidId = m ? m[1] : String(url).trim();
-        window.open(`https://www.youtube.com/watch?v=${vidId}`, '_blank');
-      }
-    }
-
-    function renderVideosList() {
-      const container = document.getElementById('videos-list-container');
-      container.innerHTML = '';
-      if (!homePosts.length) {
-        container.innerHTML = '<div class="card">No Videos</div>';
-        return;
-      }
-
-      homePosts.forEach((v, idx) => {
-        const isCloud = v.media && v.media.video && v.media.video.provider === 'cloudinary';
-        const rawYt = v.videoId || v.videoUrl || v.url || '';
-        const ytMatch = String(rawYt).match(/(?:v=|\/embed\/|youtu\.be\/|\/shorts\/)([a-zA-Z0-9_-]{11})/);
-        const ytId = ytMatch ? ytMatch[1] : (/^[a-zA-Z0-9_-]{11}$/.test(String(rawYt).trim()) ? String(rawYt).trim() : '');
-        const thumb = isCloud
-          ? (v.media.thumbnail ? v.media.thumbnail.url : 'https://placehold.co/400x200?text=Cloudinary+Video')
-          : (ytId ? `https://img.youtube.com/vi/${ytId}/hqdefault.jpg` : 'https://placehold.co/400x200?text=Video');
-
-        container.innerHTML += `
-          <div class="card" style="padding:12px;">
-            <div onclick="previewVideoItem(${idx})" style="cursor:pointer;">
-              <img src="${thumb}" style="width:100%; height:150px; object-fit:cover; border-radius:18px; border:1.5px solid var(--card-border); margin-bottom:10px;" onerror="this.src='https://placehold.co/400x200?text=Video'">
-              <div style="font-weight:800; font-size:0.9rem;">${v.title || 'Video'}</div>
-              <div style="font-size:0.7rem; color:var(--text-muted);">${isCloud ? 'Cloudinary Video' : 'YouTube Video'} • Tap to watch</div>
-            </div>
-            <button class="btn-submit btn-danger" type="button" onclick="deleteVideoItem(${idx})"><i class="fa-solid fa-trash"></i> Delete</button>
-          </div>
-        `;
-      });
-    }
-
-    /* 2. Single Quiz */
-    async function postQuiz() {
-      const text = document.getElementById('q-text').value.trim();
-      const opt0 = document.getElementById('q-opt-0').value.trim();
-      const opt1 = document.getElementById('q-opt-1').value.trim();
-      const opt2 = document.getElementById('q-opt-2').value.trim();
-      const opt3 = document.getElementById('q-opt-3').value.trim();
-
-      let correctIdx = 0;
-      document.getElementsByName('quizCorrect').forEach((r, idx) => { if (r.checked) correctIdx = idx; });
-
-      if (!text || !opt0 || !opt1) { showToast('Question & 2 options required'); return; }
-
-      await runFirebaseProgressTask('Publishing Quiz...', async () => {
-        const newQ = {
-          id: 'quiz_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7),
-          question: text,
-          options: [opt0, opt1, opt2, opt3].filter(o => o !== ''),
-          correctIndex: correctIdx,
-          isAnswersDisabled: false,
-          responses: {}
-        };
-        const nextList = [newQ, ...quizzesList];
-        await fetch(`${FIREBASE_URL}/Quizzes.json`, { method: 'PUT', body: JSON.stringify(nextList) });
-        quizzesList = nextList;
-      });
-
-      document.getElementById('q-text').value = '';
-      document.getElementById('q-opt-0').value = '';
-      document.getElementById('q-opt-1').value = '';
-      document.getElementById('q-opt-2').value = '';
-      document.getElementById('q-opt-3').value = '';
-      renderQuizzesList();
-      showToast('Quiz Published!');
-    }
-
-    async function toggleQuizDisableAnswers(id) {
-      const q = quizzesList.find(item => item.id === id);
-      if (!q) return;
-      const nextState = !q.isAnswersDisabled;
-
-      await runFirebaseProgressTask(nextState ? 'Locking Quiz...' : 'Unlocking Quiz...', async () => {
-        q.isAnswersDisabled = nextState;
-        await fetch(`${FIREBASE_URL}/Quizzes.json`, { method: 'PUT', body: JSON.stringify(quizzesList) });
-      });
-
-      renderQuizzesList();
-      showToast(nextState ? 'Answers Disabled!' : 'Answers Enabled!');
-    }
-
-    async function deleteQuiz(id) {
-      const quizToDelete = quizzesList.find(q => q.id === id);
-      if (!quizToDelete) return;
-
-      await runFirebaseProgressTask('Deleting Quiz...', async () => {
-        if (quizToDelete.responses) {
-          for (const uid in quizToDelete.responses) {
-            if (quizToDelete.responses[uid] === quizToDelete.correctIndex && userProfilesMap[uid]) {
-              userProfilesMap[uid].score = (userProfilesMap[uid].score || 0) - 1;
-            }
-          }
-          await fetch(`${FIREBASE_URL}/UsersMap.json`, { method: 'PUT', body: JSON.stringify(userProfilesMap) });
-        }
-        quizzesList = quizzesList.filter(q => q.id !== id);
-        await fetch(`${FIREBASE_URL}/Quizzes.json`, { method: 'PUT', body: JSON.stringify(quizzesList) });
-      });
-
-      renderQuizzesList();
-      showToast('Quiz Deleted!');
-    }
-
-    function renderQuizzesList() {
-      const container = document.getElementById('quizzes-list-container');
-      container.innerHTML = '';
-      if (!quizzesList.length) {
-        container.innerHTML = '<div class="card">No Quizzes</div>';
-        return;
-      }
-
-      quizzesList.forEach(q => {
-        const resp = q.responses || {};
-        const stats = q.options.map((optText, idx) => {
-          let count = 0;
-          for (const uid in resp) {
-            if (resp[uid] === idx) count++;
-          }
-          return { text: optText, index: idx, count };
-        });
-
-        const colors = assignSpectrumColors(stats);
-        const maxVotes = Math.max(1, ...stats.map(s => s.count));
-
-        const graphColsHtml = stats.map((st, i) => {
-          const heightPercent = Math.max(12, Math.round((st.count / maxVotes) * 100));
-          const firstLetter = getFirstLetterLabel(st.text);
-          const barBg = colors[i];
-          return `
-            <div class="graph-bar-col">
-              <div class="graph-bar-value">${st.count}</div>
-              <div class="graph-building-bar" style="height:${heightPercent}%; background:${barBg};" onclick="onQuizBarClick(this, '${q.id}', ${st.index})"></div>
-              <div class="graph-bar-label">${firstLetter}</div>
-            </div>
-          `;
-        }).join('');
-
-        const totalResponses = Object.keys(resp).length;
-        const isDisabled = Boolean(q.isAnswersDisabled);
-
-        container.innerHTML += `
-          <div class="card">
-            <div style="font-weight:800; font-size:0.9rem; margin-bottom:4px;">${q.question}</div>
-            <div style="font-size:0.72rem; color:var(--text-muted); margin-bottom:8px;">
-              Responses: ${totalResponses} | ${isDisabled ? 'Locked' : 'Open'}
-            </div>
-            <div class="graph-container">${graphColsHtml}</div>
-            <div style="display:flex; gap:8px; margin-top:12px;">
-              <button class="btn-submit btn-warning" style="flex:1; padding:10px; font-size:0.8rem;" onclick="toggleQuizDisableAnswers('${q.id}')">
-                <i class="fa-solid ${isDisabled ? 'fa-lock-open' : 'fa-lock'}"></i> ${isDisabled ? 'Enable Answers' : 'Disable Answers'}
-              </button>
-              <button class="btn-submit btn-danger" style="width:auto; margin:0; padding:10px 14px;" onclick="deleteQuiz('${q.id}')"><i class="fa-solid fa-trash"></i></button>
-            </div>
-          </div>
-        `;
-      });
-    }
-
-    function onQuizBarClick(barEl, quizId, optIdx) {
-      const q = quizzesList.find(item => item.id === quizId);
-      if (!q) return;
-      const resp = q.responses || {};
-      const uids = Object.keys(resp).filter(uid => resp[uid] === optIdx);
-      const itemsList = uids.map(uid => ({
-        uid,
-        name: getUserDisplayName(uid),
-        dp: getUserDisplayDp(uid)
-      }));
-
-      openConnectedCard({
-        sourceEl: barEl,
-        titleText: q.options[optIdx] || 'Option',
-        itemsList,
-        showGoldControls: true,
-        isLeaderboard: false
-      });
-    }
-
-    /* 3. Polls (7-color spectrum Red->Violet, first letter only, straight line + smoke collapse, 0-100% progress) */
-    function addPollOptionInput() {
-      const box = document.getElementById('poll-options-dynamic-box');
-      const count = box.querySelectorAll('.poll-opt-input-row').length;
-      if (count >= 10) { showToast('Max 10 options allowed'); return; }
-      const div = document.createElement('div');
-      div.className = 'poll-opt-input-row';
-      div.style.cssText = "display:flex; gap:8px; align-items:center; margin-bottom:8px;";
-      div.innerHTML = `<input type="text" class="input-field poll-opt-val" placeholder="Option ${count + 1}">`;
-      box.appendChild(div);
-    }
-
-    async function postPoll() {
-      const title = document.getElementById('poll-title').value.trim();
-      const optionInputs = document.querySelectorAll('.poll-opt-val');
-      const optionsArr = [];
-      optionInputs.forEach(i => {
-        if (i.value.trim() !== '') optionsArr.push({ text: i.value.trim(), voters: {} });
-      });
-      if (!title || optionsArr.length < 2) { showToast('Title and at least 2 options required'); return; }
-
-      await runFirebaseProgressTask('Publishing Poll...', async () => {
-        const nextPolls = [{ id: 'poll_' + Date.now(), title, options: optionsArr }, ...pollsList];
-        await fetch(`${FIREBASE_URL}/Polls.json`, { method: 'PUT', body: JSON.stringify(nextPolls) });
-        pollsList = nextPolls;
-      });
-
-      document.getElementById('poll-title').value = '';
-      renderPollsList();
-      showToast('Poll Published!');
-    }
-
-    async function deletePoll(id) {
-      closeConnectedOverlay(false);
-      await runFirebaseProgressTask('Deleting Poll...', async () => {
-        pollsList = pollsList.filter(p => p.id !== id);
-        await fetch(`${FIREBASE_URL}/Polls.json`, { method: 'PUT', body: JSON.stringify(pollsList) });
-      });
-      renderPollsList();
-      showToast('Poll Deleted!');
-    }
-
-    function renderPollsList() {
-      const container = document.getElementById('polls-list-container');
-      container.innerHTML = '';
-      if (!pollsList.length) {
-        container.innerHTML = '<div class="card">No Active Polls</div>';
-        return;
-      }
-
-      pollsList.forEach(p => {
-        const stats = p.options.map((opt, idx) => ({
-          text: opt.text,
-          origIndex: idx,
-          count: Object.keys(opt.voters || {}).length
-        }));
-        const totalVotes = stats.reduce((acc, s) => acc + s.count, 0);
-        const colors = assignSpectrumColors(stats);
-        const maxVotes = Math.max(1, ...stats.map(s => s.count));
-
-        const graphColsHtml = stats.map((opt, i) => {
-          const heightPercent = Math.max(12, Math.round((opt.count / maxVotes) * 100));
-          const firstLetter = getFirstLetterLabel(opt.text);
-          return `
-            <div class="graph-bar-col">
-              <div class="graph-bar-value">${opt.count}</div>
-              <div class="graph-building-bar" style="height:${heightPercent}%; background:${colors[i]};" onclick="onPollBarClick(this, '${p.id}', ${opt.origIndex})"></div>
-              <div class="graph-bar-label">${firstLetter}</div>
-            </div>
-          `;
-        }).join('');
-
-        container.innerHTML += `
-          <div class="card">
-            <div style="font-weight:800; font-size:0.9rem; margin-bottom:4px;">${p.title}</div>
-            <div style="font-size:0.72rem; color:var(--text-muted); margin-bottom:8px;">Total Votes: ${totalVotes}</div>
-            <div class="graph-container">${graphColsHtml}</div>
-            <button class="btn-submit btn-danger" style="margin-top:12px;" onclick="deletePoll('${p.id}')"><i class="fa-solid fa-trash"></i> Delete Poll</button>
-          </div>
-        `;
-      });
-    }
-
-    function onPollBarClick(barEl, pollId, optIdx) {
-      const poll = pollsList.find(p => p.id === pollId);
-      if (!poll) return;
-      const opt = poll.options[optIdx];
-      const voterIds = Object.keys((opt && opt.voters) || {});
-      const itemsList = voterIds.map(uid => ({
-        uid,
-        name: getUserDisplayName(uid),
-        dp: getUserDisplayDp(uid)
-      }));
-
-      openConnectedCard({
-        sourceEl: barEl,
-        titleText: opt ? opt.text : 'Option',
-        itemsList,
-        showGoldControls: true,
-        isLeaderboard: false
-      });
-    }
-
-    /* 4. Live, Game Mode & Give Sir Tag */
-    async function startLiveStream() {
-      const title = document.getElementById('live-stream-title').value.trim() || 'Academy Live Stream';
-      const rawId = document.getElementById('live-stream-id').value.trim();
-      if (!rawId) { showToast('Enter Video ID / URL'); return; }
-
-      const m = rawId.match(/(?:v=|\/embed\/|youtu\.be\/|\/shorts\/)([a-zA-Z0-9_-]{11})/);
-      const videoId = m ? m[1] : rawId;
-
-      await runFirebaseProgressTask('Starting Live Stream...', async () => {
-        const liveObj = { title, videoId, date: new Date().toLocaleDateString() };
-        await fetch(`${FIREBASE_URL}/liveVideoData.json`, { method: 'PUT', body: JSON.stringify(liveObj) });
-        currentLiveObj = liveObj;
-      });
-
-      showToast('Live Stream Started!');
-    }
-
-    async function endLiveStream() {
-      await runFirebaseProgressTask('Stopping Live Stream...', async () => {
-        if (currentLiveObj && currentLiveObj.videoId) {
-          const nextSaved = [{ id: 'live_' + Date.now(), ...currentLiveObj }, ...savedLivesList];
-          await fetch(`${FIREBASE_URL}/SavedLives.json`, { method: 'PUT', body: JSON.stringify(nextSaved) });
-          savedLivesList = nextSaved;
-        }
-        await fetch(`${FIREBASE_URL}/liveVideoData.json`, { method: 'DELETE' });
-        currentLiveObj = null;
-      });
-
-      document.getElementById('live-stream-title').value = '';
-      document.getElementById('live-stream-id').value = '';
-      renderPastLivesList();
-      showToast('Live Ended & Saved!');
-    }
-
-    async function deleteSavedLive(id) {
-      await runFirebaseProgressTask('Deleting Saved Live...', async () => {
-        savedLivesList = savedLivesList.filter(l => l.id !== id);
-        await fetch(`${FIREBASE_URL}/SavedLives.json`, { method: 'PUT', body: JSON.stringify(savedLivesList) });
-      });
-      renderPastLivesList();
-      showToast('Saved Live Deleted!');
-    }
-
-    function renderPastLivesList() {
-      const container = document.getElementById('past-lives-container');
-      container.innerHTML = '';
-      if (!savedLivesList.length) {
-        container.innerHTML = '<div class="card">No Recorded Live Classes Saved</div>';
-        return;
-      }
-      savedLivesList.forEach(l => {
-        container.innerHTML += `
-          <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
-            <div>
-              <div style="font-weight:800; font-size:0.9rem;">${l.title}</div>
-              <div style="font-size:0.75rem; color:var(--text-muted);">ID: ${l.videoId} | Date: ${l.date || ''}</div>
-            </div>
-            <button class="btn-submit btn-danger" style="width:auto; margin:0;" onclick="deleteSavedLive('${l.id}')"><i class="fa-solid fa-trash"></i></button>
-          </div>
-        `;
-      });
-    }
-
-    function syncGameModeInputs() {
-      const urlEl = document.getElementById('game-mode-url-input');
-      const chkEl = document.getElementById('game-mode-tick-checkbox');
-      if (urlEl && document.activeElement !== urlEl) {
-        urlEl.value = gameModeState.url || '';
-      }
-      if (chkEl) {
-        chkEl.checked = Boolean(gameModeState.enabled);
-      }
-    }
-
-    async function toggleGameModeTick() {
-      const chkEl = document.getElementById('game-mode-tick-checkbox');
-      const urlEl = document.getElementById('game-mode-url-input');
-      const enabled = Boolean(chkEl.checked);
-      const url = (urlEl ? urlEl.value.trim() : '') || gameModeState.url || '';
-
-      if (enabled && !url) {
-        chkEl.checked = false;
-        showToast('Enter Game URL first');
-        return;
-      }
-
-      await runFirebaseProgressTask(enabled ? 'Enabling Game Mode...' : 'Disabling Game Mode...', async () => {
-        const payload = { enabled, active: enabled, url, link: url };
-        await fetch(`${FIREBASE_URL}/GameMode.json`, { method: 'PUT', body: JSON.stringify(payload) });
-        gameModeState = { enabled, url };
-      });
-
-      showToast(enabled ? 'Game Mode Live!' : 'Game Mode Off!');
-    }
-
-    function renderGiveSirTagList() {
-      const container = document.getElementById('give-sir-tag-list');
-      if (!container) return;
-      const q = (document.getElementById('sir-tag-search-input')?.value || '').trim().toLowerCase();
-
-      const list = Object.keys(userProfilesMap)
-        .map(uid => ({ uid, ...userProfilesMap[uid], isSir: isSirTagUser(uid, userProfilesMap[uid]) }))
-        .filter(u => !q || (u.name || '').toLowerCase().includes(q))
-        .sort((a, b) => {
-          if (a.isSir !== b.isSir) return a.isSir ? -1 : 1;
-          return (a.name || '').localeCompare(b.name || '');
-        });
-
-      if (!list.length) {
-        container.innerHTML = `<div style="font-size:0.78rem; color:var(--text-muted); text-align:center; padding:12px;">No users found.</div>`;
-        return;
-      }
-
-      container.innerHTML = list.map(u => `
-        <div class="seen-list-item">
-          <img src="${getUserDisplayDp(u.uid)}" class="seen-list-avatar" onclick="openTopLayerProfile('${u.uid}')">
-          <div style="flex:1; font-weight:800; font-size:0.86rem;">
-            ${u.name || 'Student'} ${u.isSir ? '<span class="sir-badge-pill">SIR</span>' : ''}
-          </div>
-          <input type="checkbox" ${u.isSir ? 'checked' : ''} onchange="toggleUserSirTag('${u.uid}', this.checked)" style="width:19px; height:19px; accent-color:#15803d; cursor:pointer;">
-        </div>
-      `).join('');
-    }
-
-    async function toggleUserSirTag(uid, checked) {
-      if (!userProfilesMap[uid]) return;
-      await runFirebaseProgressTask(checked ? 'Granting SIR Tag...' : 'Removing SIR Tag...', async () => {
-        userProfilesMap[uid].isTeacher = Boolean(checked);
-        userProfilesMap[uid].isSir = Boolean(checked);
-        await fetch(`${FIREBASE_URL}/UsersMap/${uid}/isTeacher.json`, { method: 'PUT', body: JSON.stringify(Boolean(checked)) });
-        await fetch(`${FIREBASE_URL}/UsersMap/${uid}/isSir.json`, { method: 'PUT', body: JSON.stringify(Boolean(checked)) });
-      });
-      renderGiveSirTagList();
-      showToast(checked ? 'SIR Tag Added!' : 'SIR Tag Removed!');
-    }
-
-    /* 5. Group Chat (MR HTML style, long-press multi-select + auto-disable on last unselect, confirm + 0-100% progress, + photo) */
-    function deduplicateChatMessages(arr) {
-      const seenIds = new Set();
-      const out = [];
-      (arr || []).forEach(m => {
-        if (!m) return;
-        const key = m.msgId || `${m.senderId}_${m.timestamp}_${m.text || ''}_${m.imageUrl || ''}`;
-        if (seenIds.has(key)) return;
-        seenIds.add(key);
-        out.push(m);
-      });
-      out.sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
-      return out;
-    }
-
-    function setReplyMessage(msgId, senderName, text) {
-      replyingToMsg = { msgId, senderName, text };
-      document.getElementById('reply-preview-text').innerText = `Replying to ${senderName}: ${text || '[Photo]'}`;
-      document.getElementById('reply-preview-box').style.display = 'flex';
-      document.getElementById('chat-input-msg').focus();
-    }
-
-    function cancelReplyMessage() {
-      replyingToMsg = null;
-      document.getElementById('reply-preview-box').style.display = 'none';
-    }
-
-    function handleChatKeyPress(e) {
-      if (e.key === 'Enter') sendAdminMessage();
-    }
-
-    async function sendAdminMessage(imageUrl = null) {
-      const input = document.getElementById('chat-input-msg');
-      const text = input.value.trim();
-      if (!text && !imageUrl) return;
-
-      const msgObj = {
-        msgId: 'msg_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
-        senderId: adminUser.id,
-        senderName: adminUser.name,
-        text: text,
-        imageUrl: imageUrl || null,
-        isAdmin: true,
-        isTeacher: false,
-        timestamp: Date.now(),
-        replyTo: replyingToMsg ? { ...replyingToMsg } : null
-      };
-
-      cancelReplyMessage();
-      input.value = '';
-      currentChatList = deduplicateChatMessages([...currentChatList, msgObj]);
-      lastRenderedChatSignature = '';
-      renderChatMessages(currentChatList);
-      scrollChatToBottom();
-
-      await fetch(`${FIREBASE_URL}/GlobalChat.json`, { method: 'PUT', body: JSON.stringify(currentChatList) });
-    }
-
-    async function handleAdminChatPhotoSelected(ev) {
-      const file = ev.target.files[0];
-      ev.target.value = '';
-      if (!file) return;
-      if (!file.type.startsWith('image/')) { showToast('Select an image file'); return; }
-
-      const uploadedUrl = await runFirebaseProgressTask('Uploading Photo...', async () => {
-        return await uploadFileToCloudinary(file);
-      });
-      await sendAdminMessage(uploadedUrl);
-      showToast('Photo Sent!');
-    }
-
-    function toggleChatMsgSelection(msgId) {
-      if (!msgId) return;
-      if (selectedMessageIds.has(msgId)) {
-        selectedMessageIds.delete(msgId);
-      } else {
-        selectedMessageIds.add(msgId);
-      }
-      if (selectedMessageIds.size === 0) {
-        isChatSelectMode = false;
-      }
-      updateChatSideActionBar();
-      lastRenderedChatSignature = '';
-      renderChatMessages(currentChatList);
-    }
-
-    function updateChatSideActionBar() {
-      const bar = document.getElementById('chat-side-action-bar');
-      const lbl = document.getElementById('chat-sel-count-label');
-      if (!bar || !lbl) return;
-      if (isChatSelectMode && selectedMessageIds.size > 0) {
-        lbl.innerText = `${selectedMessageIds.size} sel`;
-        bar.style.display = 'flex';
-      } else {
-        bar.style.display = 'none';
-      }
-    }
-
-    function promptConfirmChatAction(actionType) {
-      if (!selectedMessageIds.size) return;
-      const titleEl = document.getElementById('confirm-modal-title');
-      const descEl = document.getElementById('confirm-modal-desc');
-
-      if (actionType === 'delete') {
-        titleEl.innerText = 'Delete Messages?';
-        descEl.innerText = `Delete ${selectedMessageIds.size} selected message(s) from Firebase?`;
-        pendingConfirmAction = async () => {
-          await runFirebaseProgressTask('Deleting Messages...', async () => {
-            const nextList = currentChatList.filter(m => !selectedMessageIds.has(m.msgId));
-            await fetch(`${FIREBASE_URL}/GlobalChat.json`, { method: 'PUT', body: JSON.stringify(nextList) });
-            currentChatList = nextList;
-            selectedMessageIds.clear();
-            isChatSelectMode = false;
-          });
-          updateChatSideActionBar();
-          lastRenderedChatSignature = '';
-          renderChatMessages(currentChatList);
-          showToast('Messages Deleted!');
-        };
-      } else {
-        const senderIds = [...new Set(
-          currentChatList
-            .filter(m => selectedMessageIds.has(m.msgId) && m.senderId && m.senderId !== adminUser.id)
-            .map(m => m.senderId)
-        )];
-        if (!senderIds.length) { showToast('No student selected to block'); return; }
-        titleEl.innerText = 'Block Student(s)?';
-        descEl.innerText = `Block ${senderIds.length} selected student(s) in Firebase?`;
-        pendingConfirmAction = async () => {
-          await runFirebaseProgressTask('Updating Block Status...', async () => {
-            for (const uid of senderIds) {
-              if (userProfilesMap[uid]) {
-                userProfilesMap[uid].isBlocked = true;
-                await fetch(`${FIREBASE_URL}/UsersMap/${uid}/isBlocked.json`, { method: 'PUT', body: JSON.stringify(true) });
-              }
-            }
-            selectedMessageIds.clear();
-            isChatSelectMode = false;
-          });
-          updateChatSideActionBar();
-          lastRenderedChatSignature = '';
-          renderChatMessages(currentChatList);
-          showToast('Student(s) Blocked!');
-        };
-      }
-
-      document.getElementById('confirm-delete-modal').style.display = 'flex';
-    }
-
-    function renderChatMessages(messages) {
-      const container = document.getElementById('chat-messages-container');
-      if (!container) return;
-      container.innerHTML = '';
-
-      const list = deduplicateChatMessages(messages || []);
-      if (!list.length) {
-        container.innerHTML = '<div style="text-align:center; font-size:0.8rem; color:var(--text-muted); padding:24px;">No messages yet.</div>';
-        return;
-      }
-
-      list.forEach(msg => {
-        const isMy = msg.senderId === adminUser.id;
-        const uProf = userProfilesMap[msg.senderId] || {};
-        const senderIsSir = !isMy && isSirTagUser(msg.senderId, uProf);
-        const isSelected = selectedMessageIds.has(msg.msgId);
-
-        const dpUrl = isMy ? adminUser.dp : getUserDisplayDp(msg.senderId);
-        const nameLabel = isMy ? 'Ranjan Sir' : (uProf.name || msg.senderName || 'Student');
-        const sirBadge = senderIsSir ? `<span class="sir-badge-pill">SIR</span>` : '';
-
-        const msgDiv = document.createElement('div');
-        msgDiv.className = `chat-message ${isMy ? 'my-message' : 'other-message'}`;
-
-        const replyHtml = msg.replyTo
-          ? `<div style="background:rgba(0,0,0,0.08); padding:4px 8px; border-radius:8px; margin-bottom:4px; font-size:0.72rem; border-left:3px solid #15803d;">
-               <strong>${msg.replyTo.senderName}:</strong> ${msg.replyTo.text || '[Photo]'}
-             </div>`
-          : '';
-
-        const photoHtml = msg.imageUrl
-          ? `<img src="${msg.imageUrl}" class="chat-photo-thumb" onclick="openDiagramPhotoView('${msg.imageUrl}'); event.stopPropagation();">`
-          : '';
-
-        const textHtml = msg.text ? `<div>${msg.text}</div>` : '';
-
-        msgDiv.innerHTML = `
-          <img src="${dpUrl}" class="chat-avatar" onclick="openTopLayerProfile('${msg.senderId}'); event.stopPropagation();">
-          <div class="chat-bubble-wrapper">
-            <div class="chat-bubble ${senderIsSir ? 'sir-msg-bubble' : ''}" style="${isSelected ? 'border:2px solid #dc2626; background:rgba(239,68,68,0.18);' : ''}">
-              <div style="font-size:0.68rem; font-weight:800; opacity:0.85; margin-bottom:3px;">
-                ${nameLabel} ${sirBadge} ${isSelected ? '<i class="fa-solid fa-check" style="color:#dc2626;"></i>' : ''}
-              </div>
-              ${replyHtml}
-              ${photoHtml}
-              ${textHtml}
-            </div>
-          </div>
-        `;
-
-        const wrapper = msgDiv.querySelector('.chat-bubble-wrapper');
-        const bubble = msgDiv.querySelector('.chat-bubble');
-
-        let startX = 0;
-        let startY = 0;
-        let moved = false;
-        let swipeX = 0;
-
-        wrapper.addEventListener('touchstart', (e) => {
-          const t = e.touches[0];
-          startX = t.clientX;
-          startY = t.clientY;
-          moved = false;
-          swipeX = 0;
-          bubble.style.transition = 'none';
-
-          if (chatHoldTimer) clearTimeout(chatHoldTimer);
-          chatHoldTimer = setTimeout(() => {
-            if (!moved) {
-              isChatSelectMode = true;
-              toggleChatMsgSelection(msg.msgId);
-            }
-          }, 700);
-        }, { passive: true });
-
-        wrapper.addEventListener('touchmove', (e) => {
-          const t = e.touches[0];
-          const dx = t.clientX - startX;
-          const dy = t.clientY - startY;
-          if (Math.abs(dx) > 8 || Math.abs(dy) > 8) {
-            moved = true;
-            if (chatHoldTimer) clearTimeout(chatHoldTimer);
-          }
-          if (dx > 0 && Math.abs(dx) > Math.abs(dy)) {
-            swipeX = Math.min(dx, 95);
-            bubble.style.transform = `translateX(${swipeX}px)`;
-          } else {
-            swipeX = 0;
-            bubble.style.transform = 'translateX(0px)';
-          }
-        }, { passive: true });
-
-        wrapper.addEventListener('touchend', () => {
-          if (chatHoldTimer) clearTimeout(chatHoldTimer);
-          bubble.style.transition = 'transform 0.2s ease';
-          if (swipeX >= 75) {
-            setReplyMessage(msg.msgId, nameLabel, msg.text || '[Photo]');
-          }
-          bubble.style.transform = 'translateX(0px)';
-          swipeX = 0;
-        });
-
-        bubble.addEventListener('click', (e) => {
-          if (isChatSelectMode) {
-            e.stopPropagation();
-            toggleChatMsgSelection(msg.msgId);
-          }
-        });
-
-        bubble.addEventListener('contextmenu', (e) => {
-          e.preventDefault();
-          isChatSelectMode = true;
-          toggleChatMsgSelection(msg.msgId);
-        });
-
-        container.appendChild(msgDiv);
-      });
-    }
-
-    /* 6. Papers (HTML) + 12-Hr Minute-Hand Clock + Slide Panel + Text Grading Ring + Red Shake + Celebration */
-    let clockAmPm = 'AM';
-    let clockMinutesFromNow = 15;
-    let isDraggingClock = false;
-    let lastClockStep = null;
-
-    function openClockTimerModal() {
-      playUiSound(560, 0.06, 'sine');
-      const now = new Date();
-      const hrs24 = now.getHours();
-      const mins = now.getMinutes();
-      clockAmPm = hrs24 >= 12 ? 'PM' : 'AM';
-      setClockAmPm(clockAmPm);
-
-      const typedMins = parseInt(document.getElementById('paper-time-limit').value, 10) || 15;
-      clockMinutesFromNow = Math.max(1, typedMins);
-
-      const targetDate = new Date(now.getTime() + clockMinutesFromNow * 60000);
-      const tHrs24 = targetDate.getHours();
-      clockAmPm = tHrs24 >= 12 ? 'PM' : 'AM';
-      setClockAmPm(clockAmPm);
-
-      document.getElementById('clock-live-now-label').innerText =
-        `Now: ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
-
-      drawClockDial(targetDate.getHours() % 12, targetDate.getMinutes());
-      document.getElementById('clock-timer-modal').style.display = 'flex';
-    }
-
-    function closeClockTimerModal() {
-      document.getElementById('clock-timer-modal').style.display = 'none';
-    }
-
-    function setClockAmPm(ampm) {
-      clockAmPm = ampm;
-      document.getElementById('btn-ampm-am').classList.toggle('active', ampm === 'AM');
-      document.getElementById('btn-ampm-pm').classList.toggle('active', ampm === 'PM');
-      recomputeMinutesFromCurrentClock();
-    }
-
-    let currentClockHour12 = 12;
-    let currentClockMin = 0;
-
-    function drawClockDial(hour12, minVal) {
-      currentClockHour12 = ((hour12 % 12) + 12) % 12;
-      currentClockMin = ((minVal % 60) + 60) % 60;
-
-      const canvas = document.getElementById('clock-dial-canvas');
-      const ctx = canvas.getContext('2d');
-      const cx = canvas.width / 2;
-      const cy = canvas.height / 2;
-      const r = 92;
-
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      // Hour ticks & numbers
-      for (let h = 1; h <= 12; h++) {
-        const ang = (h * 30 - 90) * (Math.PI / 180);
-        const tx = cx + Math.cos(ang) * (r - 16);
-        const ty = cy + Math.sin(ang) * (r - 16);
-        ctx.fillStyle = '#1f3a2b';
-        ctx.font = 'bold 12px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(String(h), tx, ty);
-      }
-
-      // Hour hand (moves automatically as minute hand turns)
-      const totalHours = (currentClockHour12 === 0 ? 12 : currentClockHour12) + currentClockMin / 60;
-      const hAng = (totalHours * 30 - 90) * (Math.PI / 180);
-      ctx.beginPath();
-      ctx.moveTo(cx, cy);
-      ctx.lineTo(cx + Math.cos(hAng) * (r * 0.48), cy + Math.sin(hAng) * (r * 0.48));
-      ctx.strokeStyle = '#1f3a2b';
-      ctx.lineWidth = 4;
-      ctx.lineCap = 'round';
-      ctx.stroke();
-
-      // Minute hand (draggable)
-      const mAng = (currentClockMin * 6 - 90) * (Math.PI / 180);
-      ctx.beginPath();
-      ctx.moveTo(cx, cy);
-      ctx.lineTo(cx + Math.cos(mAng) * (r * 0.76), cy + Math.sin(mAng) * (r * 0.76));
-      ctx.strokeStyle = '#15803d';
-      ctx.lineWidth = 3;
-      ctx.lineCap = 'round';
-      ctx.stroke();
-
-      // Center cap
-      ctx.beginPath();
-      ctx.arc(cx, cy, 5, 0, Math.PI * 2);
-      ctx.fillStyle = '#15803d';
-      ctx.fill();
-
-      const dispHour = currentClockHour12 === 0 ? 12 : currentClockHour12;
-      document.getElementById('clock-selected-time-display').innerText =
-        `${String(dispHour).padStart(2, '0')}:${String(currentClockMin).padStart(2, '0')}`;
-      recomputeMinutesFromCurrentClock();
-    }
-
-    function recomputeMinutesFromCurrentClock() {
-      const now = new Date();
-      let targetHr24 = currentClockHour12 % 12;
-      if (clockAmPm === 'PM') targetHr24 += 12;
-
-      const targetDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), targetHr24, currentClockMin, 0);
-      if (targetDate.getTime() <= now.getTime()) {
-        targetDate.setDate(targetDate.getDate() + 1);
-      }
-      const diffMins = Math.max(1, Math.round((targetDate.getTime() - now.getTime()) / 60000));
-      clockMinutesFromNow = diffMins;
-      const prevEl = document.getElementById('clock-calc-mins-preview');
-      if (prevEl) prevEl.innerText = `Calculated Timer: ${diffMins} min`;
-    }
-
-    (function initClockPointerEvents() {
-      const canvas = document.getElementById('clock-dial-canvas');
-      if (!canvas) return;
-
-      function updateFromClientPos(clientX, clientY) {
-        const rect = canvas.getBoundingClientRect();
-        const cx = rect.left + rect.width / 2;
-        const cy = rect.top + rect.height / 2;
-        const dx = clientX - cx;
-        const dy = clientY - cy;
-        let deg = (Math.atan2(dy, dx) * 180) / Math.PI + 90;
-        if (deg < 0) deg += 360;
-        const newMin = Math.round(deg / 6) % 60;
-
-        if (newMin !== currentClockMin) {
-          // Detect crossing 12 (0 min) to advance/step hour hand automatically
-          if (currentClockMin > 45 && newMin < 15) {
-            currentClockHour12 = (currentClockHour12 + 1) % 12;
-          } else if (currentClockMin < 15 && newMin > 45) {
-            currentClockHour12 = (currentClockHour12 + 11) % 12;
-          }
-
-          if (lastClockStep !== newMin) {
-            lastClockStep = newMin;
-            playUiSound(880, 0.025, 'square'); // crisp khat-tick
-          }
-          drawClockDial(currentClockHour12, newMin);
-        }
-      }
-
-      canvas.addEventListener('mousedown', (e) => { isDraggingClock = true; updateFromClientPos(e.clientX, e.clientY); });
-      window.addEventListener('mousemove', (e) => { if (isDraggingClock) updateFromClientPos(e.clientX, e.clientY); });
-      window.addEventListener('mouseup', () => { isDraggingClock = false; });
-
-      canvas.addEventListener('touchstart', (e) => {
-        isDraggingClock = true;
-        const t = e.touches[0];
-        updateFromClientPos(t.clientX, t.clientY);
-      }, { passive: true });
-      canvas.addEventListener('touchmove', (e) => {
-        if (!isDraggingClock) return;
-        const t = e.touches[0];
-        updateFromClientPos(t.clientX, t.clientY);
-        e.preventDefault();
-      }, { passive: false });
-      canvas.addEventListener('touchend', () => { isDraggingClock = false; });
-    })();
-
-    function applyClockTimerToInput() {
-      recomputeMinutesFromCurrentClock();
-      document.getElementById('paper-time-limit').value = clockMinutesFromNow;
-      closeClockTimerModal();
-      showToast(`Timer set to ${clockMinutesFromNow} minutes`);
-    }
-
-    async function postPaperSet() {
-      const title = document.getElementById('paper-title-input').value.trim();
-      const timeLimitMin = parseInt(document.getElementById('paper-time-limit').value.trim(), 10) || 15;
-      const htmlCode = document.getElementById('paper-html-input').value.trim();
-      if (!title || !htmlCode) { showToast('Title and HTML code required'); return; }
-
-      const parser = new DOMParser();
-      const doc = parser.parseFromString(htmlCode, 'text/html');
-      const questionDivs = doc.querySelectorAll('.question-block');
-      if (!questionDivs.length) { showToast('Invalid HTML! No .question-block found.'); return; }
-
-      const parsedQuestions = [];
-      questionDivs.forEach((qBlock, qIdx) => {
-        const qTextEl = qBlock.querySelector('.q-text');
-        const optEls = qBlock.querySelectorAll('.q-opt');
-        const qType = qBlock.getAttribute('data-type') || 'mcq';
-        const correctIdx = parseInt(qBlock.getAttribute('data-correct'), 10) || 0;
-        if (qTextEl && optEls.length >= 1) {
-          const optsArr = [];
-          optEls.forEach(opt => optsArr.push(opt.innerText.trim()));
-          parsedQuestions.push({
-            id: 'pq_' + Date.now() + '_' + qIdx,
-            question: qTextEl.innerText.trim(),
-            type: qType,
-            options: optsArr,
-            correctIndex: correctIdx,
-            diagramUrl: "",
-            responses: {}
-          });
-        }
-      });
-
-      if (!parsedQuestions.length) { showToast('Could not parse valid questions.'); return; }
-
-      await runFirebaseProgressTask('Publishing Paper Set...', async () => {
-        const now = Date.now();
-        const paperObj = {
-          id: 'paper_' + Date.now(),
-          title,
-          timeLimit: timeLimitMin,
-          createdAt: now,
-          expiresAt: now + timeLimitMin * 60000,
-          isAnswersDisabled: false,
-          isPublished: false,
-          questions: parsedQuestions,
-          paperSubmissions: {}
-        };
-        const nextPapers = [paperObj, ...papersList];
-        await fetch(`${FIREBASE_URL}/Papers.json`, { method: 'PUT', body: JSON.stringify(nextPapers) });
-        papersList = nextPapers;
-      });
-
-      document.getElementById('paper-title-input').value = '';
-      document.getElementById('paper-html-input').value = '';
-      renderPapersList();
-      showToast('Paper Set Published!');
-    }
-
-    function togglePaperSlidePanel(paperId) {
-      const track = document.getElementById('paper-slide-track-' + paperId);
-      if (track) {
-        track.classList.toggle('slid-to-students');
-      }
-    }
-
-    /* Diagram + upload (full photo preview, no circle frame) */
-    function openAdminDiagramModal(paperId, qIdx) {
-      activeDiagramPaperId = paperId;
-      activeDiagramQIdx = qIdx;
-      selectedDiagramFile = null;
-
-      const paper = papersList.find(p => p.id === paperId);
-      const q = paper ? paper.questions[qIdx] : null;
-      const previewWrap = document.getElementById('diagram-full-preview-wrap');
-      const previewImg = document.getElementById('diagram-full-preview-img');
-
-      if (q && q.diagramUrl) {
-        previewImg.src = q.diagramUrl;
-        previewWrap.style.display = 'block';
-      } else {
-        previewImg.src = '';
-        previewWrap.style.display = 'none';
-      }
-      document.getElementById('admin-diagram-modal').style.display = 'flex';
-    }
-
-    function closeAdminDiagramModal() {
-      document.getElementById('admin-diagram-modal').style.display = 'none';
-      activeDiagramPaperId = null;
-      activeDiagramQIdx = null;
-      selectedDiagramFile = null;
-    }
-
-    function handleDiagramFileSelected(ev) {
-      const file = ev.target.files[0];
-      ev.target.value = '';
-      if (!file) return;
-      if (!file.type.startsWith('image/')) { showToast('Choose photo only'); return; }
-      selectedDiagramFile = file;
-
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        document.getElementById('diagram-full-preview-img').src = e.target.result;
-        document.getElementById('diagram-full-preview-wrap').style.display = 'block';
-      };
-      reader.readAsDataURL(file);
-    }
-
-    async function uploadAndSaveDiagramPhoto() {
-      if (!selectedDiagramFile || !activeDiagramPaperId) {
-        showToast('Select a photo first');
-        return;
-      }
-      const pId = activeDiagramPaperId;
-      const qIdx = activeDiagramQIdx;
-      const fileToSend = selectedDiagramFile;
-
-      const secureUrl = await runFirebaseProgressTask('Uploading Diagram...', async () => {
-        const url = await uploadFileToCloudinary(fileToSend);
-        const paper = papersList.find(p => p.id === pId);
-        if (paper && paper.questions[qIdx]) {
-          paper.questions[qIdx].diagramUrl = url;
-          await fetch(`${FIREBASE_URL}/Papers.json`, { method: 'PUT', body: JSON.stringify(papersList) });
-        }
-        return url;
-      });
-
-      closeAdminDiagramModal();
-      renderPapersList();
-      showToast('Diagram Uploaded!');
-      openDiagramPhotoView(secureUrl);
-    }
-
-    function openDiagramPhotoView(url) {
-      if (!url) return;
-      document.getElementById('diagram-photo-view-img').src = url;
-      document.getElementById('diagram-photo-view-modal').style.display = 'flex';
-    }
-
-    function closeDiagramPhotoViewModal() {
-      document.getElementById('diagram-photo-view-modal').style.display = 'none';
-    }
-
-    /* Grading logic & validation */
-    function isTextResponseApproved(respVal) {
-      return Boolean(respVal && typeof respVal === 'object' && (respVal.status === 'CORRECT_TEXT' || respVal.status === 'WRONG_TEXT'));
-    }
-
-    function getPaperSubmittedStudentIds(paper) {
-      const uids = new Set(Object.keys((paper && paper.paperSubmissions) || {}));
-      (paper.questions || []).forEach(q => {
-        if (q && q.responses) Object.keys(q.responses).forEach(uid => uids.add(uid));
-      });
-      return [...uids];
-    }
-
-    function hasUngradedTextForStudent(paper, uid) {
-      return (paper.questions || []).some(q => {
-        if (q.type !== 'text') return false;
-        const r = q.responses ? q.responses[uid] : undefined;
-        if (r === undefined || r === null) return false;
-        return !isTextResponseApproved(r);
-      });
-    }
-
-    function calculatePaperScoreForStudent(paper, uid) {
-      let total = 0;
-      (paper.questions || []).forEach(q => {
-        const r = q.responses ? q.responses[uid] : undefined;
-        if (r === undefined || r === null) return;
-        if (q.type === 'mcq') {
-          if (r === q.correctIndex) total += 1;
-        } else if (q.type === 'text') {
-          if (isTextResponseApproved(r)) {
-            total += (typeof r.score === 'number' ? r.score : 0);
-          }
-        }
-      });
-      return total;
-    }
-
-    let activeGradePaperId = null;
-    let activeGradeUid = null;
-
-    function openStudentPaperGradeModal(paperId, uid) {
-      const paper = papersList.find(p => p.id === paperId);
-      if (!paper) return;
-      activeGradePaperId = paperId;
-      activeGradeUid = uid;
-
-      const isLockedAfterPublish = Boolean(paper.isPublished);
-      document.getElementById('spg-avatar').src = getUserDisplayDp(uid);
-      document.getElementById('spg-student-name').innerText = getUserDisplayName(uid);
-      document.getElementById('spg-paper-title').innerText = paper.title;
-
-      const box = document.getElementById('spg-questions-container');
-      box.innerHTML = '';
-
-      paper.questions.forEach((q, qIdx) => {
-        const r = q.responses ? q.responses[uid] : undefined;
-
-        if (q.type === 'text') {
-          const ansStr = (typeof r === 'object' && r !== null) ? (r.text || '') : (r || '');
-          const alreadyDone = isTextResponseApproved(r);
-          const existingPts = (typeof r === 'object' && r !== null && typeof r.score === 'number') ? r.score : '';
-          const disabledAttr = (alreadyDone || isLockedAfterPublish) ? 'disabled' : '';
-
-          box.innerHTML += `
-            <div style="background:rgba(255,255,255,0.65); padding:10px 12px; border-radius:16px; border:1px solid var(--card-border); margin-bottom:10px;">
-              <div style="font-size:0.82rem; font-weight:800; margin-bottom:4px;">Q${qIdx + 1}. ${q.question}</div>
-              <div style="font-size:0.78rem; background:#fff; padding:8px 10px; border-radius:10px; margin-bottom:8px;">${ansStr || '(Blank)'}</div>
-              <div style="display:flex; align-items:center; gap:8px;">
-                <input id="grade-num-${qIdx}" type="number" class="input-field" value="${existingPts}" placeholder="+ / 0 / -" ${disabledAttr} style="width:92px; padding:8px; font-size:0.82rem;">
-                <button id="grade-btn-${qIdx}" type="button" class="btn-submit ${disabledAttr ? 'btn-disabled-publish' : ''}" ${disabledAttr} style="width:auto; padding:8px 12px; font-size:0.76rem;" onclick="approveTextQuestionWithRing(${qIdx})">
-                  ${alreadyDone ? 'Approved' : 'Approve'}
-                </button>
-                <div id="grade-ring-${qIdx}" class="inline-ring-wrap" style="display:none;">
-                  <svg width="34" height="34" viewBox="0 0 36 36">
-                    <circle cx="18" cy="18" r="14" fill="none" stroke="rgba(21,128,61,0.2)" stroke-width="3.5"></circle>
-                    <circle id="grade-ring-circle-${qIdx}" cx="18" cy="18" r="14" fill="none" stroke="#15803d" stroke-width="3.5" stroke-dasharray="88" stroke-dashoffset="88" stroke-linecap="round" transform="rotate(-90 18 18)"></circle>
-                  </svg>
-                  <span id="grade-ring-pct-${qIdx}" class="inline-ring-pct">0%</span>
-                </div>
-              </div>
-            </div>
-          `;
-        } else {
-          const picked = (r !== undefined && r !== null && q.options[r] !== undefined) ? q.options[r] : 'Not answered';
-          const ok = r === q.correctIndex;
-          box.innerHTML += `
-            <div style="background:rgba(255,255,255,0.5); padding:10px 12px; border-radius:16px; border:1px solid var(--card-border); margin-bottom:10px;">
-              <div style="font-size:0.82rem; font-weight:800; margin-bottom:4px;">Q${qIdx + 1}. ${q.question}</div>
-              <div style="font-size:0.76rem; font-weight:700; color:${ok ? '#15803d' : '#b91c1c'};">Answer: ${picked} ${ok ? '✓' : '✕'}</div>
-            </div>
-          `;
-        }
-      });
-
-      document.getElementById('student-paper-grade-modal').style.display = 'flex';
-    }
-
-    function closeStudentPaperGradeModal() {
-      document.getElementById('student-paper-grade-modal').style.display = 'none';
-      activeGradePaperId = null;
-      activeGradeUid = null;
-    }
-
-    /* Non-blocking inline circular ring progress while syncing to Firebase */
-    async function approveTextQuestionWithRing(qIdx) {
-      if (!activeGradePaperId || !activeGradeUid) return;
-      const paper = papersList.find(p => p.id === activeGradePaperId);
-      if (!paper || paper.isPublished) return;
-
-      const q = paper.questions[qIdx];
-      const numInput = document.getElementById('grade-num-' + qIdx);
-      const btnEl = document.getElementById('grade-btn-' + qIdx);
-      const ringWrap = document.getElementById('grade-ring-' + qIdx);
-      const ringCircle = document.getElementById('grade-ring-circle-' + qIdx);
-      const ringPct = document.getElementById('grade-ring-pct-' + qIdx);
-
-      const rawVal = numInput.value.trim();
-      if (rawVal === '' || isNaN(Number(rawVal))) {
-        numInput.classList.remove('red-shake-alert');
-        void numInput.offsetWidth;
-        numInput.classList.add('red-shake-alert');
-        showToast('Enter a number (-, 0, or +)');
-        return;
-      }
-
-      const scoreNum = Number(rawVal);
-      numInput.disabled = true;
-      btnEl.disabled = true;
-      btnEl.classList.add('btn-disabled-publish');
-      btnEl.innerText = 'Approved';
-
-      ringWrap.style.display = 'inline-flex';
-      const totalLen = 88;
-      const setRing = (p) => {
-        ringPct.innerText = p + '%';
-        ringCircle.style.strokeDashoffset = String(Math.round(totalLen - (p / 100) * totalLen));
-      };
-
-      setRing(25);
-      q.responses = q.responses || {};
-      const existingAnsText = typeof q.responses[activeGradeUid] === 'object' ? (q.responses[activeGradeUid].text || '') : (q.responses[activeGradeUid] || '');
-      q.responses[activeGradeUid] = {
-        text: existingAnsText,
-        status: 'CORRECT_TEXT',
-        score: scoreNum
-      };
-
-      try {
-        setRing(65);
-        await fetch(`${FIREBASE_URL}/Papers.json`, { method: 'PUT', body: JSON.stringify(papersList) });
-        await fetch(`${FIREBASE_URL}/Papers.json?shallow=true`);
-        setRing(100);
-        renderPapersList();
-      } catch (e) {
-        showToast('Sync retry pending');
-      }
-    }
-
-    async function togglePaperDisableAnswers(paperId) {
-      const paper = papersList.find(p => p.id === paperId);
-      if (!paper) return;
-      const nextLock = !paper.isAnswersDisabled;
-      await runFirebaseProgressTask(nextLock ? 'Locking Paper...' : 'Unlocking Paper...', async () => {
-        paper.isAnswersDisabled = nextLock;
-        await fetch(`${FIREBASE_URL}/Papers.json`, { method: 'PUT', body: JSON.stringify(papersList) });
-      });
-      renderPapersList();
-      showToast(nextLock ? 'Paper Locked!' : 'Paper Unlocked!');
-    }
-
-    function openPublishResultModal(paperId) {
-      const paper = papersList.find(p => p.id === paperId);
-      if (!paper) return;
-
-      const studentIds = getPaperSubmittedStudentIds(paper);
-      const ungradedIds = studentIds.filter(uid => hasUngradedTextForStudent(paper, uid));
-
-      if (ungradedIds.length > 0) {
-        const track = document.getElementById('paper-slide-track-' + paperId);
-        if (track && !track.classList.contains('slid-to-students')) {
-          track.classList.add('slid-to-students');
-        }
-        ungradedIds.forEach(uid => {
-          const cardEl = document.getElementById(`sub-student-card-${paperId}-${uid}`);
-          if (cardEl) {
-            cardEl.classList.remove('red-shake-alert');
-            void cardEl.offsetWidth;
-            cardEl.classList.add('red-shake-alert');
-          }
-        });
-        showToast('Approve all text answers first!');
-        return;
-      }
-
-      publishingPaperId = paperId;
-      const listBox = document.getElementById('publish-result-list-container');
-      const confirmBtn = document.getElementById('btn-confirm-publish-final');
-
-      if (paper.isPublished) {
-        confirmBtn.disabled = true;
-        confirmBtn.classList.add('btn-disabled-publish');
-        confirmBtn.innerText = 'Published';
-      } else {
-        confirmBtn.disabled = false;
-        confirmBtn.classList.remove('btn-disabled-publish');
-        confirmBtn.innerText = 'Publish Now';
-      }
-
-      const ranked = studentIds
-        .map(uid => ({ uid, pts: calculatePaperScoreForStudent(paper, uid) }))
-        .sort((a, b) => b.pts - a.pts);
-
-      listBox.innerHTML = ranked.length
-        ? ranked.map((r, idx) => `
-            <div class="seen-list-item">
-              <span style="font-weight:800; width:24px;">#${idx + 1}</span>
-              <img src="${getUserDisplayDp(r.uid)}" class="seen-list-avatar">
-              <div style="flex:1; font-weight:800; font-size:0.84rem;">${getUserDisplayName(r.uid)}</div>
-              <div style="font-weight:800; color:#15803d;">${r.pts} pts</div>
-            </div>
-          `).join('')
-        : `<div style="text-align:center; padding:14px; font-size:0.8rem; color:var(--text-muted);">No submissions yet.</div>`;
-
-      document.getElementById('publish-result-modal').style.display = 'flex';
-    }
-
-    function closePublishResultModal() {
-      document.getElementById('publish-result-modal').style.display = 'none';
-      publishingPaperId = null;
-    }
-
-    async function confirmPublishResultFinal() {
-      if (!publishingPaperId) return;
-      const paper = papersList.find(p => p.id === publishingPaperId);
-      if (!paper || paper.isPublished) return;
-
-      await runFirebaseProgressTask('Publishing Result...', async () => {
-        paper.isPublished = true;
-        paper.isAnswersDisabled = true;
-        paper.paperSubmissions = paper.paperSubmissions || {};
-
-        const studentIds = getPaperSubmittedStudentIds(paper);
-        studentIds.forEach(uid => {
-          const earnedPoints = calculatePaperScoreForStudent(paper, uid);
-          paper.paperSubmissions[uid] = {
-            submittedAt: Date.now(),
-            earnedPoints
-          };
-          if (userProfilesMap[uid]) {
-            userProfilesMap[uid].score = (userProfilesMap[uid].score || 0) + earnedPoints;
-          }
-        });
-
-        await fetch(`${FIREBASE_URL}/Papers.json`, { method: 'PUT', body: JSON.stringify(papersList) });
-        await fetch(`${FIREBASE_URL}/UsersMap.json`, { method: 'PUT', body: JSON.stringify(userProfilesMap) });
-      });
-
-      playUiSound(780, 0.12, 'triangle');
-      spawnPopConfetti(document.getElementById('publish-celebration-layer'), 22);
-      const confirmBtn = document.getElementById('btn-confirm-publish-final');
-      confirmBtn.disabled = true;
-      confirmBtn.classList.add('btn-disabled-publish');
-      confirmBtn.innerText = 'Published';
-      renderPapersList();
-      showToast('Result Published!');
-    }
-
-    async function deletePaperSet(paperId) {
-      const target = papersList.find(p => p.id === paperId);
-      await runFirebaseProgressTask('Deleting Paper Set...', async () => {
-        if (target && target.isPublished && target.paperSubmissions) {
-          for (const uid in target.paperSubmissions) {
-            const pts = target.paperSubmissions[uid].earnedPoints || 0;
-            if (userProfilesMap[uid]) {
-              userProfilesMap[uid].score = Math.max(0, (userProfilesMap[uid].score || 0) - pts);
-            }
-          }
-          await fetch(`${FIREBASE_URL}/UsersMap.json`, { method: 'PUT', body: JSON.stringify(userProfilesMap) });
-        }
-        papersList = papersList.filter(p => p.id !== paperId);
-        await fetch(`${FIREBASE_URL}/Papers.json`, { method: 'PUT', body: JSON.stringify(papersList) });
-      });
-      renderPapersList();
-      showToast('Paper Set Deleted!');
-    }
-
-    function renderPapersList() {
-      const container = document.getElementById('papers-list-container');
-      container.innerHTML = '';
-      if (!papersList.length) {
-        container.innerHTML = '<div class="card">No Paper Sets Published</div>';
-        return;
-      }
-
-      papersList.forEach(p => {
-        const studentIds = getPaperSubmittedStudentIds(p);
-        const isDisabled = Boolean(p.isAnswersDisabled);
-        const isPublished = Boolean(p.isPublished);
-
-        const qDiagRows = (p.questions || []).map((q, qIdx) => `
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; background:rgba(255,255,255,0.55); padding:8px 10px; border-radius:14px; border:1px solid var(--card-border); margin-bottom:8px;">
-            <div style="flex:1; font-size:0.8rem; font-weight:800;">Q${qIdx + 1}. ${q.question}</div>
-            <div style="display:flex; gap:6px; align-items:center;">
-              <button type="button" class="btn-submit btn-secondary" style="width:auto; margin:0; padding:6px 10px; font-size:0.75rem;" onclick="openAdminDiagramModal('${p.id}', ${qIdx})" title="Upload Diagram">
-                <i class="fa-solid fa-plus"></i>
-              </button>
-              ${q.diagramUrl ? `<button type="button" class="btn-submit btn-secondary" style="width:auto; margin:0; padding:6px 10px; font-size:0.75rem;" onclick="openDiagramPhotoView('${q.diagramUrl}')" title="View Diagram"><i class="fa-solid fa-image"></i></button>` : ''}
-            </div>
-          </div>
-        `).join('');
-
-        const studentsListHtml = studentIds.length
-          ? studentIds.map(uid => {
-              const pts = calculatePaperScoreForStudent(p, uid);
-              const needsGrade = hasUngradedTextForStudent(p, uid);
-              return `
-                <div id="sub-student-card-${p.id}-${uid}" class="seen-list-item" style="background:rgba(255,255,255,0.6); padding:8px 10px; border-radius:14px; margin-bottom:8px; border:1px solid var(--card-border);">
-                  <img src="${getUserDisplayDp(uid)}" class="seen-list-avatar" onclick="openTopLayerProfile('${uid}'); event.stopPropagation();">
-                  <div style="flex:1; cursor:pointer;" onclick="openStudentPaperGradeModal('${p.id}', '${uid}')">
-                    <div style="font-size:0.85rem; font-weight:800;">${getUserDisplayName(uid)} ${needsGrade ? '<span style="color:#dc2626;">• Pending</span>' : ''}</div>
-                    <div style="font-size:0.7rem; color:var(--text-muted);">Tap card to review & approve</div>
-                  </div>
-                  <div style="font-weight:800; font-size:0.82rem; color:#15803d;">${pts} pts</div>
-                </div>
-              `;
-            }).join('')
-          : `<div style="font-size:0.78rem; color:var(--text-muted); text-align:center; padding:14px;">No students submitted yet.</div>`;
-
-        container.innerHTML += `
-          <div class="card">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
-              <div style="flex:1;">
-                <h3 style="font-size:0.98rem; font-weight:800;">${p.title}</h3>
-                <div style="font-size:0.7rem; color:var(--text-muted);">Submissions: ${studentIds.length} • ${isPublished ? 'Published' : (isDisabled ? 'Locked' : 'Open')}</div>
-              </div>
-              <button type="button" class="btn-submit btn-secondary" style="width:auto; margin:0; padding:7px 11px; font-size:0.78rem;" onclick="togglePaperSlidePanel('${p.id}')" title="Slide Submitted Students">
-                <i class="fa-solid fa-users"></i>
-              </button>
-              <button type="button" class="btn-submit btn-danger" style="width:auto; margin:0; padding:7px 11px;" onclick="deletePaperSet('${p.id}')">
-                <i class="fa-solid fa-trash"></i>
-              </button>
-            </div>
-
-            <div class="paper-panel-viewport">
-              <div id="paper-slide-track-${p.id}" class="paper-panel-track">
-                <div class="paper-panel-page">
-                  <div>${qDiagRows}</div>
-                  <div style="display:flex; gap:8px; margin-top:10px;">
-                    <button type="button" class="btn-submit ${isDisabled ? 'btn-lock-red' : 'btn-lock-green'}" style="flex:1; padding:10px; font-size:0.8rem;" onclick="togglePaperDisableAnswers('${p.id}')">
-                      <i class="fa-solid ${isDisabled ? 'fa-lock' : 'fa-lock-open'}"></i> ${isDisabled ? 'Locked' : 'Unlocked'}
-                    </button>
-                    <button type="button" class="btn-submit ${isPublished ? 'btn-disabled-publish' : ''}" ${isPublished ? 'disabled' : ''} style="flex:1; padding:10px; font-size:0.8rem; background:rgba(59,130,246,0.25); color:#1d4ed8;" onclick="openPublishResultModal('${p.id}')">
-                      <i class="fa-solid fa-bullhorn"></i> ${isPublished ? 'Published' : 'Publish Result'}
-                    </button>
-                  </div>
-                </div>
-
-                <div class="paper-panel-page" style="padding-left:6px;">
-                  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                    <span style="font-size:0.8rem; font-weight:800;">Submitted Students</span>
-                    <button type="button" class="btn-submit btn-secondary" style="width:auto; margin:0; padding:4px 10px; font-size:0.7rem;" onclick="togglePaperSlidePanel('${p.id}')">
-                      <i class="fa-solid fa-arrow-left"></i> Back
-                    </button>
-                  </div>
-                  <div style="max-height:240px; overflow-y:auto;">${studentsListHtml}</div>
-                </div>
-              </div>
-            </div>
-          </div>
-        `;
-      });
-    }
-
-    /* 7. Rankings & Score Manager (+ / - delta only, score chain, complete profile removal) */
-    function openGlobalRankingsModal() {
-      const box = document.getElementById('rankings-list-container');
-      const usersArr = Object.keys(userProfilesMap)
-        .filter(uid => !isSirTagUser(uid, userProfilesMap[uid]))
-        .map(uid => ({
-          uid,
-          score: userProfilesMap[uid].score || 0
-        }))
-        .sort((a, b) => b.score - a.score);
-
-      box.innerHTML = usersArr.length
-        ? usersArr.map((u, idx) => `
-            <div class="seen-list-item"
-                 onmousedown="startRankHold('${u.uid}')"
-                 onmouseup="clearRankHold()"
-                 onmouseleave="clearRankHold()"
-                 ontouchstart="startRankHold('${u.uid}')"
-                 ontouchend="clearRankHold()"
-                 style="cursor:pointer;">
-              <span style="font-weight:800; width:24px;">#${idx + 1}</span>
-              <img src="${getUserDisplayDp(u.uid)}" class="seen-list-avatar">
-              <div style="flex:1; font-weight:800; font-size:0.86rem;">${getUserDisplayName(u.uid)}</div>
-              <div style="font-weight:800; color:#15803d;">${u.score} pts</div>
-            </div>
-          `).join('')
-        : `<div style="text-align:center; padding:14px; font-size:0.8rem; color:var(--text-muted);">No students found.</div>`;
-
-      document.getElementById('rankings-modal').style.display = 'flex';
-    }
-
-    function closeRankingsModal() {
-      document.getElementById('rankings-modal').style.display = 'none';
-    }
-
-    function startRankHold(uid) {
-      clearRankHold();
-      rankHoldTimer = setTimeout(() => openScoreManagerModal(uid), 650);
-    }
-
-    function clearRankHold() {
-      if (rankHoldTimer) {
-        clearTimeout(rankHoldTimer);
-        rankHoldTimer = null;
-      }
-    }
-
-    function openScoreManagerModal(uid) {
-      currentSelectedStudentUid = uid;
-      pendingScoreDelta = 0;
-      const u = userProfilesMap[uid];
-      if (!u) return;
-
-      document.getElementById('sm-dp').src = getUserDisplayDp(uid);
-      document.getElementById('sm-name').innerText = u.name || 'Student';
-      document.getElementById('sm-roll').innerText = `Roll: ${u.roll || 'N/A'}`;
-      document.getElementById('sm-delta-input').value = 1;
-      renderScoreManagerChain();
-      document.getElementById('score-manager-modal').style.display = 'flex';
-    }
-
-    function closeScoreManagerModal() {
-      document.getElementById('score-manager-modal').style.display = 'none';
-      currentSelectedStudentUid = null;
-      pendingScoreDelta = 0;
-    }
-
-    function applyScoreDelta(sign) {
-      const amt = Math.abs(parseInt(document.getElementById('sm-delta-input').value, 10) || 0);
-      pendingScoreDelta += sign * amt;
-      renderScoreManagerChain();
-    }
-
-    function renderScoreManagerChain() {
-      if (!currentSelectedStudentUid) return;
-      const b = getScoreBreakdown(currentSelectedStudentUid);
-      const totalAdj = b.adjustment + pendingScoreDelta;
-      const finalScore = b.baseScore + totalAdj;
-      const adjStr = totalAdj >= 0 ? `+${totalAdj}` : `${totalAdj}`;
-
-      document.getElementById('sm-score-chain-box').innerHTML = `
-        <div>Quiz: ${b.quizScore} + Paper: ${b.paperScore} = <strong>${b.baseScore}</strong></div>
-        <div style="margin-top:4px; color:${totalAdj < 0 ? '#b91c1c' : '#15803d'};">
-          Adjustment: <strong>${adjStr}</strong> → Final Score: <strong>${finalScore}</strong>
-        </div>
-      `;
-    }
-
-    async function saveStudentScore() {
-      if (!currentSelectedStudentUid || !userProfilesMap[currentSelectedStudentUid]) return;
-      const uid = currentSelectedStudentUid;
-      const b = getScoreBreakdown(uid);
-      const nextAdj = b.adjustment + pendingScoreDelta;
-      const nextFinal = b.baseScore + nextAdj;
-
-      await runFirebaseProgressTask('Saving Score...', async () => {
-        userProfilesMap[uid].adminScoreAdj = nextAdj;
-        userProfilesMap[uid].score = nextFinal;
-        await fetch(`${FIREBASE_URL}/UsersMap/${uid}.json`, { method: 'PUT', body: JSON.stringify(userProfilesMap[uid]) });
-      });
-
-      pendingScoreDelta = 0;
-      renderScoreManagerChain();
-      openGlobalRankingsModal();
-      showToast('Score Saved!');
-    }
-
-    function confirmDeleteProfilePrompt() {
-      if (!currentSelectedStudentUid) return;
-      const uid = currentSelectedStudentUid;
-      document.getElementById('confirm-modal-title').innerText = 'Delete Profile?';
-      document.getElementById('confirm-modal-desc').innerText = 'Permanently remove this profile from Firebase?';
-
-      pendingConfirmAction = async () => {
-        await runFirebaseProgressTask('Deleting Profile...', async () => {
-          await fetch(`${FIREBASE_URL}/UsersMap/${uid}.json`, { method: 'DELETE' });
-          delete userProfilesMap[uid];
-        });
-        closeScoreManagerModal();
-        openGlobalRankingsModal();
-        showToast('Profile Deleted!');
-      };
-
-      document.getElementById('confirm-delete-modal').style.display = 'flex';
-    }
-
-    function closeConfirmDeleteModal() {
-      document.getElementById('confirm-delete-modal').style.display = 'none';
-      pendingConfirmAction = null;
-    }
-
-    async function executeConfirmAction() {
-      const fn = pendingConfirmAction;
-      closeConfirmDeleteModal();
-      if (typeof fn === 'function') await fn();
-    }
-
-    function closeModal() { closeTopLayerProfileModal(); }
-    function closeResponsesModal() { closeConnectedOverlay(true); }
-  </script>
-</body>
-</html>
+</div>
+<div id="blackout"></div>
+<div id="roleTag"></div>
+<div id="lt"></div><div id="lb"></div><div id="say"></div>
+<div id="top"><button data-go="0,20,0">बगीचा</button><button data-go="2,6,-.2">हमारी टेबल</button><button data-go="-18,4,0">घर</button></div>
+<div id="pad"><button id="f" aria-label="आगे">▲</button><button id="b" aria-label="पीछे">▼</button></div>
+<div id="act"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/objects/Reflector.js"></script>
+<script>
+const T=THREE,R=(a=0,b=1)=>a+Math.random()*(b-a),PI=Math.PI,col=h=>new T.Color(h);
+const ren=new T.WebGLRenderer({antialias:true});ren.setPixelRatio(Math.min(devicePixelRatio,1.5));ren.setSize(innerWidth,innerHeight);document.body.appendChild(ren.domElement);
+const S=new T.Scene();S.fog=new T.FogExp2(0x1a2150,.0065);
+const cam=new T.PerspectiveCamera(innerWidth<innerHeight?72:58,innerWidth/innerHeight,.1,900);
+S.add(new T.HemisphereLight(0x9fb4ff,0x3a3550,.85));const moon=new T.DirectionalLight(0xbfd0ff,.55);moon.position.set(40,70,20);S.add(moon);
+const M=(c,o)=>new T.MeshLambertMaterial(Object.assign({color:c},o));
+function add(g,c,x,y,z,p=S,o){const m=new T.Mesh(g,c.isMaterial?c:M(c,o));m.position.set(x,y,z);p.add(m);return m}
+const box=(w,h,d,c,x,y,z,p)=>add(new T.BoxGeometry(w,h,d),c,x,y,z,p);
+const cyl=(a,b,h,c,x,y,z,p,n=12)=>add(new T.CylinderGeometry(a,b,h,n),c,x,y,z,p);
+const ball=(r,c,x,y,z,p,o)=>add(new T.SphereGeometry(r,12,10),c,x,y,z,p,o);
+const lit=c=>new T.MeshBasicMaterial({color:c});
+const dot=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'#fff');r.addColorStop(.25,'#fffa');r.addColorStop(1,'#fff0');g.fillStyle=r;g.fillRect(0,0,64,64);return new T.CanvasTexture(c)})();
+function glow(c,s,x,y,z,p=S){const m=new T.Sprite(new T.SpriteMaterial({map:dot,color:c,blending:T.AdditiveBlending,depthWrite:false}));m.scale.set(s,s,1);m.position.set(x,y,z);p.add(m);return m}
+const lamp=(c,i,d,x,y,z)=>{const l=new T.PointLight(c,i,d,2);l.position.set(x,y,z);S.add(l);return l};
+// sky, stars, moon
+add(new T.SphereGeometry(500,24,16),new T.ShaderMaterial({side:T.BackSide,fog:false,vertexShader:'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 p;void main(){float h=clamp(p.y/300.,0.,1.);vec3 c=mix(vec3(.25,.22,.45),vec3(.02,.03,.12),sqrt(h));gl_FragColor=vec4(c,1.);}'}),0,0,0);
+function points(n,fill,c,s,add_=true){const a=new Float32Array(n*3);for(let i=0;i<n;i++)a.set(fill(i),i*3);const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(a,3));const p=new T.Points(g,new T.PointsMaterial({map:dot,color:c,size:s,transparent:true,depthWrite:false,blending:add_?T.AdditiveBlending:T.NormalBlending}));p.frustumCulled=false;S.add(p);return p}
+points(1200,()=>{const a=R(0,6.28),h=R(.05,1),r=450*Math.sqrt(1-h*h);return[Math.cos(a)*r,450*h,Math.sin(a)*r]},0xffffff,2.4).material.fog=false;
+glow(0xaebcff,90,150,190,-330).material.fog=false;glow(0xfffbe8,32,150,190,-329).material.fog=false;
+// land, lake, mountains
+const LX=18,LZ=-12,LR=15;
+function H(x,z){const d=Math.hypot(x-LX,z-LZ);if(d<LR+2)return-2*Math.min(1,(LR+2-d)/4);
+ let h=0;const m=Math.max(0,Math.min(1,(-z-80)/45))*Math.max(0,1-Math.max(0,-z-135)/25);h+=m*(26+9*Math.sin(x*.045)+6*Math.sin(x*.13+2)+2*Math.sin(x*.37+z*.2));
+ const e=Math.max(0,Math.hypot(x,z)-75);return h+Math.min(e*.18,8)*(1+.5*Math.sin(x*.07)*Math.cos(z*.06))*(z>-135?1:0)}
+const tg=new T.PlaneGeometry(420,420,210,210);tg.rotateX(-PI/2);const P=tg.attributes.position,tc=[];
+for(let i=0;i<P.count;i++){const x=P.getX(i),z=P.getZ(i),h=H(x,z);P.setY(i,h);const c=col(h>17?0xc9d4f0:h>7&&z<-80?0x3c4266:0x1f4a2a).multiplyScalar(R(.88,1.1));tc.push(c.r,c.g,c.b)}
+tg.setAttribute('color',new T.Float32BufferAttribute(tc,3));tg.computeVertexNormals();add(tg,M(0xffffff,{vertexColors:true}),0,0,0);
+const water=new T.Reflector(new T.CircleGeometry(LR+1,64),{textureWidth:768,textureHeight:768,shader:{uniforms:{color:{value:null},tDiffuse:{value:null},textureMatrix:{value:null},t:{value:0}},
+vertexShader:'uniform mat4 textureMatrix;varying vec4 v;varying vec2 q;void main(){q=position.xy;v=textureMatrix*vec4(position,1.);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+fragmentShader:'uniform sampler2D tDiffuse;uniform float t;varying vec4 v;varying vec2 q;void main(){vec4 u=v;u.x+=(sin(q.y*2.3+t*1.6)+sin(q.x*3.7-t))*.004*u.w;u.y+=sin(q.x*1.9+t*1.2)*.005*u.w;vec3 c=texture2DProj(tDiffuse,u).rgb;gl_FragColor=vec4(c*.88+vec3(.015,.035,.09),1.);}'}});
+water.rotation.x=-PI/2;water.position.set(LX,-.25,LZ);S.add(water);
+for(let i=0;i<90;i++){const a=i/90*6.28,s=add(new T.DodecahedronGeometry(R(.3,.8)),0x6a6f86,LX+Math.cos(a)*(LR+.6),-.15,LZ+Math.sin(a)*(LR+.6));s.scale.y=.6}
+for(let i=0;i<22;i++){const x=LX+R(-10,10),z=LZ+R(-10,10);add(new T.CircleGeometry(R(.4,.8),14,.4,5.8),0x2f7a48,x,-.2,z).rotation.x=-PI/2;if(i%3==0){for(let k=0;k<8;k++){const p=ball(.14,0xff9ecb,x+Math.cos(k*.8)*.16,-.08,z+Math.sin(k*.8)*.16,S,{emissive:0x552038});p.scale.set(1,.6,1)}}}
+// flowers and grass
+function shape(build){const p=[],c=[];const tri=(a,b,d,k)=>{p.push(...a,...b,...d);for(let i=0;i<3;i++)c.push(k.r,k.g,k.b)};
+ const leaf=(a,y,len,w,rise,k,r0=0)=>{const q=(r,s,h)=>[Math.cos(a)*r-Math.sin(a)*s,y+h,Math.sin(a)*r+Math.cos(a)*s],o=q(r0,0,0),l=q(r0+len*.55,w,rise*.45),m=q(r0+len*.55,0,rise*.3),n=q(r0+len*.55,-w,rise*.45),e=q(r0+len,0,rise),d=k.clone().multiplyScalar(.75);tri(o,l,m,d);tri(o,m,n,d);tri(l,e,m,k);tri(m,e,n,k)};
+ build(leaf,tri);const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.computeVertexNormals();return g}
+const green=col(0x3f8a3a),U={t:{value:0}};
+function sway(m){m.onBeforeCompile=s=>{s.uniforms.t=U.t;s.vertexShader='uniform float t;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nfloat w=position.y*position.y*.12;transformed.x+=sin(t*1.5+instanceMatrix[3].x*.4+instanceMatrix[3].z*.3)*w;')};return m}
+const stem=(leaf,tri,h)=>{tri([-.015,0,0],[.015,0,0],[0,h,0],green);tri([0,0,-.015],[0,0,.015],[0,h,0],green);for(let i=0;i<3;i++)leaf(i*2.3,h*(.15+i*.18),.26,.07,.12,green)};
+const rings=(leaf,y,list)=>list.forEach(([n,len,w,rise,c,off=0])=>{for(let i=0;i<n;i++)leaf(i/n*6.283+off,y,len,w,rise,col(c))});
+const kinds=[
+ [[8,.2,.1,.08,0xd8285a],[6,.14,.08,.13,0xf0467a,.5],[4,.08,.05,.14,0xff7a9c]],
+ [[14,.22,.035,.04,0xfff6ff],[8,.06,.03,.05,0xffc526]],
+ [[6,.14,.09,.25,0xff9a2e],[3,.11,.08,.24,0xffc04a,1]],
+ [[5,.19,.12,.08,0x8c6bff],[5,.07,.02,.1,0xffe27a,.6]],
+ [[6,.2,.08,.07,0xff8fd0],[6,.12,.06,.1,0xffd0ea,.5]]];
+const D=new T.Object3D(),HOUSE=(x,z)=>x>-25&&x<-11&&z>-14&&z<-2,free=(x,z)=>H(x,z)>-.05&&!HOUSE(x,z)&&Math.hypot(x-2,z-1)>2.6&&!(Math.abs(x+18)<1.6&&z>-3&&z<8)&&!(Math.abs(x)<1.3&&z>5);
+function scatter(g,n,r,s0,s1){const m=new T.InstancedMesh(g,sway(M(0xffffff,{vertexColors:true,side:T.DoubleSide,emissive:0x0c0a14})),n);for(let i=0;i<n;){const a=R(0,6.28),d=Math.sqrt(R())*r,x=Math.cos(a)*d,z=Math.sin(a)*d;if(!free(x,z))continue;D.position.set(x,H(x,z),z);D.rotation.y=R(0,6);D.scale.setScalar(R(s0,s1));D.updateMatrix();m.setMatrixAt(i++,D.matrix)}m.frustumCulled=false;S.add(m)}
+kinds.forEach((k,i)=>{const h=.45+i*.06,g=shape((l,t)=>{stem(l,t,h);rings(l,h,k)});scatter(g,650,32,.8,1.5);scatter(g,400,80,1,1.7)});
+scatter(shape((l,t)=>{for(let i=0;i<7;i++){const x=R(-.15,.15),z=R(-.15,.15),h=R(.2,.45);t([x-.02,0,z],[x+.02,0,z],[x+R(-.1,.1),h,z+R(-.1,.1)],col(0x3d8c45))}}),9000,62,.7,1.3);
+for(let z=6;z<30;z+=1.1)add(new T.CircleGeometry(R(.5,.65),7),0x8d86a0,R(-.2,.2),.03,z).rotation.x=-PI/2;
+// table for two
+const TB=new T.Group();TB.position.set(2,0,1);S.add(TB);
+add(new T.CircleGeometry(2.5,32),0x9a7b8e,0,.04,0,TB).rotation.x=-PI/2;
+cyl(.08,.1,1,0x6b4a35,0,.5,0,TB);cyl(.45,.55,.08,0x6b4a35,0,.06,0,TB);cyl(.85,.85,.06,0xfff1f4,0,1.02,0,TB,32);cyl(.86,1,.35,0xf4b9c8,0,.84,0,TB,24).material.side=T.DoubleSide;
+for(const s of[-1,1]){const c=new T.Group();c.position.x=s*1.45;c.rotation.y=s>0?-PI/2:PI/2;TB.add(c);box(.75,.12,.72,0xf6e7d8,0,.6,0,c);box(.68,.08,.65,0xd9486c,0,.7,0,c);
+ for(const a of[-.32,.32]){for(const b of[-.3,.3])cyl(.04,.03,.58,0x8a6248,a,.29,b,c);cyl(.04,.04,.85,0x8a6248,a,1.05,-.33,c)}
+ for(const a of[-.16,.16])ball(.21,0xd9486c,a,1.36,-.33,c).scale.z=.35;add(new T.ConeGeometry(.34,.42,16),0xd9486c,0,1.14,-.33,c).scale.z=.22;c.children[c.children.length-1].rotation.x=PI;
+ cyl(.17,.17,.02,0xffffff,s*.5,1.07,0,TB);cyl(.08,.06,.14,0xfff8e8,s*.45,1.15,.25,TB);cyl(.03,.03,.3,0xfff3d0,s*.12,1.2,-.25,TB);glow(0xffb45a,.35,s*.12,1.42,-.25,TB)}
+cyl(.09,.13,.3,0x88c8e8,0,1.2,.1,TB);for(let i=0;i<6;i++)ball(.08,0xe02a55,R(-.14,.14),R(1.42,1.55),.1+R(-.1,.1),TB);
+lamp(0xffa860,1.3,9,2,2,1);
+for(let i=0;i<=30;i++){const a=i/30*PI,x=2+Math.cos(a)*2.7,y=Math.sin(a)*3.3;ball(.22,0x2f7a3a,x,y,-1.6);ball(.13,i%2?0xff7aa8:0xfff0f6,x+R(-.15,.15),y+R(-.1,.2),-1.4,S,{emissive:0x441828});if(i%3==0)glow(0xffd27a,.45,x,y-.2,-1.35)}
+// christmas tree
+const X=-6,Z=-17;cyl(.35,.45,1.4,0x5a3b28,X,.7,Z);
+for(let i=0;i<6;i++){const r=3.2-i*.45,y=1.9+i*.95;add(new T.ConeGeometry(r,1.7,20),0x1d6a45,X,y,Z);for(let k=0;k<16-i*2;k++){const a=k/(16-i*2)*6.28+i,x=X+Math.cos(a)*r*.86,z=Z+Math.sin(a)*r*.86;ball(.14,[0xff4466,0xffd24a,0x58c8ff,0xff8ae0][(k+i)%4],x,y-.68,z,S,{emissive:0x552222});if(k%2)glow(0xfff0b0,.55,x,y-.4,z)}}
+glow(0xffe066,2.6,X,8,Z);add(new T.OctahedronGeometry(.45),lit(0xffe680),X,7.8,Z);lamp(0xffc070,1.1,14,X,4,Z+3);
+for(let i=0;i<9;i++){const x=X+R(-3,3),z=Z+R(1.8,3.4),s=R(.4,.8);box(s,s,s,[0xd93a55,0x3a7bd9,0x8a4ad0][i%3],x,s/2,z);box(s*1.05,s*1.05,.1,0xffe27a,x,s/2,z)}
+// house
+const walls=[[-24.2,-23.8,-13,-3],[-12.2,-11.8,-13,-3],[-24,-12,-13.2,-12.8],[-24,-19.2,-3.2,-2.8],[-16.8,-12,-3.2,-2.8]];
+for(const[a,b,c,d]of walls)box(b-a,4.2,d-c,0xc99a72,(a+b)/2,2.1,(c+d)/2);
+box(2.4,1,.4,0xc99a72,-18,3.7,-3);box(12,.1,10,0x8a5a3c,-18,.05,-8);
+for(const s of[-1,1]){const r=box(7.6,.3,11.4,0x8a2f48,-18+s*3.2,5.9,-8);r.rotation.z=-s*.5;box(7.6,.14,11.5,0xe8eeff,-18+s*3.2,6.1,-8).rotation.z=-s*.5}
+for(const z of[-3,-13]){const sh=new T.Shape([new T.Vector2(-6,0),new T.Vector2(6,0),new T.Vector2(0,3.3)]);add(new T.ShapeGeometry(sh),M(0xc99a72,{side:T.DoubleSide}),-18,4.2,z)}
+for(const x of[-21.6,-14.4])for(const z of[-2.78,-3.22]){box(2,1.6,.04,lit(0xffd58a),x,2.2,z);box(.1,1.6,.08,0x5a3525,x,2.2,z);box(2,.1,.08,0x5a3525,x,2.2,z)}
+box(1,3,1,0x7a6a70,-21,7,-10);
+const door=new T.Group();door.position.set(-19.2,0,-3);S.add(door);
+const doorPanel=box(2.4,3.2,.18,0x6b3a24,1.2,1.6,0,door);
+const doorKnob1=ball(.11,0xffd36a,2.1,1.55,.16,door);
+const doorKnob2=ball(.11,0xffd36a,2.1,1.55,-.16,door);
+const doorWreath=add(new T.TorusGeometry(.42,.13,8,20),0x2f7a3a,1.2,2.4,.14,door);
+const doorParts=[doorPanel,doorKnob1,doorKnob2,doorWreath];
+// interior
+const solid=[[-23.8,-21.9,-10.5,-5.5],[-16,-12.2,-12.8,-10],[-20.3,-17.7,-12.8,-11.9]];
+box(1.3,.6,4.4,0x5868b0,-22.9,.5,-8);box(.4,1.5,4.4,0x48569a,-23.6,.9,-8);for(const z of[-10.3,-5.7])box(1.5,1,.4,0x48569a,-22.9,.6,z);for(const z of[-9.3,-6.7])ball(.45,0xffc4d4,-23.1,1.1,z).scale.x=.5;
+add(new T.CircleGeometry(2.4,32),0xb8506a,-19.5,.12,-8).rotation.x=-PI/2;cyl(.8,.8,.1,0x6b4a35,-20,.65,-8);cyl(.1,.15,.6,0x6b4a35,-20,.35,-8);cyl(.12,.1,.2,0xffffff,-20,.8,-8);
+box(2.6,2.2,.8,0x8a7478,-19,1.1,-12.5);box(1.5,1.2,.1,0x140a0a,-19,.7,-12.05);box(2.9,.2,1,0x5a3525,-19,2.25,-12.45);
+const fire=[0,1,2,3,4].map(i=>glow(i%2?0xff7a20:0xffc040,.8,-19.4+i*.2,.6,-11.95));const fl=lamp(0xff8a40,1.5,13,-19,1.4,-11);
+box(3.6,.6,2.6,0x7a5038,-14.1,.4,-11.4);box(3.4,.3,2.4,0xfff2f6,-14.1,.85,-11.4);box(2.3,.18,2.45,0xc85a80,-13.5,1.05,-11.4);for(const z of[-12,-10.8])ball(.45,0xffffff,-15.4,1.1,z).scale.y=.5;
+for(let i=0;i<3;i++){box(.1,1,1.2,0xfff0d0,-12.25,2.6,-9+i*1.8);box(.06,.75,.95,[0xff9ec4,0x8ac8ff,0xb8e08a][i],-12.32,2.6,-9+i*1.8)}
+glow(0xffd590,2,-18,3.6,-8);lamp(0xffd0a0,.9,12,-18,3.6,-7);
+// trees with lanterns
+const lg=shape(l=>{for(let i=0;i<60;i++){const a=R(0,6.28);l(a,R(-1.4,1.4),R(.5,.9),.25,R(-.3,.4),col([0x2e6a48,0x3c805a,0x245540][i%3]),R(0,1.6))}});
+const leafM=M(0xffffff,{vertexColors:true,side:T.DoubleSide});
+for(let i=0;i<48;i++){const a=i/48*6.28+R(-.05,.05),d=R(34,66),x=Math.cos(a)*d,z=Math.sin(a)*d*.95;if(Math.hypot(x-LX,z-LZ)<LR+3||(Math.abs(x)<5&&z>0))continue;const y=H(x,z);cyl(.25,.5,4.5,0x4a3428,x,y+2.2,z,S,7);
+ for(let k=0;k<3;k++)add(lg,leafM,x+R(-1,1),y+4.6+k*.9,z+R(-1,1)).scale.setScalar(1.5-k*.2);
+ const lx=x-Math.cos(a)*2,lz=z-Math.sin(a)*2;cyl(.015,.015,1.4,0x222222,lx,y+3.6,lz);box(.35,.45,.35,lit(0xffce70),lx,y+2.75,lz);glow(0xffa840,2.8,lx,y+2.75,lz)}
+// balloons behind the mountain + extra 360 surround balloons
+const balloons=[];
+function spawnBalloon(x,y,z,scale=1,v=1.8,delay=0){
+ const g=new T.Group(),c=[0xff5a7a,0xffb03a,0x7a8aff,0x4ad0b0,0xd070ff][Math.floor(R(0,5))];
+ ball(3,M(c,{emissive:col(c).multiplyScalar(.5),fog:false}),0,0,0,g).scale.y=1.2;
+ cyl(1.6,.6,2,M(0xffe0a0,{emissive:0x806030,fog:false}),0,-3.7,0,g);
+ box(1.1,.9,1.1,0x6a4428,0,-5.6,0,g);
+ glow(0xffb050,6,0,-4.3,0,g).material.fog=false;
+ g.scale.setScalar(scale);
+ g.userData={x,baseY:y,z,d:delay,v,phase:R(0,6.28)};
+ g.position.set(x,y,z);S.add(g);balloons.push(g);return g;
+}
+for(let i=0;i<28;i++){
+ const x=-130+i*9.5+R(-4,4),z=R(-240,-185);
+ spawnBalloon(x,0,z,1,R(1.4,2.4),6+i*2.2);
+}
+// particles
+const snow=points(1800,()=>[R(-60,60),R(0,30),R(-60,60)],0xffffff,.17,false);
+const fly=points(260,()=>[R(-35,35),R(.4,3),R(-35,35)],0xe8ff6a,.35);
+const up=points(220,()=>[0,-9,0],0xfff07a,.32),uv=Array.from({length:220},()=>[0,0,0,0]);let ui=0;
+const fw=[];function firework(wide=70,cx=null,cy=null,cz=null){const c=new T.Color().setHSL(R(),1,.65),x=cx??R(-wide,wide),y=cy??R(45,75),z=cz??R(-150,-90),v=[];const p=points(220,()=>[x,y,z],c,2.6);p.material.fog=false;for(let i=0;i<220;i++){const a=R(0,6.28),h=R(-1,1),r=Math.sqrt(1-h*h),s=R(9,14);v.push([Math.cos(a)*r*s,h*s,Math.sin(a)*r*s])}fw.push({p,v,age:0})}
+// walking and controls
+let px=-18,pz=-6.5,yaw=0,pitch=.03,open=false,keys={},drag=null,walk=0;
+const cv=ren.domElement;
+const $=id=>document.getElementById(id),say=s=>{$('say').textContent=s;$('say').style.opacity=s?1:0},lid=v=>$('lt').style.height=$('lb').style.height=v*51+'%';
+const V=(x,y,z)=>new T.Vector3(x,y,z),ease=k=>{k=Math.max(0,Math.min(1,k));return k*k*(3-2*k)};
+
+// --- FIREFLY PHOTO & HEART+TEXT SYSTEM ---
+const IMGS=[
+ 'https://res.cloudinary.com/vijvpsmy/image/upload/v1798742543/lobag3zmlnwhlzcnsmy3.jpg',
+ 'https://res.cloudinary.com/vijvpsmy/image/upload/v1798742576/ghmccbm3n6cdtuwkawv0.jpg',
+ 'https://res.cloudinary.com/vijvpsmy/image/upload/v1798742600/j6xgq2bfx9bbqcorvxbx.jpg'
+];
+const FLY_PHOTO_COUNT=2600;
+const flyStart=Array.from({length:FLY_PHOTO_COUNT},()=>{
+ const a=R(0,6.28),rad=R(12,42);
+ return [2+Math.cos(a)*rad,R(4,24),-18+Math.sin(a)*rad];
+});
+const flyGeo=new T.BufferGeometry();
+const flyPosArr=new Float32Array(FLY_PHOTO_COUNT*3);
+const flyColArr=new Float32Array(FLY_PHOTO_COUNT*3);
+for(let i=0;i<FLY_PHOTO_COUNT;i++){
+ flyPosArr.set(flyStart[i],i*3);
+ flyColArr[i*3]=.9;flyColArr[i*3+1]=1;flyColArr[i*3+2]=.42;
+}
+flyGeo.setAttribute('position',new T.BufferAttribute(flyPosArr,3));
+flyGeo.setAttribute('color',new T.BufferAttribute(flyColArr,3));
+const flyPhotoPts=new T.Points(flyGeo,new T.PointsMaterial({map:dot,vertexColors:true,size:.55,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending}));
+flyPhotoPts.frustumCulled=false;
+S.add(flyPhotoPts);
+
+let flyTargets=null,flyColors=null,flyMorph=0,flyActive=false,flyModeIdx=-1;
+function sampleImageToRing(img){
+ const w=120,h=120,c=document.createElement('canvas');c.width=w;c.height=h;
+ const g=c.getContext('2d');g.clearRect(0,0,w,h);
+ // circular ring clip
+ g.save();g.beginPath();g.arc(w/2,h/2,w/2-3,0,PI*2);g.clip();
+ g.drawImage(img,0,0,w,h);g.restore();
+ // ring border outline
+ const d=g.getImageData(0,0,w,h).data;
+ const pts=[],cols=[];
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const idx=(y*w+x)*4,a=d[idx+3];
+  const dx=x-w/2,dy=y-h/2,dist=Math.hypot(dx,dy);
+  const isRing=Math.abs(dist-(w/2-4))<1.3;
+  if(a>40||isRing){
+   const px3=2+(x-w/2)*.14;
+   const py3=13-(y-h/2)*.14;
+   const pz3=-22+Math.sin((dist/(w/2))*PI)*2.5;
+   pts.push([px3,py3,pz3]);
+   if(isRing){cols.push(1,.85,.45)}
+   else{cols.push(Math.max(.25,d[idx]/255),Math.max(.25,d[idx+1]/255),Math.max(.25,d[idx+2]/255))}
+  }
+ }
+ return buildTargetsFromPool(pts,cols);
+}
+function sampleHeartText(){
+ const w=240,h=150,c=document.createElement('canvas');c.width=w;c.height=h;
+ const g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,w,h);
+ // Draw heart outline
+ g.strokeStyle='#ff5ca8';g.lineWidth=4;g.beginPath();
+ for(let t_=0;t_<=PI*2+.02;t_+=.02){
+  const hx=16*Math.pow(Math.sin(t_),3);
+  const hy=-(13*Math.cos(t_)-5*Math.cos(2*t_)-2*Math.cos(3*t_)-Math.cos(4*t_));
+  const sx=w/2+hx*5.2,sy=h/2+hy*4.6;
+  if(t_===0)g.moveTo(sx,sy);else g.lineTo(sx,sy);
+ }
+ g.closePath();g.stroke();
+ g.fillStyle='#ffe89c';g.font='bold 18px Georgia,serif';g.textAlign='center';
+ g.fillText('Happy New Year',w/2,h/2-12);
+ g.fillText('My Friend',w/2,h/2+10);
+ g.fillStyle='#ff9ad5';g.font='bold 16px Georgia,serif';
+ g.fillText('2027',w/2,h/2+30);
+ const d=g.getImageData(0,0,w,h).data,pts=[],cols=[];
+ for(let y=0;y<h;y+=2)for(let x=0;x<w;x+=2){
+  const idx=(y*w+x)*4;
+  if(d[idx]>90||d[idx+1]>90||d[idx+2]>90){
+   pts.push([2+(x-w/2)*.095,13-(y-h/2)*.095,-22]);
+   cols.push(d[idx]/255||.9,d[idx+1]/255||.8,d[idx+2]/255||.9);
+  }
+ }
+ return buildTargetsFromPool(pts,cols);
+}
+function buildTargetsFromPool(pts,cols){
+ if(!pts.length)return;
+ const tArr=new Float32Array(FLY_PHOTO_COUNT*3);
+ const cArr=new Float32Array(FLY_PHOTO_COUNT*3);
+ for(let i=0;i<FLY_PHOTO_COUNT;i++){
+  const k=i%pts.length;
+  tArr[i*3]=pts[k][0]+R(-.05,.05);
+  tArr[i*3+1]=pts[k][1]+R(-.05,.05);
+  tArr[i*3+2]=pts[k][2]+R(-.05,.05);
+  cArr[i*3]=cols[k*3];cArr[i*3+1]=cols[k*3+1];cArr[i*3+2]=cols[k*3+2];
+ }
+ flyTargets=tArr;flyColors=cArr;flyMorph=0;flyActive=true;flyPhotoPts.material.opacity=.95;
+}
+const loadedImgs=[];
+IMGS.forEach((u,idx)=>{const im=new Image();im.crossOrigin='anonymous';im.onload=()=>{loadedImgs[idx]=im};im.src=u});
+function triggerFireflyNext(){
+ flyModeIdx=(flyModeIdx+1)%4;
+ if(flyModeIdx<3){
+  const im=loadedImgs[flyModeIdx];
+  if(im&&im.complete&&im.naturalWidth>0)sampleImageToRing(im);
+  else sampleHeartText();
+ }else{
+  sampleHeartText();
+ }
+}
+
+// --- FIRECRACKER TEXT ("Happy New Year" / "Ananya" / "2027") ---
+function makeTextSparkTargets(lines){
+ const w=640,h=280,c=document.createElement('canvas');c.width=w;c.height=h;
+ const g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,w,h);
+ g.fillStyle='#fff';g.textAlign='center';
+ lines.forEach((l,i)=>{
+  g.font=i===0?'bold 58px Georgia,serif':(i===1?'bold 66px Georgia,serif':'bold 44px Georgia,serif');
+  g.fillText(l,w/2,64+i*76);
+ });
+ const d=g.getImageData(0,0,w,h).data,out=[];
+ for(let y=0;y<h;y+=4)for(let x=0;x<w;x+=4){
+  if(d[(y*w+x)*4]>120){
+   out.push([2+(x-w/2)*.075,26-(y-h/2)*.075,-55]);
+  }
+ }
+ return out;
+}
+const sparkTargets=makeTextSparkTargets(['Happy New Year','Ananya','2027']);
+const sparkPts=points(sparkTargets.length,()=>[2+R(-25,25),10+R(0,25),-55+R(-10,10)],0xffd97d,1.35);
+sparkPts.material.fog=false;sparkPts.visible=false;
+const sparkVel=sparkTargets.map(()=>[R(-8,8),R(-4,8),R(-4,4)]);
+let fcTimer=0,fcActive=false,fcBurstTimer=0;
+function startFirecrackers(){
+ fcActive=true;fcTimer=0;fcBurstTimer=0;
+ sparkPts.visible=true;sparkPts.material.opacity=1;
+ for(let i=0;i<sparkTargets.length;i++){
+  sparkPts.geometry.attributes.position.setXYZ(i,2+R(-30,30),5+R(0,20),-55+R(-15,15));
+ }
+ sparkPts.geometry.attributes.position.needsUpdate=true;
+ // Face both cameras toward the sky text
+ yaw=0;pitch=.28;
+ syncState({firecrackersAt:Date.now(),camSnap:Date.now()});
+}
+
+// --- BALLOONS 360 AROUND SEATING AREA ---
+let balloonsActive=false,balloonSpawnTimer=0;
+function startBalloons(){
+ balloonsActive=true;balloonSpawnTimer=0;
+ for(let k=0;k<8;k++){
+  const ang=R(0,PI*2),dist=R(24,58);
+  spawnBalloon(2+Math.cos(ang)*dist,R(-2,8),1+Math.sin(ang)*dist,R(.55,1.05),R(1.6,2.8),0);
+ }
+ syncState({balloonsAt:Date.now()});
+}
+
+// --- FIREBASE REALTIME SYNC ---
+const DB_URL='https://fir-42462-default-rtdb.firebaseio.com/phoolon_ki_duniya';
+const roomId='room1';
+let myRole=null; // 'boy' | 'girl'
+let peerPos={x:2,z:1,yaw:0,walking:false,sit:false};
+let lastSync=0,lastSeenFc=0,lastSeenBl=0,lastSeenFly=0;
+let girlEyeClosedLocal=false,holdingHandLocal=false,holdStartTime=0,holdDone=false;
+let storyStageLocal='free'; // 'free' | 'ask_close' | 'closed_black' | 'boy_holding' | 'girl_can_open' | 'seated'
+
+function syncState(patch){
+ if(!myRole)return;
+ fetch(`${DB_URL}/${roomId}/shared.json`,{
+  method:'PATCH',
+  headers:{'Content-Type':'application/json'},
+  body:JSON.stringify(Object.assign({updatedAt:Date.now()},patch))
+ }).catch(()=>{});
+}
+function syncMe(){
+ if(!myRole)return;
+ const now=Date.now();if(now-lastSync<120)return;lastSync=now;
+ const isWalk=!!(keys.w||keys.up||keys.s||keys.down);
+ const isSit=(storyStageLocal==='seated');
+ fetch(`${DB_URL}/${roomId}/${myRole}.json`,{
+  method:'PUT',
+  headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({x:px,z:pz,yaw,walking:isWalk,sit:isSit,t:now})
+ }).catch(()=>{});
+}
+setInterval(()=>{
+ if(!myRole)return;
+ const other=myRole==='boy'?'girl':'boy';
+ fetch(`${DB_URL}/${roomId}/${other}.json`).then(r=>r.json()).then(d=>{
+  if(d&&typeof d.x==='number')peerPos=d;
+ }).catch(()=>{});
+ fetch(`${DB_URL}/${roomId}/shared.json`).then(r=>r.json()).then(s=>{
+  if(!s)return;
+  if(s.stage && s.stage!==storyStageLocal){
+   storyStageLocal=s.stage;
+   applyStageChange();
+  }
+  if(s.firecrackersAt && s.firecrackersAt!==lastSeenFc){
+   lastSeenFc=s.firecrackersAt;
+   fcActive=true;fcTimer=0;fcBurstTimer=0;
+   sparkPts.visible=true;sparkPts.material.opacity=1;
+   for(let i=0;i<sparkTargets.length;i++){
+    sparkPts.geometry.attributes.position.setXYZ(i,2+R(-30,30),5+R(0,20),-55+R(-15,15));
+   }
+   sparkPts.geometry.attributes.position.needsUpdate=true;
+   if(s.camSnap){yaw=0;pitch=.28;}
+  }
+  if(s.balloonsAt && s.balloonsAt!==lastSeenBl){
+   lastSeenBl=s.balloonsAt;
+   balloonsActive=true;
+  }
+  if(s.flyAt && s.flyAt!==lastSeenFly && myRole==='girl'){
+   lastSeenFly=s.flyAt;
+   triggerFireflyNext();
+  }
+ }).catch(()=>{});
+},350);
+
+// --- UI & BUTTONS ---
+const actEl=$('act'),boEl=$('blackout');
+function renderControls(){
+ actEl.innerHTML='';
+ boEl.classList.remove('on');boEl.innerHTML='';
+ if(!myRole)return;
+ if(myRole==='boy'){
+  if(storyStageLocal==='free'){
+   addBtn('आँख बंद करवाएं',()=>{storyStageLocal='ask_close';syncState({stage:'ask_close'});renderControls()});
+  }else if(storyStageLocal==='ask_close'){
+   addBtn('हाथ पकड़ें',()=>{storyStageLocal='boy_holding';syncState({stage:'boy_holding'});renderControls()});
+  }else if(storyStageLocal==='boy_holding'){
+   addBtn('बाहर चलें व आँख खुलवाएं',()=>{
+    px=3.45;pz=1;yaw=-PI/2;pitch=0;
+    storyStageLocal='girl_can_open';
+    syncState({stage:'girl_can_open'});
+    renderControls();
+   });
+  }
+  // Boy's action buttons for fireworks, balloons, firefly photo
+  addBtn('Firecrackers ON',()=>startFirecrackers());
+  addBtn('Hot Air Balloons',()=>startBalloons());
+  addBtn('जुगनू फ़ोटो',()=>{triggerFireflyNext();syncState({flyAt:Date.now()})});
+ }else{
+  // Girl controls
+  if(storyStageLocal==='ask_close' && !girlEyeClosedLocal){
+   addBtn('आँख बंद करें',()=>{
+    girlEyeClosedLocal=true;
+    storyStageLocal='closed_black';
+    syncState({stage:'closed_black'});
+    renderControls();
+   });
+  }else if(storyStageLocal==='closed_black' || storyStageLocal==='boy_holding'){
+   boEl.classList.add('on');
+   const hb=document.createElement('button');
+   hb.textContent='Hold Hand (2s)';
+   let holdTimer=null;
+   const startHold=()=>{
+    hb.textContent='हाथ पकड़ा जा रहा है...';
+    holdTimer=setTimeout(()=>{
+     holdDone=true;
+     hb.textContent='हाथ पकड़ लिया गया';
+    },2000);
+   };
+   const cancelHold=()=>{clearTimeout(holdTimer);if(!holdDone)hb.textContent='Hold Hand (2s)'};
+   hb.onpointerdown=startHold;hb.onpointerup=hb.onpointercancel=hb.onpointerleave=cancelHold;
+   boEl.appendChild(hb);
+  }else if(storyStageLocal==='girl_can_open'){
+   addBtn('आँख खोलें',()=>{
+    girlEyeClosedLocal=false;
+    lid(1);
+    let op=1;
+    const iv=setInterval(()=>{op-=.06;lid(Math.max(0,op));if(op<=0)clearInterval(iv)},40);
+    px=.55;pz=1;yaw=PI/2;pitch=0;
+    storyStageLocal='seated';
+    syncState({stage:'seated'});
+    renderControls();
+   });
+  }
+ }
+}
+function addBtn(label,fn){const b=document.createElement('button');b.textContent=label;b.onclick=fn;actEl.appendChild(b)}
+function applyStageChange(){
+ if(storyStageLocal==='closed_black'||storyStageLocal==='boy_holding'){
+  if(myRole==='girl'){boEl.classList.add('on');lid(1)}
+ }else if(storyStageLocal==='girl_can_open'){
+  if(myRole==='girl'){boEl.classList.remove('on')}
+ }else if(storyStageLocal==='seated'){
+  boEl.classList.remove('on');lid(0);
+  px=(myRole==='girl')?.55:3.45;pz=1;yaw=(myRole==='girl')?PI/2:-PI/2;pitch=0;
+ }
+ renderControls();
+}
+$('pickBoy').onclick=()=>{myRole='boy';$('choose').style.display='none';$('roleTag').textContent='Kirdar: Boy';renderControls()};
+$('pickGirl').onclick=()=>{myRole='girl';$('choose').style.display='none';$('roleTag').textContent='Kirdar: Girl';renderControls()};
+
+// --- TAP DOOR TO OPEN/CLOSE (RAYCASTING) ---
+const ray=new T.Raycaster(),ptr=new T.Vector2();
+function checkDoorTap(clientX,clientY){
+ ptr.x=(clientX/innerWidth)*2-1;
+ ptr.y=-(clientY/innerHeight)*2+1;
+ ray.setFromCamera(ptr,cam);
+ const hits=ray.intersectObjects(doorParts,true);
+ if(hits.length>0){
+  open=!open;
+  return true;
+ }
+ return false;
+}
+
+cv.onpointerdown=e=>{
+ if(checkDoorTap(e.clientX,e.clientY))return;
+ drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)
+};
+cv.onpointerup=cv.onpointercancel=()=>drag=null;
+cv.onpointermove=e=>{
+ if(!drag)return;
+ yaw+=(e.clientX-drag[0])*.005;
+ pitch=Math.max(-1,Math.min(1,pitch+(e.clientY-drag[1])*.004));
+ drag=[e.clientX,e.clientY]
+};
+for(const[id,k]of[['f','w'],['b','s']]){const el=document.getElementById(id);el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);keys[k]=1};el.onpointerup=el.onpointercancel=()=>keys[k]=0;el.oncontextmenu=e=>e.preventDefault()}
+onkeydown=e=>keys[e.key.toLowerCase().replace('arrow','')]=1;onkeyup=e=>keys[e.key.toLowerCase().replace('arrow','')]=0;
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{[px,pz,yaw]=b.dataset.go.split(',').map(Number);pitch=0});
+function blocked(x,z){if(Math.hypot(x,z)>70||Math.hypot(x-LX,z-LZ)<LR+1.2||Math.hypot(x-2,z-1)<1.7||Math.hypot(x-X,z-Z)<3.2)return true;
+ return[...walls,...solid,...(open?[]:[[-19.2,-16.8,-3.2,-2.8]])].some(([a,b,c,d])=>x>a-.35&&x<b+.35&&z>c-.35&&z<d+.35)}
+// characters
+function person(girl){const root=new T.Group(),body=new T.Group();root.add(body);S.add(root);body.position.y=.95;
+ const skin=M(0xf1c3a0,{emissive:0x2a1610}),cloth=M(girl?0xd93668:0x2f4f9e,{emissive:girl?0x30081a:0x08122a}),pant=M(girl?0xf1c3a0:0x252a3c),hair=M(girl?0x2b1710:0x17100d),shoe=M(girl?0x9a1c45:0xeeeeee);
+ const limb=(p,len,a,b,m)=>{cyl(a,b,len,m,0,-len/2,0,p);ball(b,m,0,-len,0,p);ball(a,m,0,0,0,p)};
+ const grp=(p,x,y,z=0)=>{const g=new T.Group();g.position.set(x,y,z);p.add(g);return g};
+ const legs=[-1,1].map(s=>{const h=grp(body,s*.12,0);limb(h,.45,.095,.07,pant);const k=grp(h,0,-.45);limb(k,.43,.07,.05,pant);box(.13,.09,.26,shoe,0,-.47,.06,k);return[h,k]});
+ cyl(girl?.17:.23,girl?.14:.19,.55,cloth,0,.32,0,body,16);ball(girl?.17:.23,cloth,0,.58,0,body).scale.set(1,.55,.75);
+ if(girl){cyl(.15,.42,.55,cloth,0,-.14,0,body,28);const b=cyl(.155,.155,.06,0xffd36a,0,.07,0,body,20)}else{box(.1,.45,.02,0xf4f4f4,0,.34,.215,body)}
+ cyl(.055,.065,.14,skin,0,.68,0,body);
+ const arms=[-1,1].map(s=>{const h=grp(body,s*(girl?.23:.29),.55);limb(h,.33,.065,.05,cloth);const e=grp(h,0,-.33);limb(e,.3,.048,.035,skin);ball(.055,skin,0,-.34,0,e).scale.set(.8,1.2,.55);h.rotation.z=s*.1;return[h,e]});
+ const head=grp(body,0,.9);ball(.2,skin,0,0,0,head).scale.set(.95,1.08,.95);
+ const lids=[-1,1].map(s=>{const x=s*.072;ball(.037,0xffffff,x,.02,.168,head,{emissive:0x555555}).scale.z=.5;ball(.022,girl?0x5a2e14:0x33200f,x,.018,.187,head).scale.z=.4;ball(.011,0x050505,x,.018,.196,head).scale.z=.4;ball(.005,lit(0xffffff),x+.009,.03,.2,head);
+  const lid=ball(.043,skin,x,.02,.184,head);lid.scale.set(1,.01,.6);const br=box(.075,girl?.01:.018,.02,hair,x,.085,.18,head);br.rotation.z=-s*.1;ball(.03,0xf08a90,s*.11,-.05,.155,head).scale.set(1,.55,.2);return lid});
+ ball(.022,skin,0,-.03,.19,head);const mo=add(new T.TorusGeometry(.045,.008,6,16,PI),girl?0xc4315a:0xa85050,0,-.075,.182,head);mo.rotation.z=PI;
+ add(new T.SphereGeometry(.218,24,16,0,6.29,0,PI*.36),hair,0,.015,-.008,head);add(new T.SphereGeometry(.214,24,16,PI*.85,PI*1.3,PI*.3,PI*.35),hair,0,.015,-.01,head);
+ if(girl){ball(.2,hair,0,-.14,-.11,head).scale.set(1,1.7,.55);for(const s of[-1,1]){ball(.07,hair,s*.18,-.1,.02,head).scale.set(.7,2.6,.9);ball(.018,0xffe27a,s*.196,-.07,.08,head)}for(let i=0;i<5;i++)ball(.028,0xffffff,.1+i*.022,.19-i*.022,.09,head,{emissive:0x886070})}
+ else for(let i=0;i<7;i++)ball(.065,hair,-.13+i*.043,.17,.11-Math.abs(i-3)*.012,head);
+ return{root,body,head,legs,arms,lids}}
+const girl=person(true),boy=person(false);
+function pose(p,walking,sit,ph){p.body.position.y=.95-sit*.11+(walking?Math.abs(Math.sin(ph))*.04:0);
+ p.legs.forEach(([h,k],i)=>{const s=walking?Math.sin(ph+i*PI):0;h.rotation.x=sit?-PI/2*sit:s*.55;k.rotation.x=sit?PI/2*sit:Math.max(0,-Math.cos(ph+i*PI))*.7*(walking?1:0)});
+ p.arms.forEach(([h,e],i)=>{h.rotation.x=sit?-.35*sit:walking?-Math.sin(ph+i*PI)*.4:0;e.rotation.x=sit?-.9*sit:-.15})}
+const place=(p,x,z,r)=>{p.root.position.set(x,Math.max(0,H(x,z)),z);p.root.rotation.y=r};
+const eyes=(p,c)=>p.lids.forEach(l=>l.scale.y=Math.max(.01,c));
+S.add(cam);
+
+const clock=new T.Clock();let t=0,next=5;
+ren.setAnimationLoop(()=>{
+ const dt=Math.min(clock.getDelta(),.05);t+=dt;U.t.value=t;water.material.uniforms.t.value=t;
+ const f=((keys.w||keys.up)?1:0)-((keys.s||keys.down)?1:0);
+ yaw+=((keys.a||keys.left?1:0)-(keys.d||keys.right?1:0))*dt*1.8;
+ if(f){
+  const nx=px-Math.sin(yaw)*f*dt*5,nz=pz-Math.cos(yaw)*f*dt*5;
+  if(!blocked(nx,pz))px=nx;if(!blocked(px,nz))pz=nz;walk+=dt*9;
+  if(!HOUSE(px,pz))for(let i=0;i<2;i++){uv[ui]=[R(-.6,.6),R(.5,1.4),R(-.6,.6),R(2,4)];up.geometry.attributes.position.setXYZ(ui,px-Math.sin(yaw)*2+R(-1.5,1.5),.2,pz-Math.cos(yaw)*2+R(-1.5,1.5));ui=(ui+1)%220}
+ }
+ cam.position.set(px,Math.max(0,H(px,pz))+2+(f?Math.sin(walk)*.04:0),pz);
+ cam.rotation.set(pitch,yaw,0,'YXZ');
+ door.rotation.y+=((open?1.7:0)-door.rotation.y)*Math.min(1,dt*4);
+
+ // Update my character & peer character
+ if(myRole==='boy'){
+  place(boy,px,pz,yaw);
+  pose(boy,!!f,storyStageLocal==='seated'?1:0,walk);
+  eyes(boy,0);
+  if(typeof peerPos.x==='number'){
+   place(girl,peerPos.x,peerPos.z,peerPos.yaw||0);
+   pose(girl,!!peerPos.walking,peerPos.sit?1:0,t*7);
+   eyes(girl,storyStageLocal==='closed_black'||storyStageLocal==='boy_holding'?1:0);
+  }
+ }else if(myRole==='girl'){
+  place(girl,px,pz,yaw);
+  pose(girl,!!f,storyStageLocal==='seated'?1:0,walk);
+  eyes(girl,girlEyeClosedLocal?1:0);
+  if(typeof peerPos.x==='number'){
+   place(boy,peerPos.x,peerPos.z,peerPos.yaw||0);
+   pose(boy,!!peerPos.walking,peerPos.sit?1:0,t*7);
+   eyes(boy,0);
+  }
+ }
+ syncMe();
+
+ // Firefly photo / heart+text morphing
+ if(flyActive&&flyTargets&&flyColors){
+  flyMorph=Math.min(1,flyMorph+dt*.45);
+  const k=ease(flyMorph);
+  const pa=flyGeo.attributes.position,ca=flyGeo.attributes.color;
+  for(let i=0;i<FLY_PHOTO_COUNT;i++){
+   const sx=flyStart[i][0],sy=flyStart[i][1],sz=flyStart[i][2];
+   const tx=flyTargets[i*3],ty=flyTargets[i*3+1],tz=flyTargets[i*3+2];
+   pa.setXYZ(i,sx+(tx-sx)*k+Math.sin(t*2.2+i)*.03,sy+(ty-sy)*k+Math.cos(t*2.2+i)*.03,sz+(tz-sz)*k);
+   ca.setXYZ(i,flyColors[i*3],flyColors[i*3+1],flyColors[i*3+2]);
+  }
+  pa.needsUpdate=true;ca.needsUpdate=true;
+ }
+
+ // Firecrackers text & heavy colorful fireworks
+ if(fcActive){
+  fcTimer+=dt;fcBurstTimer-=dt;
+  if(fcBurstTimer<=0&&fcTimer<6.5){fcBurstTimer=.25;firework(48,R(-28,32),R(22,45),R(-75,-40));}
+  const pa=sparkPts.geometry.attributes.position;
+  for(let i=0;i<sparkTargets.length;i++){
+   const tx=sparkTargets[i][0],ty=sparkTargets[i][1],tz=sparkTargets[i][2];
+   if(fcTimer<2.6){
+    const u=ease(fcTimer/2.6);
+    const cx=pa.getX(i),cy=pa.getY(i),cz=pa.getZ(i);
+    pa.setXYZ(i,cx+(tx-cx)*Math.min(1,u*1.8+.12),cy+(ty-cy)*Math.min(1,u*1.8+.12),cz+(tz-cz)*Math.min(1,u*1.8+.12));
+   }else if(fcTimer<5.2){
+    pa.setXYZ(i,tx+Math.sin(t*6+i)*.14,ty+Math.cos(t*6+i)*.14,tz);
+   }else{
+    const v=sparkVel[i];
+    pa.setXYZ(i,pa.getX(i)+v[0]*dt,pa.getY(i)+(v[1]-5)*dt,pa.getZ(i)+v[2]*dt);
+    sparkPts.material.opacity=Math.max(0,1-(fcTimer-5.2)/1.8);
+   }
+  }
+  pa.needsUpdate=true;
+  if(fcTimer>7.2){fcActive=false;sparkPts.visible=false;}
+ }
+
+ // Balloons (360 surround spawning & rising without disappearing)
+ if(balloonsActive){
+  balloonSpawnTimer-=dt;
+  if(balloonSpawnTimer<=0&&balloons.length<120){
+   balloonSpawnTimer=.85;
+   const ang=R(0,PI*2),dist=R(26,65);
+   spawnBalloon(2+Math.cos(ang)*dist,R(-2,4),1+Math.sin(ang)*dist,R(.5,1.05),R(1.7,2.9),0);
+  }
+ }
+
+ let a=up.geometry.attributes.position;uv.forEach((v,i)=>{if(v[3]>0){v[3]-=dt;a.setXYZ(i,a.getX(i)+(v[0]+Math.sin(t*4+i)*.4)*dt,a.getY(i)+v[1]*dt,a.getZ(i)+v[2]*dt)}else a.setY(i,-9)});a.needsUpdate=true;
+ a=fly.geometry.attributes.position;for(let i=0;i<a.count;i++)a.setXYZ(i,a.getX(i)+Math.sin(t+i)*dt*.5,a.getY(i)+Math.cos(t*1.7+i)*dt*.3,a.getZ(i)+Math.cos(t*.8+i)*dt*.5);a.needsUpdate=true;fly.material.opacity=.65+.35*Math.sin(t*3);
+ a=snow.geometry.attributes.position;for(let i=0;i<a.count;i++){let x=a.getX(i)+Math.sin(t+i)*dt*.3,y=a.getY(i)-dt*1.1,z=a.getZ(i);if(y<0||(y<9&&HOUSE(x,z))){y=30;x=R(-60,60);z=R(-60,60)}a.setXYZ(i,x,y,z)}a.needsUpdate=true;
+ fire.forEach((s,i)=>s.scale.set(.6+.2*Math.sin(t*11+i*2),.9+.4*Math.sin(t*8+i),1));fl.intensity=1.4+.25*Math.sin(t*9);
+ for(const g of balloons){
+  const u=g.userData;
+  if(u.d>0){
+   const age=Math.max(0,t-u.d);g.visible=age>0;
+   g.position.set(u.x+Math.sin(t*.15+u.d)*4,(age*u.v)%95,u.z);
+  }else{
+   g.visible=true;
+   g.position.y+=u.v*dt;
+   g.position.x=u.x+Math.sin(t*.4+u.phase)*3.5;
+   g.position.z=u.z+Math.cos(t*.4+u.phase)*3.5;
+  }
+ }
+ if(t>next){firework();if(Math.random()<.4)firework();next=t+R(5,10)}
+ for(let j=fw.length-1;j>=0;j--){const o=fw[j];o.age+=dt;a=o.p.geometry.attributes.position;o.v.forEach((v,i)=>{v[1]-=4*dt;const k=Math.exp(-o.age)*dt*1.6;a.setXYZ(i,a.getX(i)+v[0]*k,a.getY(i)+v[1]*k,a.getZ(i)+v[2]*k)});a.needsUpdate=true;o.p.material.opacity=Math.max(0,1-o.age/2.8);if(o.age>2.8){S.remove(o.p);o.p.geometry.dispose();o.p.material.dispose();fw.splice(j,1)}}
+ ren.render(S,cam)
+});
+onresize=()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();ren.setSize(innerWidth,innerHeight)};
+</script></body></html>
