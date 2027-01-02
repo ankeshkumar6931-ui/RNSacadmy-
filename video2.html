@@ -1,1980 +1,1581 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="hi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>PUNCH TO THE BEAT — Heavy Impact Typing Arena (50 Levels)</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,900;1,900&family=Bangers&family=Inter:wght@600;800&display=swap" rel="stylesheet" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ESP32 RFID जंगल पज़ल — 3D एनिमेशन</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
-    :root {
-      --bg-obsidian: #070506;
-      --ember-orange: #ff5a1f;
-      --molten-amber: #ffae42;
-      --fiery-red: #ff1e1e;
-      --crisp-white: #f8f5f2;
-    }
-
     * {
       box-sizing: border-box;
-      user-select: none;
-      -webkit-user-select: none;
+    }
+    body {
       margin: 0;
       padding: 0;
-    }
-
-    html, body {
-      width: 100vw;
-      height: 100vh;
       overflow: hidden;
-      background-color: var(--bg-obsidian);
-      color: var(--crisp-white);
-      font-family: 'Barlow Condensed', 'Inter', sans-serif;
+      background-color: #070d14;
+      color: #f1f5f9;
+      font-family: 'Noto Sans Devanagari', 'Inter', system-ui, -apple-system, sans-serif;
+      user-select: none;
     }
-
-    #arenaCanvas {
-      display: block;
-      width: 100vw;
-      height: 100vh;
+    #scene-container {
       position: fixed;
       inset: 0;
+      width: 100vw;
+      height: 100vh;
       z-index: 1;
     }
-
-    #impactFlash {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 9;
-      opacity: 0;
-      background: radial-gradient(circle at center, rgba(255, 225, 160, 0.42) 0%, rgba(255, 90, 31, 0.22) 55%, transparent 100%);
-      transition: opacity 0.11s ease-out;
-    }
-    #impactFlash.active {
-      opacity: 1;
-      transition: opacity 0.02s ease-in;
-    }
-
-    #errorFlash {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 10;
-      opacity: 0;
-      background: radial-gradient(circle at center, transparent 28%, rgba(255, 20, 20, 0.75) 100%);
-      transition: opacity 0.14s ease-out;
-    }
-    #errorFlash.active {
-      opacity: 1;
-      transition: opacity 0.03s ease-in;
-    }
-
-    #activeWordBar {
-      position: fixed;
-      top: 11vh;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 16;
-      pointer-events: none;
-      display: flex;
-      gap: 0.12em;
-      justify-content: center;
-      align-items: center;
-      font-family: 'Bangers', cursive;
-      font-size: clamp(2.8rem, 7vw, 5.4rem);
-      letter-spacing: 0.08em;
-      text-shadow: 0 6px 0 #260800, 0 0 22px rgba(0, 0, 0, 0.85);
-      transition: opacity 0.25s ease, transform 0.2s cubic-bezier(0.16, 1.35, 0.3, 1);
-    }
-    #activeWordBar.hidden {
-      opacity: 0;
-      transform: translateX(-50%) scale(0.8);
-    }
-    #activeWordBar .char {
-      display: inline-block;
-      color: rgba(248, 245, 242, 0.88);
-      transition: color 0.08s ease, transform 0.12s ease, text-shadow 0.08s ease;
-    }
-    #activeWordBar .char.typed {
-      color: #ff2a1f;
-      text-shadow: 0 0 18px rgba(255, 30, 30, 0.95), 0 0 38px rgba(255, 110, 30, 0.7), 0 5px 0 #3a0000;
-      transform: scale(1.06);
-    }
-    #activeWordBar .char.current {
-      color: #ffae42;
-      text-shadow: 0 0 20px rgba(255, 174, 66, 0.95), 0 5px 0 #4d1900;
-      transform: scale(1.18) translateY(-4px);
-    }
-    #activeWordBar .char.shift-prompt {
-      font-size: clamp(1.4rem, 3.2vw, 2.2rem);
-      padding: 4px 16px;
-      border: 2px solid #ffae42;
-      border-radius: 10px;
-      background: rgba(255, 90, 31, 0.28);
-      color: #ffae42;
-      margin-left: 8px;
-      animation: pulseShift 0.55s ease-in-out infinite alternate;
-    }
-    @keyframes pulseShift {
-      from { transform: scale(1); }
-      to { transform: scale(1.12); }
-    }
-
-    #slamBanner {
-      position: fixed;
-      top: 19vh;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 18;
-      pointer-events: none;
-      text-align: center;
-      width: 92vw;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      align-items: center;
-      gap: 0.7rem;
-    }
-
-    .slam-word {
-      font-family: 'Bangers', cursive;
-      font-size: clamp(2.8rem, 7.2vw, 5.8rem);
-      letter-spacing: 0.07em;
-      color: var(--crisp-white);
-      text-shadow:
-        0 0 26px rgba(255, 90, 31, 0.95),
-        0 0 60px rgba(255, 174, 66, 0.65),
-        0 6px 0 #4d1400;
-      animation: wordSlam 0.3s cubic-bezier(0.16, 1.45, 0.3, 1) forwards;
-    }
-    .slam-word.sentence-pop {
-      font-size: clamp(2.2rem, 5.6vw, 4.4rem);
-      color: #ffae42;
-    }
-
-    @keyframes wordSlam {
-      0% { transform: scale(2.4) translateY(-22px); opacity: 0; }
-      65% { transform: scale(0.94) translateY(3px); opacity: 1; }
-      100% { transform: scale(1) translateY(0); opacity: 1; }
-    }
-
-    .slam-word.go-up {
-      animation: wordGoUp 0.55s cubic-bezier(0.5, 0, 0.85, 0.3) forwards;
-    }
-
-    @keyframes wordGoUp {
-      0% { transform: scale(1) translateY(0); opacity: 1; }
-      100% { transform: scale(1.22) translateY(-130px); opacity: 0; }
-    }
-
-    #vinylWidget {
-      position: fixed;
-      left: 22px;
-      bottom: 22px;
-      z-index: 25;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      cursor: pointer;
-    }
-    #vinylDisc {
-      width: 68px;
-      height: 68px;
-      border-radius: 50%;
-      position: relative;
-      background: #120c0b;
-      border: 3px solid rgba(255, 110, 40, 0.75);
-      box-shadow: 0 0 22px rgba(255, 90, 31, 0.45), 0 6px 18px rgba(0, 0, 0, 0.85);
-      overflow: hidden;
-      animation: spinDisc 4.5s linear infinite;
-      animation-play-state: paused;
-    }
-    #vinylDisc.playing {
-      animation-play-state: running;
-    }
-    #vinylThumb {
+    canvas {
+      display: block;
       width: 100%;
       height: 100%;
-      object-fit: cover;
-      opacity: 0.88;
-      filter: contrast(1.1) saturate(1.2);
     }
-    #vinylDisc::after {
-      content: '';
-      position: absolute;
-      top: 50%;
-      left: 50%;
+    .glass-panel {
+      background: rgba(9, 16, 28, 0.72);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+    }
+    input[type="range"].scrubber {
+      -webkit-appearance: none;
+      appearance: none;
+      background: rgba(148, 163, 184, 0.25);
+      height: 6px;
+      border-radius: 999px;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"].scrubber::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
       width: 16px;
       height: 16px;
       border-radius: 50%;
-      background: #070506;
-      border: 2px solid #ffae42;
-      transform: translate(-50%, -50%);
-    }
-    @keyframes spinDisc {
-      from { transform: rotate(0deg); }
-      to { transform: rotate(360deg); }
-    }
-    #trackBadge {
-      background: rgba(16, 10, 9, 0.75);
-      border: 1px solid rgba(255, 110, 40, 0.35);
-      backdrop-filter: blur(6px);
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 0.82rem;
-      font-weight: 800;
-      letter-spacing: 0.1em;
-      color: var(--molten-amber);
-      text-transform: uppercase;
-    }
-
-    #levelTransition {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 40;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      background: radial-gradient(circle at center, rgba(255, 90, 31, 0.38), rgba(7, 5, 6, 0.96) 72%);
-      opacity: 0;
-      transform: scale(1.08);
-      transition: opacity 0.45s ease, transform 0.45s ease;
-    }
-    #levelTransition.active {
-      opacity: 1;
-      transform: scale(1);
-    }
-    #levelTransition h2 {
-      font-family: 'Bangers', cursive;
-      font-size: clamp(3rem, 9vw, 6.5rem);
-      letter-spacing: 0.08em;
-      color: var(--molten-amber);
-      text-shadow: 0 0 30px rgba(255, 90, 31, 0.9), 0 6px 0 #4a1200;
-    }
-    #levelTransition p {
-      font-size: clamp(1.1rem, 2.5vw, 1.8rem);
-      letter-spacing: 0.25em;
-      text-transform: uppercase;
-      color: var(--crisp-white);
-      margin-top: 0.4rem;
-    }
-
-    #hud {
-      position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      z-index: 20;
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      padding: 16px 22px;
-      pointer-events: none;
-    }
-
-    .hud-group {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      pointer-events: auto;
-    }
-
-    .hud-btn, .hud-badge {
-      background: rgba(16, 10, 9, 0.72);
-      border: 1px solid rgba(255, 110, 40, 0.38);
-      backdrop-filter: blur(8px);
-      color: var(--crisp-white);
-      padding: 8px 14px;
-      border-radius: 999px;
-      font-size: 0.95rem;
-      font-weight: 800;
-      letter-spacing: 0.09em;
-      text-transform: uppercase;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-    }
-
-    .hud-btn {
+      background: #38bdf8;
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.85);
       cursor: pointer;
-      transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
     }
-    .hud-btn:hover {
-      background: rgba(255, 90, 31, 0.25);
-      border-color: var(--molten-amber);
-      transform: translateY(-1px);
-    }
-    .hud-btn.off {
-      opacity: 0.5;
-      border-color: rgba(255, 255, 255, 0.2);
-    }
-
-    .hud-badge .accent {
-      color: var(--molten-amber);
-    }
-
-    #comboDisplay {
-      font-family: 'Bangers', cursive;
-      font-size: 1.9rem;
-      letter-spacing: 0.06em;
-      color: var(--molten-amber);
-      text-shadow: 0 0 16px rgba(255, 90, 31, 0.8), 0 3px 0 #3d0f00;
-      padding: 2px 10px;
-      transition: transform 0.09s ease;
-    }
-    #comboDisplay.pop {
-      transform: scale(1.38);
-    }
-
-    #startOverlay {
-      position: fixed;
-      inset: 0;
-      z-index: 30;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      background: radial-gradient(circle at center, rgba(20, 10, 8, 0.25) 0%, rgba(7, 5, 6, 0.88) 100%);
+    input[type="range"].scrubber::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.85);
       cursor: pointer;
-      transition: opacity 0.35s ease;
     }
-    #startOverlay.hidden {
-      opacity: 0;
-      pointer-events: none;
+    .pulse-green {
+      box-shadow: 0 0 16px rgba(34, 197, 94, 0.85);
     }
-
-    .title-logo {
-      font-family: 'Bangers', cursive;
-      font-size: clamp(3.4rem, 10vw, 7.2rem);
-      letter-spacing: 0.06em;
-      line-height: 0.95;
-      text-align: center;
-      background: linear-gradient(180deg, #fff5e6 0%, #ffae42 48%, #ff4500 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      filter: drop-shadow(0 8px 22px rgba(255, 70, 0, 0.55));
-    }
-
-    .start-subtitle {
-      margin-top: 14px;
-      font-size: clamp(1rem, 2.2vw, 1.45rem);
-      letter-spacing: 0.28em;
-      text-transform: uppercase;
-      color: var(--molten-amber);
-      font-weight: 800;
-    }
-
-    .start-prompt {
-      margin-top: 38px;
-      padding: 14px 34px;
-      border-radius: 999px;
-      border: 2px solid var(--ember-orange);
-      background: rgba(255, 90, 31, 0.16);
-      color: var(--crisp-white);
-      font-size: clamp(1.05rem, 2.2vw, 1.35rem);
-      font-weight: 900;
-      letter-spacing: 0.18em;
-      text-transform: uppercase;
-      box-shadow: 0 0 30px rgba(255, 90, 31, 0.45);
-      animation: pulsePrompt 1.3s ease-in-out infinite;
-    }
-
-    @keyframes pulsePrompt {
-      0%, 100% { transform: scale(1); box-shadow: 0 0 24px rgba(255, 90, 31, 0.4); }
-      50% { transform: scale(1.05); box-shadow: 0 0 42px rgba(255, 174, 66, 0.75); }
-    }
-
-    #levelsModal {
-      position: fixed;
-      inset: 0;
-      z-index: 50;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      background: rgba(5, 3, 4, 0.85);
-      backdrop-filter: blur(10px);
-      padding: 20px;
-    }
-    #levelsModal.open {
-      display: flex;
-    }
-
-    .modal-card {
-      width: 100%;
-      max-width: 820px;
-      max-height: 82vh;
-      overflow-y: auto;
-      background: linear-gradient(160deg, #1a100e 0%, #0b0707 100%);
-      border: 1px solid rgba(255, 90, 31, 0.45);
-      border-radius: 22px;
-      padding: 28px;
-      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.85), 0 0 40px rgba(255, 90, 31, 0.18);
-    }
-
-    .modal-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 20px;
-      position: sticky;
-      top: -28px;
-      background: #140c0a;
-      padding: 10px 0;
-      z-index: 2;
-    }
-    .modal-header h3 {
-      font-family: 'Bangers', cursive;
-      font-size: 2.3rem;
-      letter-spacing: 0.06em;
-      color: var(--molten-amber);
-    }
-
-    .levels-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 12px;
-    }
-
-    .level-tile {
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 14px;
-      padding: 14px;
-      text-align: left;
-      cursor: pointer;
-      color: var(--crisp-white);
-      transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
-    }
-    .level-tile:hover {
-      border-color: var(--ember-orange);
-      background: rgba(255, 90, 31, 0.12);
-      transform: translateY(-2px);
-    }
-    .level-tile.current {
-      border-color: var(--molten-amber);
-      background: rgba(255, 174, 66, 0.14);
-      box-shadow: 0 0 20px rgba(255, 90, 31, 0.25);
-    }
-    .level-tile .lvl-num {
-      font-size: 0.78rem;
-      letter-spacing: 0.16em;
-      color: var(--molten-amber);
-      text-transform: uppercase;
-      font-weight: 800;
-    }
-    .level-tile .lvl-name {
-      font-size: 1.15rem;
-      font-weight: 900;
-      margin: 4px 0;
-    }
-    .level-tile .lvl-keys {
-      font-size: 0.76rem;
-      color: rgba(248, 245, 242, 0.65);
-      letter-spacing: 0.06em;
-    }
-    .level-tile .lvl-status {
-      margin-top: 6px;
-      font-size: 0.7rem;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      color: #ffae42;
-      font-weight: 800;
-    }
-
-    #yt-hidden-container {
-      position: fixed;
-      width: 0;
-      height: 0;
-      left: -9999px;
-      top: -9999px;
-      opacity: 0;
-      pointer-events: none;
-      overflow: hidden;
+    .pulse-blue {
+      box-shadow: 0 0 16px rgba(59, 130, 246, 0.85);
     }
   </style>
 </head>
 <body>
+  <!-- 3D Canvas Container -->
+  <div id="scene-container"></div>
 
-  <div id="yt-hidden-container">
-    <div id="yt-player"></div>
-  </div>
-
-  <canvas id="arenaCanvas"></canvas>
-  <div id="impactFlash"></div>
-  <div id="errorFlash"></div>
-
-  <div id="activeWordBar" class="hidden"></div>
-  <div id="slamBanner"></div>
-
-  <div id="levelTransition">
-    <h2 id="transitionTitle">LEVEL 2</h2>
-    <p id="transitionSub">TOP ROW IGNITION</p>
-  </div>
-
-  <div id="hud">
-    <div class="hud-group">
-      <div class="hud-badge">LVL <span class="accent" id="hudLevel">1</span> / 50</div>
-      <button class="hud-btn" id="btnLevels">LEVELS</button>
-    </div>
-    <div class="hud-group">
-      <div id="comboDisplay">x0</div>
-      <button class="hud-btn" id="btnMusic">MUSIC: ON</button>
-      <button class="hud-btn" id="btnSfx">SFX: ON</button>
-    </div>
-  </div>
-
-  <div id="vinylWidget" title="Click or press SHIFT to change song">
-    <div id="vinylDisc">
-      <img id="vinylThumb" src="https://img.youtube.com/vi/5tNAz8iFB6E/mqdefault.jpg" alt="Track" />
-    </div>
-    <div id="trackBadge">1 / 6</div>
-  </div>
-
-  <div id="startOverlay">
-    <div class="title-logo">PUNCH TO<br />THE BEAT</div>
-    <div class="start-subtitle" id="startLevelLabel">LEVEL 1 — HOME ROW ONLY</div>
-    <div class="start-prompt">PRESS ANY KEY TO START</div>
-  </div>
-
-  <div id="levelsModal">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h3>SELECT LEVEL (1–50)</h3>
-        <button class="hud-btn" id="btnCloseLevels">CLOSE</button>
+  <!-- Top HUD: Title, Act Badge & Quick Scene Jump -->
+  <header class="fixed top-0 left-0 right-0 z-20 p-3 sm:p-4 pointer-events-none">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="glass-panel rounded-2xl px-3.5 py-2 pointer-events-auto flex items-center gap-3">
+        <div class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></div>
+        <div>
+          <div class="text-xs sm:text-sm font-bold tracking-wide text-white flex items-center gap-2">
+            <span>ESP32 • RFID • बाइनरी जंगल पज़ल (3D)</span>
+            <span id="act-pill" class="text-[11px] px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/30 font-semibold">
+              अंक 1/5
+            </span>
+          </div>
+          <p id="sub-status" class="text-[11px] text-slate-300 line-clamp-1">
+            पेड़ के नीचे हार्डवेयर कनेक्शन शुरू हो रहा है...
+          </p>
+        </div>
       </div>
-      <div class="levels-grid" id="levelsGrid"></div>
+
+      <!-- Scene Jump Buttons -->
+      <div class="glass-panel rounded-2xl p-1.5 pointer-events-auto flex items-center gap-1 overflow-x-auto max-w-full">
+        <button data-jump="0" class="scene-btn px-2.5 py-1.5 rounded-xl text-xs font-semibold transition bg-sky-500 text-white">
+          1. वायरिंग
+        </button>
+        <button data-jump="12.5" class="scene-btn px-2.5 py-1.5 rounded-xl text-xs font-semibold transition text-slate-300 hover:bg-white/10">
+          2. टैग व 1-0-1-0
+        </button>
+        <button data-jump="25" class="scene-btn px-2.5 py-1.5 rounded-xl text-xs font-semibold transition text-slate-300 hover:bg-white/10">
+          3. जंगल खोज
+        </button>
+        <button data-jump="40" class="scene-btn px-2.5 py-1.5 rounded-xl text-xs font-semibold transition text-slate-300 hover:bg-white/10">
+          4. पीछा व बाज़ी
+        </button>
+        <button data-jump="52" class="scene-btn px-2.5 py-1.5 rounded-xl text-xs font-semibold transition text-slate-300 hover:bg-white/10">
+          5. एलिमिनेशन
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Floating Binary & Password Decoder Card (Visible during puzzle/decode moments) -->
+  <aside id="decoder-card" class="fixed top-20 right-3 sm:right-5 z-20 glass-panel rounded-2xl p-3.5 w-64 sm:w-72 transition-all duration-300">
+    <div class="flex items-center justify-between mb-2">
+      <span class="text-xs font-bold text-slate-200">LED सिग्नल व डिकोडर</span>
+      <span id="led-state-badge" class="text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+        LED: OFF
+      </span>
+    </div>
+
+    <!-- Signal Legend -->
+    <div class="grid grid-cols-2 gap-1.5 mb-2.5 text-[11px]">
+      <div class="flex items-center gap-1.5 bg-emerald-950/50 border border-emerald-500/30 rounded-lg px-2 py-1">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+        <span class="text-emerald-200 font-medium">हरा (Green) = 1</span>
+      </div>
+      <div class="flex items-center gap-1.5 bg-blue-950/60 border border-blue-500/30 rounded-lg px-2 py-1">
+        <span class="w-2.5 h-2.5 rounded-full bg-blue-400"></span>
+        <span class="text-blue-200 font-medium">नीला (Blue) = 0</span>
+      </div>
+    </div>
+
+    <!-- Pattern Slots -->
+    <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-2.5 mb-2">
+      <div class="text-[10px] uppercase tracking-wider text-slate-400 mb-1.5">ज़मीन पर लिखा पैटर्न</div>
+      <div id="pattern-slots" class="flex items-center justify-between gap-1.5 font-mono text-lg font-extrabold">
+        <span class="flex-1 h-9 rounded-lg bg-slate-900 border border-slate-700 flex items-center justify-center text-slate-500">-</span>
+        <span class="flex-1 h-9 rounded-lg bg-slate-900 border border-slate-700 flex items-center justify-center text-slate-500">-</span>
+        <span class="flex-1 h-9 rounded-lg bg-slate-900 border border-slate-700 flex items-center justify-center text-slate-500">-</span>
+        <span class="flex-1 h-9 rounded-lg bg-slate-900 border border-slate-700 flex items-center justify-center text-slate-500">-</span>
+      </div>
+    </div>
+
+    <!-- Decoded Number & Timer -->
+    <div class="flex items-center justify-between text-xs pt-1 border-t border-slate-800/80">
+      <div>
+        <span class="text-slate-400">असली नंबर: </span>
+        <span id="decoded-value" class="font-bold text-amber-300">प्रतीक्षा...</span>
+      </div>
+      <div>
+        <span class="text-slate-400">टाइमर: </span>
+        <span id="decode-timer" class="font-mono font-bold text-rose-300">--s</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Bottom Narrative Caption & Timeline Controls -->
+  <footer class="fixed bottom-0 left-0 right-0 z-20 p-3 sm:p-4 pointer-events-none">
+    <div class="max-w-5xl mx-auto space-y-2.5">
+      <!-- Story Caption Box -->
+      <div class="glass-panel rounded-2xl px-4 py-2.5 sm:px-5 sm:py-3 text-center pointer-events-auto">
+        <p id="story-caption" class="text-xs sm:text-sm md:text-base font-medium text-slate-100 leading-relaxed">
+          पेड़ के नीचे ESP32, पावर बैंक, RFID मॉड्यूल और LED रखे हैं। पहले सब अलग हैं, फिर धीरे-धीरे तारों से जुड़ रहे हैं।
+        </p>
+      </div>
+
+      <!-- Player Control Bar -->
+      <div class="glass-panel rounded-2xl px-3.5 py-2.5 pointer-events-auto flex flex-col sm:flex-row items-center gap-3">
+        <div class="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-start">
+          <div class="flex items-center gap-1.5">
+            <button id="btn-play-pause" class="px-3.5 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 active:scale-95 text-white text-xs sm:text-sm font-bold transition shadow-lg shadow-sky-500/25 flex items-center gap-1.5">
+              <span id="play-icon">❚❚</span>
+              <span id="play-label">रोकें</span>
+            </button>
+            <button id="btn-restart" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-100 text-xs sm:text-sm font-semibold transition border border-slate-700">
+              ↺ रीस्टार्ट
+            </button>
+          </div>
+
+          <!-- Speed Selector -->
+          <div class="flex items-center gap-1 bg-slate-900/90 p-1 rounded-xl border border-slate-800">
+            <button data-speed="0.75" class="speed-btn px-2 py-0.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white">0.75x</button>
+            <button data-speed="1" class="speed-btn px-2 py-0.5 rounded-lg text-xs font-semibold bg-slate-700 text-white">1x</button>
+            <button data-speed="1.5" class="speed-btn px-2 py-0.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white">1.5x</button>
+          </div>
+        </div>
+
+        <!-- Timeline Scrubber -->
+        <div class="flex items-center gap-2.5 flex-1 w-full">
+          <span id="time-current" class="font-mono text-xs text-sky-300 w-10 text-right">00:00</span>
+          <input id="timeline-scrubber" type="range" min="0" max="64" step="0.05" value="0" class="scrubber flex-1" />
+          <span id="time-total" class="font-mono text-xs text-slate-400 w-10">01:04</span>
+        </div>
+
+        <!-- Download HTML Button -->
+        <button id="btn-download" class="hidden md:inline-flex px-3 py-1.5 rounded-xl bg-emerald-600/90 hover:bg-emerald-500 text-white text-xs font-semibold transition shrink-0">
+          ⬇ HTML डाउनलोड
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Fallback Error Banner if WebGL / Three.js fails -->
+  <div id="error-fallback" class="hidden fixed inset-0 z-50 bg-slate-950/95 flex items-center justify-center p-6 text-center">
+    <div class="max-w-md glass-panel rounded-2xl p-6 space-y-3">
+      <h2 class="text-lg font-bold text-rose-400">3D दृश्य लोड नहीं हो सका</h2>
+      <p id="error-detail" class="text-sm text-slate-300">कृपया पेज रीफ्रेश करें या WebGL सक्षम ब्राउज़र का उपयोग करें।</p>
     </div>
   </div>
-
-  <script src="https://www.youtube.com/iframe_api"></script>
 
   <script>
-    /*************************************************************************
-     * 1. 50 LEVELS DATA & LOCALSTORAGE PERSISTENCE
-     *************************************************************************/
-    const STORAGE_KEY_CURRENT = 'punch_beat_current_level_50_v2';
-    const STORAGE_KEY_UNLOCKED = 'punch_beat_unlocked_level_50_v2';
+    (function () {
+      const TOTAL_DURATION = 64.0; // Total story duration in seconds (~64s)
 
-    const BASE_LEVELS = [
-      {
-        id: 1,
-        name: 'Home Row Only',
-        keysLabel: 'A S D F G H J K L',
-        sentences: [
-          'A LAD HAD A GLAD DASH',
-          'ASH FALLS AS A FLASH DASHES',
-          'A HALF GLASS SHALL FLASH'
-        ]
-      },
-      {
-        id: 2,
-        name: 'Top Row Only',
-        keysLabel: 'Q W E R T Y U I O P',
-        sentences: [
-          'POWER UP OUR PURE TOWER',
-          'QUIET WRITER WROTE TRUE POETRY',
-          'YOU TRY TO OUTRUN YOUR FURY'
-        ]
-      },
-      {
-        id: 3,
-        name: 'Home + Top Mix',
-        keysLabel: 'HOME & TOP ROWS',
-        sentences: [
-          'STRIKE FAST AS THE FIRE RISES',
-          'HOLD YOUR GUARD UP FIGHT HARD',
-          'GREAT HEAT LIGHTS UP THE ARENA'
-        ]
-      },
-      {
-        id: 4,
-        name: 'Bottom Row Focus',
-        keysLabel: 'Z X C V B N M + LIGHT',
-        sentences: [
-          'MAX CAN MOVE ZERO BOXES NOW',
-          'BRAVE MEN CLIMB SIX CAVES',
-          'NEXT COMBO ZAPS A CALM MAN'
-        ]
-      },
-      {
-        id: 5,
-        name: 'Bottom + Home Mix',
-        keysLabel: 'BOTTOM & HOME ROWS',
-        sentences: [
-          'SMASH BACK AND SLAM A MAD JAB',
-          'CALM HANDS LAND A FLASH COMBO',
-          'BLACK ASH FALLS AS A MAN STANDS'
-        ]
+      // DOM References
+      const container = document.getElementById('scene-container');
+      const actPill = document.getElementById('act-pill');
+      const subStatus = document.getElementById('sub-status');
+      const storyCaption = document.getElementById('story-caption');
+      const ledStateBadge = document.getElementById('led-state-badge');
+      const patternSlotsEl = document.getElementById('pattern-slots');
+      const decodedValueEl = document.getElementById('decoded-value');
+      const decodeTimerEl = document.getElementById('decode-timer');
+      const btnPlayPause = document.getElementById('btn-play-pause');
+      const playIcon = document.getElementById('play-icon');
+      const playLabel = document.getElementById('play-label');
+      const btnRestart = document.getElementById('btn-restart');
+      const scrubber = document.getElementById('timeline-scrubber');
+      const timeCurrentEl = document.getElementById('time-current');
+      const timeTotalEl = document.getElementById('time-total');
+      const btnDownload = document.getElementById('btn-download');
+      const errorFallback = document.getElementById('error-fallback');
+      const errorDetail = document.getElementById('error-detail');
+
+      function showFallbackError(msg) {
+        errorDetail.textContent = msg;
+        errorFallback.classList.remove('hidden');
       }
-    ];
 
-    const HIGH_TIER_SENTENCES = [
-      'THE GLOVES IGNITE AS YOU BREAK EVERY LIMIT INSIDE THE FIERY ARENA',
-      'EVERY HEAVY PUNCH ECHOES THROUGH THE DARK RING WITH UNSTOPPABLE FURY',
-      'RISE FROM THE ASHES AND CONQUER THE FINAL RHYTHM CHAMPIONSHIP ROUND',
-      'LIGHTNING STRIKES THE CANVAS WHILE HEAVY HOOKS SHAKE THE IRON PILLARS',
-      'LOCK IN YOUR RHYTHM AND BLAST EVERY MONSTER BACK ACROSS THE RING',
-      'NO MERCY IN THE MOLTEN HEAT AS FAST HANDS DOMINATE EVERY ROUND',
-      'THUNDER ROLLS OVER THE ARENA FLOOR WHEN DUAL GLOVES SLAM TOGETHER',
-      'STAY SHARP ON EVERY BEAT AND TURN EVERY IMPACT INTO PURE POWER',
-      'BLAZING EMBERS SURROUND THE RING AS YOU PUSH PAST EVERY SPEED WALL',
-      'ONE CLEAN STRIKE AFTER ANOTHER UNTIL THE CROWN IS YOURS ALONE',
-      'HEAVY FOOTWORK AND RAZOR TIMING CRUSH EVERY CHALLENGE IN SIGHT',
-      'FIRE RISES HIGHER WITH EVERY COMBO AS THE ARENA ROARS WITH ENERGY'
-    ];
-
-    const TIER_TITLES = [
-      'Shadow Boxing',
-      'Molten Rush',
-      'Inferno Gauntlet',
-      'Thunder Blitz',
-      'Overdrive Ring',
-      'Crimson Fury',
-      'Magma Surge',
-      'Apex Knockout',
-      'Champion Reign'
-    ];
-
-    const LEVELS = [...BASE_LEVELS];
-    for (let lvl = 6; lvl <= 50; lvl++) {
-      const s1 = HIGH_TIER_SENTENCES[(lvl * 3) % HIGH_TIER_SENTENCES.length];
-      const s2 = HIGH_TIER_SENTENCES[(lvl * 3 + 1) % HIGH_TIER_SENTENCES.length];
-      const s3 = HIGH_TIER_SENTENCES[(lvl * 3 + 2) % HIGH_TIER_SENTENCES.length];
-      const title = TIER_TITLES[Math.floor((lvl - 6) / 5) % TIER_TITLES.length];
-      LEVELS.push({
-        id: lvl,
-        name: `${title} ${lvl}`,
-        keysLabel: lvl < 15 ? 'FAST COMBO MIX' : (lvl < 35 ? 'HIGH SPEED ALL KEYS' : 'EXTREME ARENA SPEED'),
-        sentences: [s1, s2, s3]
-      });
-    }
-
-    let currentLevelIndex = 0;
-    let unlockedLevelIndex = 0;
-    try {
-      const savedCurr = parseInt(localStorage.getItem(STORAGE_KEY_CURRENT), 10);
-      const savedUnlk = parseInt(localStorage.getItem(STORAGE_KEY_UNLOCKED), 10);
-      if (!isNaN(savedCurr) && savedCurr >= 0 && savedCurr < LEVELS.length) currentLevelIndex = savedCurr;
-      if (!isNaN(savedUnlk) && savedUnlk >= 0 && savedUnlk < LEVELS.length) {
-        unlockedLevelIndex = Math.max(savedUnlk, currentLevelIndex);
+      if (typeof THREE === 'undefined') {
+        showFallbackError('Three.js लाइब्रेरी लोड नहीं हो पाई। इंटरनेट कनेक्शन जांचें।');
+        return;
       }
-    } catch (e) {}
 
-    function saveProgress() {
-      try {
-        localStorage.setItem(STORAGE_KEY_CURRENT, String(currentLevelIndex));
-        localStorage.setItem(STORAGE_KEY_UNLOCKED, String(unlockedLevelIndex));
-      } catch (e) {}
-    }
+      // Playback State
+      let currentTime = 0;
+      let isPlaying = true;
+      let playbackSpeed = 1.0;
+      let lastFrameTime = performance.now();
 
-    /*************************************************************************
-     * 2. YOUTUBE PLAYLIST (6 SONGS) & SPINNING VINYL THUMBNAIL
-     *************************************************************************/
-    const PLAYLIST = [
-      '5tNAz8iFB6E',
-      'vGYGz65EvKs',
-      'B6NtOs1h2_E',
-      'TUmRsXcS5_w',
-      'pymctNB5DCo',
-      'aad3_nUBHE8'
-    ];
-    let currentTrackIdx = 0;
-    let ytPlayer = null;
-    let ytReady = false;
-    let musicEnabled = true;
+      // Mouse drag camera look offset
+      let isDragging = false;
+      let dragStartX = 0;
+      let dragStartY = 0;
+      let camYawOffset = 0;
+      let camPitchOffset = 0;
 
-    const vinylDiscEl = document.getElementById('vinylDisc');
-    const vinylThumbEl = document.getElementById('vinylThumb');
-    const trackBadgeEl = document.getElementById('trackBadge');
+      // Scene, Camera, Renderer
+      let scene, camera, renderer;
+      let dirLight, ambientLight, hemiLight;
 
-    function updateVinylUI() {
-      const vid = PLAYLIST[currentTrackIdx];
-      vinylThumbEl.src = `https://img.youtube.com/vi/${vid}/mqdefault.jpg`;
-      trackBadgeEl.textContent = `${currentTrackIdx + 1} / ${PLAYLIST.length}`;
-      vinylDiscEl.classList.toggle('playing', musicEnabled);
-    }
+      // World & Hardware References
+      let groundMesh;
+      let bigTreeGroup;
+      let forestGroup;
+      let hardwareGroup;
+      let powerBankGroup, esp32Group, rfidGroup, ledGroup;
+      let ledBulbMat, ledHaloMesh, ledPointLight;
+      let wires = []; // { curvePts, tubeMesh, progress, active }
+      let rfidTagGroup;
+      let stickGroup;
+      let groundMarksGroup; // carved '1' and '0' meshes on the dirt
+      let mark1Meshes = [];
+      let mark0Meshes = [];
 
-    window.onYouTubeIframeAPIReady = function () {
-      ytPlayer = new YT.Player('yt-player', {
-        height: '0',
-        width: '0',
-        videoId: PLAYLIST[currentTrackIdx],
-        playerVars: {
-          autoplay: 1,
-          controls: 0,
-          disablekb: 1,
-          fs: 0,
-          loop: 1,
-          playlist: PLAYLIST[currentTrackIdx],
-          modestbranding: 1,
-          playsinline: 1
-        },
-        events: {
-          onReady: () => {
-            ytReady = true;
-            ytPlayer.setVolume(60);
-            try { ytPlayer.playVideo(); } catch (e) {}
-            updateVinylUI();
-          },
-          onStateChange: (event) => {
-            if (event.data === YT.PlayerState.ENDED) {
-              nextTrack();
+      // Characters
+      // 3 Blue Players + 1 Red Character + 1 Judge/Host (White Jersey & Black Jeans)
+      let bluePlayers = []; // index 0, 1, 2
+      let redCharacter;
+      let hostCharacter;
+      let cutMarkGroup; // Dramatic X cut mark over eliminated 3rd player
+
+      // Helper: Format seconds as MM:SS
+      function formatMMSS(sec) {
+        const clamped = Math.max(0, Math.min(TOTAL_DURATION, sec));
+        const m = Math.floor(clamped / 60);
+        const s = Math.floor(clamped % 60);
+        return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      }
+
+      timeTotalEl.textContent = formatMMSS(TOTAL_DURATION);
+      scrubber.max = String(TOTAL_DURATION);
+
+      // Build Stylized Character (Solid Blue Players, Red Character, or White Jersey + Black Jeans Host)
+      function createCharacter({ style = 'blue', name = 'player' }) {
+        const root = new THREE.Group();
+        root.userData.name = name;
+
+        const skinOrBodyColor =
+          style === 'blue' ? 0x1d6ff2 :
+          style === 'red' ? 0xe11d48 :
+          0xf1c27d; // host warm tone
+
+        const shirtColor =
+          style === 'blue' ? 0x1d6ff2 :
+          style === 'red' ? 0xe11d48 :
+          0xffffff; // White jersey
+
+        const pantsColor =
+          style === 'blue' ? 0x1557c0 :
+          style === 'red' ? 0xbe123c :
+          0x111827; // Black jeans
+
+        const headColor =
+          style === 'blue' ? 0x2580ff :
+          style === 'red' ? 0xf43f5e :
+          0xf1c27d;
+
+        const matHead = new THREE.MeshStandardMaterial({ color: headColor, roughness: 0.45, metalness: 0.05 });
+        const matTorso = new THREE.MeshStandardMaterial({ color: shirtColor, roughness: 0.55, metalness: 0.05 });
+        const matLeg = new THREE.MeshStandardMaterial({ color: pantsColor, roughness: 0.65, metalness: 0.05 });
+        const matEye = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.2 });
+
+        // Torso
+        const torsoGeo = new THREE.CapsuleGeometry ? new THREE.CapsuleGeometry(0.24, 0.48, 6, 12) : new THREE.CylinderGeometry(0.24, 0.26, 0.85, 14);
+        const torso = new THREE.Mesh(torsoGeo, matTorso);
+        torso.position.y = 1.05;
+        torso.castShadow = true;
+        torso.receiveShadow = true;
+        root.add(torso);
+
+        // Head
+        const headGeo = new THREE.SphereGeometry(0.23, 18, 18);
+        const head = new THREE.Mesh(headGeo, matHead);
+        head.position.y = 1.72;
+        head.castShadow = true;
+        root.add(head);
+
+        // Eyes (subtle expressive front)
+        const eyeGeo = new THREE.SphereGeometry(0.032, 8, 8);
+        const leftEye = new THREE.Mesh(eyeGeo, matEye);
+        leftEye.position.set(-0.075, 1.74, 0.21);
+        const rightEye = new THREE.Mesh(eyeGeo, matEye);
+        rightEye.position.set(0.075, 1.74, 0.21);
+        root.add(leftEye, rightEye);
+
+        // Optional cap/visor for host
+        if (style === 'host') {
+          const capMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 });
+          const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.235, 0.245, 0.11, 16), capMat);
+          cap.position.set(0, 1.91, 0);
+          cap.castShadow = true;
+          const brim = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.025, 0.18), capMat);
+          brim.position.set(0, 1.87, 0.22);
+          root.add(cap, brim);
+        }
+
+        // Left & Right Arms (pivoted at shoulder)
+        const armGeo = new THREE.CylinderGeometry(0.068, 0.06, 0.56, 10);
+        armGeo.translate(0, -0.25, 0);
+
+        const leftArmPivot = new THREE.Group();
+        leftArmPivot.position.set(-0.31, 1.38, 0);
+        const leftArm = new THREE.Mesh(armGeo, matTorso);
+        leftArm.castShadow = true;
+        leftArmPivot.add(leftArm);
+        root.add(leftArmPivot);
+
+        const rightArmPivot = new THREE.Group();
+        rightArmPivot.position.set(0.31, 1.38, 0);
+        const rightArm = new THREE.Mesh(armGeo, matTorso);
+        rightArm.castShadow = true;
+        rightArmPivot.add(rightArm);
+        root.add(rightArmPivot);
+
+        // Left & Right Legs (pivoted at hip)
+        const legGeo = new THREE.CylinderGeometry(0.082, 0.072, 0.65, 10);
+        legGeo.translate(0, -0.32, 0);
+
+        const leftLegPivot = new THREE.Group();
+        leftLegPivot.position.set(-0.11, 0.68, 0);
+        const leftLeg = new THREE.Mesh(legGeo, matLeg);
+        leftLeg.castShadow = true;
+        leftLegPivot.add(leftLeg);
+        root.add(leftLegPivot);
+
+        const rightLegPivot = new THREE.Group();
+        rightLegPivot.position.set(0.11, 0.68, 0);
+        const rightLeg = new THREE.Mesh(legGeo, matLeg);
+        rightLeg.castShadow = true;
+        rightLegPivot.add(rightLeg);
+        root.add(rightLegPivot);
+
+        return {
+          root,
+          torso,
+          head,
+          leftArmPivot,
+          rightArmPivot,
+          leftLegPivot,
+          rightLegPivot
+        };
+      }
+
+      // Build Realistic-looking Hardware Models (Power Bank, ESP32, RFID Module, LED)
+      function buildHardware() {
+        hardwareGroup = new THREE.Group();
+        hardwareGroup.position.set(0, 0.02, 0);
+
+        // 1. POWER BANK (Sleek rectangular battery pack with status dots & USB port)
+        powerBankGroup = new THREE.Group();
+        const pbBody = new THREE.Mesh(
+          new THREE.BoxGeometry(0.72, 0.16, 0.42),
+          new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.35, metalness: 0.45 })
+        );
+        pbBody.position.y = 0.08;
+        pbBody.castShadow = true;
+        pbBody.receiveShadow = true;
+
+        const pbAccent = new THREE.Mesh(
+          new THREE.BoxGeometry(0.73, 0.03, 0.43),
+          new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.3, metalness: 0.3 })
+        );
+        pbAccent.position.y = 0.14;
+
+        // 4 battery indicator LEDs
+        for (let i = 0; i < 4; i++) {
+          const dot = new THREE.Mesh(
+            new THREE.BoxGeometry(0.03, 0.015, 0.03),
+            new THREE.MeshBasicMaterial({ color: 0x22c55e })
+          );
+          dot.position.set(0.24, 0.165, -0.12 + i * 0.08);
+          powerBankGroup.add(dot);
+        }
+
+        // USB port rim
+        const usbPort = new THREE.Mesh(
+          new THREE.BoxGeometry(0.06, 0.06, 0.11),
+          new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.8, roughness: 0.25 })
+        );
+        usbPort.position.set(0.37, 0.08, 0);
+
+        powerBankGroup.add(pbBody, pbAccent, usbPort);
+        hardwareGroup.add(powerBankGroup);
+
+        // 2. ESP32 DEV BOARD (Dark PCB, Wi-Fi/BLE metal shield, pin headers, USB port, tiny onboard LEDs)
+        esp32Group = new THREE.Group();
+        const espPcb = new THREE.Mesh(
+          new THREE.BoxGeometry(0.66, 0.05, 0.42),
+          new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.5, metalness: 0.2 })
+        );
+        espPcb.position.y = 0.025;
+        espPcb.castShadow = true;
+
+        // Metallic RF shield can (ESP-WROOM-32 style)
+        const rfShield = new THREE.Mesh(
+          new THREE.BoxGeometry(0.32, 0.055, 0.28),
+          new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.25, metalness: 0.85 })
+        );
+        rfShield.position.set(0.08, 0.075, 0);
+        rfShield.castShadow = true;
+
+        // Micro-USB connector on left edge
+        const microUsb = new THREE.Mesh(
+          new THREE.BoxGeometry(0.09, 0.055, 0.12),
+          new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.8, roughness: 0.3 })
+        );
+        microUsb.position.set(-0.35, 0.06, 0);
+
+        // Pin header rows (top & bottom)
+        const pinMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.85, roughness: 0.25 });
+        for (let i = 0; i < 9; i++) {
+          const xPos = -0.22 + i * 0.055;
+          const p1 = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.06, 6), pinMat);
+          p1.position.set(xPos, 0.07, -0.18);
+          const p2 = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.06, 6), pinMat);
+          p2.position.set(xPos, 0.07, 0.18);
+          esp32Group.add(p1, p2);
+        }
+
+        esp32Group.add(espPcb, rfShield, microUsb);
+        hardwareGroup.add(esp32Group);
+
+        // 3. RFID MODULE (RC522 style red/dark PCB + rectangular coiled antenna trace)
+        rfidGroup = new THREE.Group();
+        const rfidPcb = new THREE.Mesh(
+          new THREE.BoxGeometry(0.64, 0.045, 0.56),
+          new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.45, metalness: 0.2 })
+        );
+        rfidPcb.position.y = 0.0225;
+        rfidPcb.castShadow = true;
+
+        // Coiled copper/gold antenna loop on top
+        const antMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.85, roughness: 0.25 });
+        const outerLoop = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.01, 0.44), antMat);
+        outerLoop.position.y = 0.048;
+        const innerCut = new THREE.Mesh(
+          new THREE.BoxGeometry(0.42, 0.014, 0.34),
+          new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.5 })
+        );
+        innerCut.position.y = 0.049;
+
+        // Header pins on edge
+        for (let i = 0; i < 6; i++) {
+          const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.06, 6), pinMat);
+          pin.position.set(-0.15 + i * 0.06, 0.065, -0.25);
+          rfidGroup.add(pin);
+        }
+
+        rfidGroup.add(rfidPcb, outerLoop, innerCut);
+        hardwareGroup.add(rfidGroup);
+
+        // 4. BIG CLEAR/GLOWING LED INDICATOR (Mounted on a small base with resistor)
+        ledGroup = new THREE.Group();
+        const ledBase = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.14, 0.16, 0.05, 16),
+          new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5 })
+        );
+        ledBase.position.y = 0.025;
+        ledBase.castShadow = true;
+
+        ledBulbMat = new THREE.MeshStandardMaterial({
+          color: 0x64748b,
+          emissive: 0x000000,
+          emissiveIntensity: 0,
+          roughness: 0.15,
+          transparent: true,
+          opacity: 0.92
+        });
+        const ledDome = new THREE.Mesh(new THREE.SphereGeometry(0.115, 20, 16), ledBulbMat);
+        ledDome.scale.set(1, 1.35, 1);
+        ledDome.position.y = 0.15;
+        ledDome.castShadow = true;
+
+        ledHaloMesh = new THREE.Mesh(
+          new THREE.SphereGeometry(0.24, 16, 16),
+          new THREE.MeshBasicMaterial({
+            color: 0x22c55e,
+            transparent: true,
+            opacity: 0.0
+          })
+        );
+        ledHaloMesh.position.y = 0.16;
+
+        ledPointLight = new THREE.PointLight(0x22c55e, 0, 4.5);
+        ledPointLight.position.set(0, 0.25, 0);
+
+        ledGroup.add(ledBase, ledDome, ledHaloMesh, ledPointLight);
+        hardwareGroup.add(ledGroup);
+
+        // RFID TAG (Keyfob / Card tag that gets scanned & later hidden in the forest)
+        rfidTagGroup = new THREE.Group();
+        const tagCard = new THREE.Mesh(
+          new THREE.BoxGeometry(0.34, 0.025, 0.22),
+          new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.3, metalness: 0.25 })
+        );
+        tagCard.castShadow = true;
+        const tagRing = new THREE.Mesh(
+          new THREE.TorusGeometry(0.045, 0.012, 8, 16),
+          new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.85, roughness: 0.2 })
+        );
+        tagRing.position.set(-0.2, 0.01, 0);
+        rfidTagGroup.add(tagCard, tagRing);
+        scene.add(rfidTagGroup);
+
+        scene.add(hardwareGroup);
+      }
+
+      // Build Wires connecting Power Bank -> ESP32, ESP32 -> RFID, ESP32 -> LED
+      function buildWires() {
+        wires = [];
+        const wireSpecs = [
+          { color: 0xef4444, radius: 0.016 }, // Power bank -> ESP32 (VCC)
+          { color: 0x38bdf8, radius: 0.014 }, // ESP32 -> RFID
+          { color: 0x22c55e, radius: 0.014 }  // ESP32 -> LED
+        ];
+
+        for (let i = 0; i < wireSpecs.length; i++) {
+          const mat = new THREE.MeshStandardMaterial({
+            color: wireSpecs[i].color,
+            roughness: 0.4,
+            metalness: 0.1
+          });
+          // Initial placeholder tube updated dynamically each frame
+          const initCurve = new THREE.LineCurve3(new THREE.Vector3(0, 0.05, 0), new THREE.Vector3(0.1, 0.05, 0));
+          const geo = new THREE.TubeGeometry(initCurve, 20, wireSpecs[i].radius, 8, false);
+          const mesh = new THREE.Mesh(geo, mat);
+          mesh.castShadow = true;
+          scene.add(mesh);
+          wires.push({
+            mesh,
+            mat,
+            radius: wireSpecs[i].radius
+          });
+        }
+      }
+
+      function updateWireBetween(wireObj, startVec, endVec, progress) {
+        const clampedP = Math.max(0, Math.min(1, progress));
+        if (clampedP <= 0.01) {
+          wireObj.mesh.visible = false;
+          return;
+        }
+        wireObj.mesh.visible = true;
+
+        // Current tip reaches partially toward endVec based on progress
+        const curEnd = new THREE.Vector3().lerpVectors(startVec, endVec, clampedP);
+        const mid = new THREE.Vector3().lerpVectors(startVec, curEnd, 0.5);
+        // Natural cable sag/arch on ground
+        mid.y = Math.max(0.035, Math.min(startVec.y, endVec.y) + 0.06 * Math.sin(clampedP * Math.PI));
+
+        const q1 = new THREE.Vector3().lerpVectors(startVec, mid, 0.5);
+        q1.y = Math.max(0.03, q1.y);
+        const q2 = new THREE.Vector3().lerpVectors(mid, curEnd, 0.5);
+        q2.y = Math.max(0.03, q2.y);
+
+        const curve = new THREE.CatmullRomCurve3([startVec.clone(), q1, mid, q2, curEnd]);
+        const newGeo = new THREE.TubeGeometry(curve, 18, wireObj.radius, 8, false);
+        wireObj.mesh.geometry.dispose();
+        wireObj.mesh.geometry = newGeo;
+      }
+
+      // Build Large Tree Under Which Hardware & Players Gather + Dense Forest of Trees
+      function buildEnvironment() {
+        // Ground plane (dirt/grass under tree & forest)
+        const groundGeo = new THREE.CircleGeometry(95, 64);
+        groundGeo.rotateX(-Math.PI / 2);
+        const groundMat = new THREE.MeshStandardMaterial({
+          color: 0x3f4f2d,
+          roughness: 0.92,
+          metalness: 0.02
+        });
+        groundMesh = new THREE.Mesh(groundGeo, groundMat);
+        groundMesh.receiveShadow = true;
+        scene.add(groundMesh);
+
+        // Dirt patch right under the big tree where '1' and '0' are drawn with a stick
+        const dirtPatch = new THREE.Mesh(
+          new THREE.CircleGeometry(4.2, 32).rotateX(-Math.PI / 2),
+          new THREE.MeshStandardMaterial({ color: 0x7c5836, roughness: 0.95 })
+        );
+        dirtPatch.position.set(0.4, 0.008, 1.3);
+        dirtPatch.receiveShadow = true;
+        scene.add(dirtPatch);
+
+        // Helper to create a stylized tree
+        function createTree(trunkHeight, trunkRadius, canopyScale, canopyColor) {
+          const tree = new THREE.Group();
+          const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.9 });
+          const trunk = new THREE.Mesh(
+            new THREE.CylinderGeometry(trunkRadius * 0.72, trunkRadius, trunkHeight, 10),
+            trunkMat
+          );
+          trunk.position.y = trunkHeight * 0.5;
+          trunk.castShadow = true;
+          trunk.receiveShadow = true;
+          tree.add(trunk);
+
+          const leafMat = new THREE.MeshStandardMaterial({ color: canopyColor, roughness: 0.78 });
+          const puff1 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.45 * canopyScale, 1), leafMat);
+          puff1.position.set(0, trunkHeight + 0.7 * canopyScale, 0);
+          puff1.castShadow = true;
+
+          const puff2 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.15 * canopyScale, 1), leafMat);
+          puff2.position.set(0.95 * canopyScale, trunkHeight + 0.3 * canopyScale, 0.4 * canopyScale);
+          puff2.castShadow = true;
+
+          const puff3 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.1 * canopyScale, 1), leafMat);
+          puff3.position.set(-0.9 * canopyScale, trunkHeight + 0.35 * canopyScale, -0.45 * canopyScale);
+          puff3.castShadow = true;
+
+          tree.add(puff1, puff2, puff3);
+          return tree;
+        }
+
+        // Big Hero Tree behind/beside the assembly spot
+        bigTreeGroup = createTree(4.6, 0.65, 2.3, 0x2f6f36);
+        bigTreeGroup.position.set(-3.2, 0, -2.6);
+        scene.add(bigTreeGroup);
+
+        // Dense Forest of many trees around the clearing and further out
+        forestGroup = new THREE.Group();
+        const canopyPalette = [0x245e2c, 0x2e6f35, 0x1f4f26, 0x377d3b];
+
+        // Deterministic pseudo-random placement so scrubbing is 100% consistent
+        let seed = 1337;
+        function rand() {
+          seed = (seed * 16807) % 2147483647;
+          return (seed - 1) / 2147483646;
+        }
+
+        for (let i = 0; i < 85; i++) {
+          const angle = rand() * Math.PI * 2;
+          const radius = 7.5 + rand() * 38.0;
+          const tx = Math.cos(angle) * radius;
+          const tz = Math.sin(angle) * radius;
+
+          // Keep a clean sightline corridor from camera/clearing
+          const h = 3.2 + rand() * 3.8;
+          const r = 0.32 + rand() * 0.35;
+          const s = 1.1 + rand() * 1.15;
+          const col = canopyPalette[Math.floor(rand() * canopyPalette.length)];
+
+          const t = createTree(h, r, s, col);
+          t.position.set(tx, 0, tz);
+          forestGroup.add(t);
+        }
+        scene.add(forestGroup);
+      }
+
+      // Build Carved '1' and '0' Marks on the Dirt Ground
+      function buildGroundMarks() {
+        groundMarksGroup = new THREE.Group();
+        groundMarksGroup.position.set(0.35, 0.022, 1.55);
+
+        const markMat = new THREE.MeshStandardMaterial({
+          color: 0xfde68a,
+          emissive: 0xd97706,
+          emissiveIntensity: 0.25,
+          roughness: 0.7
+        });
+
+        const slotsX = [-1.05, -0.35, 0.35, 1.05];
+
+        // Create '1' and '0' meshes for each of the 4 pattern slots (sequence: 1, 0, 1, 0)
+        const pattern = [1, 0, 1, 0];
+        for (let idx = 0; idx < 4; idx++) {
+          const x = slotsX[idx];
+          const val = pattern[idx];
+
+          // Mesh for '1' (vertical bar + top serif)
+          const g1 = new THREE.Group();
+          const bar1 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.015, 0.44), markMat);
+          const serif1 = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.015, 0.08), markMat);
+          serif1.position.set(-0.04, 0, -0.18);
+          serif1.rotation.y = 0.35;
+          g1.add(bar1, serif1);
+          g1.position.set(x, 0, 0);
+          g1.visible = false;
+          groundMarksGroup.add(g1);
+          mark1Meshes.push({ group: g1, isTarget: val === 1 });
+
+          // Mesh for '0' (oval loop made of 4 segments)
+          const g0 = new THREE.Group();
+          const top0 = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.015, 0.07), markMat);
+          top0.position.z = -0.18;
+          const bot0 = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.015, 0.07), markMat);
+          bot0.position.z = 0.18;
+          const left0 = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.015, 0.36), markMat);
+          left0.position.x = -0.11;
+          const right0 = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.015, 0.36), markMat);
+          right0.position.x = 0.11;
+          g0.add(top0, bot0, left0, right0);
+          g0.position.set(x, 0, 0);
+          g0.visible = false;
+          groundMarksGroup.add(g0);
+          mark0Meshes.push({ group: g0, isTarget: val === 0 });
+        }
+
+        scene.add(groundMarksGroup);
+
+        // Wooden Stick used by player to write on ground
+        stickGroup = new THREE.Group();
+        const stickMesh = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.022, 0.03, 0.95, 8),
+          new THREE.MeshStandardMaterial({ color: 0x854d0e, roughness: 0.85 })
+        );
+        stickMesh.rotation.x = Math.PI * 0.42;
+        stickGroup.add(stickMesh);
+        stickGroup.visible = false;
+        scene.add(stickGroup);
+      }
+
+      // Build Dramatic Red Cut Mark (X) for Elimination Animation
+      function buildCutMark() {
+        cutMarkGroup = new THREE.Group();
+        const cutMat = new THREE.MeshBasicMaterial({ color: 0xff1e42 });
+
+        const slash1 = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.14, 0.08), cutMat);
+        slash1.rotation.z = Math.PI / 4;
+
+        const slash2 = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.14, 0.08), cutMat);
+        slash2.rotation.z = -Math.PI / 4;
+
+        cutMarkGroup.add(slash1, slash2);
+        cutMarkGroup.visible = false;
+        scene.add(cutMarkGroup);
+      }
+
+      function initScene() {
+        try {
+          scene = new THREE.Scene();
+          scene.background = new THREE.Color(0x0b1622);
+          scene.fog = new THREE.FogExp2(0x0c1b29, 0.022);
+
+          const w = container.clientWidth || window.innerWidth;
+          const h = container.clientHeight || window.innerHeight;
+
+          camera = new THREE.PerspectiveCamera(48, w / h, 0.1, 160);
+          camera.position.set(0, 4.2, 8.5);
+
+          renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+          renderer.setSize(w, h);
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          renderer.shadowMap.enabled = true;
+          renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+          container.appendChild(renderer.domElement);
+
+          // Lights
+          hemiLight = new THREE.HemisphereLight(0x93c5fd, 0x29351e, 0.85);
+          scene.add(hemiLight);
+
+          ambientLight = new THREE.AmbientLight(0xe2e8f0, 0.35);
+          scene.add(ambientLight);
+
+          dirLight = new THREE.DirectionalLight(0xfffbeb, 1.35);
+          dirLight.position.set(7, 13, 8);
+          dirLight.castShadow = true;
+          dirLight.shadow.mapSize.width = 1024;
+          dirLight.shadow.mapSize.height = 1024;
+          dirLight.shadow.camera.near = 1;
+          dirLight.shadow.camera.far = 45;
+          const d = 14;
+          dirLight.shadow.camera.left = -d;
+          dirLight.shadow.camera.right = d;
+          dirLight.shadow.camera.top = d;
+          dirLight.shadow.camera.bottom = -d;
+          scene.add(dirLight);
+
+          buildEnvironment();
+          buildHardware();
+          buildWires();
+          buildGroundMarks();
+          buildCutMark();
+
+          // Create 3 Blue Players
+          bluePlayers = [
+            createCharacter({ style: 'blue', name: 'BluePlayer1' }),
+            createCharacter({ style: 'blue', name: 'BluePlayer2' }),
+            createCharacter({ style: 'blue', name: 'BluePlayer3' })
+          ];
+          for (const p of bluePlayers) {
+            scene.add(p.root);
+          }
+
+          // Create Red Character
+          redCharacter = createCharacter({ style: 'red', name: 'RedCharacter' });
+          scene.add(redCharacter.root);
+
+          // Create Host / Judge in White Jersey & Black Jeans
+          hostCharacter = createCharacter({ style: 'host', name: 'WhiteJerseyHost' });
+          scene.add(hostCharacter.root);
+
+          // Resize & Pointer Events
+          window.addEventListener('resize', handleResize);
+          renderer.domElement.addEventListener('pointerdown', onPointerDown);
+          window.addEventListener('pointermove', onPointerMove);
+          window.addEventListener('pointerup', onPointerUp);
+        } catch (err) {
+          showFallbackError('3D सीन शुरू करते समय त्रुटि आई: ' + err.message);
+        }
+      }
+
+      function handleResize() {
+        if (!camera || !renderer) return;
+        const w = container.clientWidth || window.innerWidth;
+        const h = container.clientHeight || window.innerHeight;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+      }
+
+      function onPointerDown(e) {
+        isDragging = true;
+        dragStartX = e.clientX;
+        dragStartY = e.clientY;
+      }
+
+      function onPointerMove(e) {
+        if (!isDragging) return;
+        const dx = e.clientX - dragStartX;
+        const dy = e.clientY - dragStartY;
+        dragStartX = e.clientX;
+        dragStartY = e.clientY;
+        camYawOffset = Math.max(-1.1, Math.min(1.1, camYawOffset - dx * 0.006));
+        camPitchOffset = Math.max(-0.5, Math.min(0.8, camPitchOffset + dy * 0.005));
+      }
+
+      function onPointerUp() {
+        isDragging = false;
+      }
+
+      // Update Decoder HUD
+      function updateDecoderHUD(activeBits, ledMode, decodedText, timerText) {
+        const slots = patternSlotsEl.children;
+        for (let i = 0; i < 4; i++) {
+          const el = slots[i];
+          if (i < activeBits.length) {
+            const bit = activeBits[i];
+            el.textContent = String(bit);
+            if (bit === 1) {
+              el.className = 'flex-1 h-9 rounded-lg bg-emerald-500/25 border border-emerald-400 flex items-center justify-center text-emerald-300 font-extrabold';
+            } else {
+              el.className = 'flex-1 h-9 rounded-lg bg-blue-500/25 border border-blue-400 flex items-center justify-center text-blue-300 font-extrabold';
+            }
+          } else {
+            el.textContent = '-';
+            el.className = 'flex-1 h-9 rounded-lg bg-slate-900 border border-slate-700 flex items-center justify-center text-slate-500';
+          }
+        }
+
+        if (ledMode === 'green') {
+          ledStateBadge.textContent = 'LED: हरा (1)';
+          ledStateBadge.className = 'text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/25 text-emerald-300 border border-emerald-400/50 pulse-green font-semibold';
+        } else if (ledMode === 'blue') {
+          ledStateBadge.textContent = 'LED: नीला (0)';
+          ledStateBadge.className = 'text-[11px] px-2 py-0.5 rounded-full bg-blue-500/25 text-blue-300 border border-blue-400/50 pulse-blue font-semibold';
+        } else {
+          ledStateBadge.textContent = 'LED: बंद';
+          ledStateBadge.className = 'text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700';
+        }
+
+        decodedValueEl.textContent = decodedText;
+        decodeTimerEl.textContent = timerText;
+      }
+
+      // Limb walk/sit/work helper
+      function animateCharacterPose(charObj, mode, t, walkPhase = 0) {
+        // Reset vertical base
+        charObj.root.position.y = 0;
+        charObj.torso.rotation.set(0, 0, 0);
+        charObj.head.rotation.set(0, 0, 0);
+
+        if (mode === 'idle') {
+          const breath = Math.sin(t * 2.5) * 0.03;
+          charObj.leftArmPivot.rotation.set(breath, 0, 0.08);
+          charObj.rightArmPivot.rotation.set(-breath, 0, -0.08);
+          charObj.leftLegPivot.rotation.set(0, 0, 0);
+          charObj.rightLegPivot.rotation.set(0, 0, 0);
+        } else if (mode === 'walk') {
+          const swing = Math.sin(walkPhase * 8) * 0.65;
+          const bob = Math.abs(Math.cos(walkPhase * 8)) * 0.06;
+          charObj.root.position.y = bob;
+          charObj.leftLegPivot.rotation.set(swing, 0, 0);
+          charObj.rightLegPivot.rotation.set(-swing, 0, 0);
+          charObj.leftArmPivot.rotation.set(-swing * 0.75, 0, 0.05);
+          charObj.rightArmPivot.rotation.set(swing * 0.75, 0, -0.05);
+        } else if (mode === 'kneel') {
+          charObj.root.position.y = -0.34;
+          charObj.torso.rotation.x = 0.28;
+          charObj.leftLegPivot.rotation.set(-1.35, 0, 0);
+          charObj.rightLegPivot.rotation.set(-0.9, 0, 0);
+          charObj.leftArmPivot.rotation.set(-0.65, 0, 0.12);
+          charObj.rightArmPivot.rotation.set(-0.75, 0, -0.12);
+        } else if (mode === 'write') {
+          charObj.root.position.y = -0.34;
+          charObj.torso.rotation.x = 0.35;
+          charObj.leftLegPivot.rotation.set(-1.3, 0, 0);
+          charObj.rightLegPivot.rotation.set(-0.95, 0, 0);
+          charObj.rightArmPivot.rotation.set(-0.9 + Math.sin(t * 14) * 0.25, Math.cos(t * 14) * 0.2, -0.1);
+          charObj.leftArmPivot.rotation.set(-0.5, 0, 0.15);
+        } else if (mode === 'eliminated') {
+          charObj.root.position.y = -0.15;
+          charObj.torso.rotation.set(0.18, 0, -0.12);
+          charObj.head.rotation.set(0.32, 0, 0);
+          charObj.leftArmPivot.rotation.set(0.2, 0, 0.25);
+          charObj.rightArmPivot.rotation.set(0.2, 0, -0.25);
+          charObj.leftLegPivot.rotation.set(-0.1, 0, 0);
+          charObj.rightLegPivot.rotation.set(0.1, 0, 0);
+        }
+      }
+
+      function setLED(colorHex, intensity) {
+        if (!ledBulbMat || !ledHaloMesh || !ledPointLight) return;
+        if (intensity <= 0.01) {
+          ledBulbMat.color.setHex(0x475569);
+          ledBulbMat.emissive.setHex(0x000000);
+          ledBulbMat.emissiveIntensity = 0;
+          ledHaloMesh.material.opacity = 0;
+          ledPointLight.intensity = 0;
+        } else {
+          ledBulbMat.color.setHex(colorHex);
+          ledBulbMat.emissive.setHex(colorHex);
+          ledBulbMat.emissiveIntensity = 1.6 * intensity;
+          ledHaloMesh.material.color.setHex(colorHex);
+          ledHaloMesh.material.opacity = 0.28 * intensity;
+          ledPointLight.color.setHex(colorHex);
+          ledPointLight.intensity = 2.8 * intensity;
+        }
+      }
+
+      // Main Story Timeline Evaluator (0s to 64s)
+      function evaluateStoryAt(t) {
+        const clampedT = Math.max(0, Math.min(TOTAL_DURATION, t));
+        cutMarkGroup.visible = false;
+        stickGroup.visible = false;
+
+        // Default camera target & position
+        let camPos = new THREE.Vector3(0, 3.6, 7.6);
+        let camLook = new THREE.Vector3(0, 0.9, 0.3);
+
+        // Hardware default positions under the big tree
+        powerBankGroup.position.set(-1.45, 0, -0.35);
+        powerBankGroup.rotation.set(0, 0.22, 0);
+
+        esp32Group.position.set(-0.25, 0, -0.45);
+        esp32Group.rotation.set(0, -0.1, 0);
+
+        rfidGroup.position.set(0.95, 0, -0.35);
+        rfidGroup.rotation.set(0, -0.25, 0);
+
+        ledGroup.position.set(0.15, 0, 0.42);
+
+        // Host (White jersey & Black jeans) stands on the right side watching
+        hostCharacter.root.position.set(3.2, 0, -1.0);
+        hostCharacter.root.rotation.y = -0.65;
+        animateCharacterPose(hostCharacter, 'idle', clampedT);
+
+        // =====================================================================
+        // ACT 1 (0s - 12.5s): Separate hardware -> wires connect -> stays ~5s
+        // =====================================================================
+        if (clampedT < 12.5) {
+          actPill.textContent = 'अंक 1/5 • हार्डवेयर कनेक्शन';
+          subStatus.textContent = clampedT < 7.0
+            ? 'ESP32, पावर बैंक, RFID मॉड्यूल और LED तारों से जुड़ रहे हैं...'
+            : 'सभी कनेक्शन पूरे — अब सेटअप तैयार है!';
+
+          // Spread hardware apart slightly at t=0, then settle
+          const settle = Math.min(1, clampedT / 2.2);
+          powerBankGroup.position.x = THREE.MathUtils.lerp(-2.2, -1.45, settle);
+          esp32Group.position.x = THREE.MathUtils.lerp(-0.35, -0.25, settle);
+          rfidGroup.position.x = THREE.MathUtils.lerp(1.75, 0.95, settle);
+          ledGroup.position.z = THREE.MathUtils.lerp(1.15, 0.42, settle);
+
+          // Wires connect progressively between 1.5s and 6.5s, then stay connected cleanly past 12.5s
+          const w1 = THREE.MathUtils.clamp((clampedT - 1.5) / 1.5, 0, 1);
+          const w2 = THREE.MathUtils.clamp((clampedT - 3.2) / 1.5, 0, 1);
+          const w3 = THREE.MathUtils.clamp((clampedT - 4.9) / 1.5, 0, 1);
+
+          updateWireBetween(
+            wires[0],
+            new THREE.Vector3(powerBankGroup.position.x + 0.36, 0.08, powerBankGroup.position.z),
+            new THREE.Vector3(esp32Group.position.x - 0.34, 0.06, esp32Group.position.z),
+            w1
+          );
+          updateWireBetween(
+            wires[1],
+            new THREE.Vector3(esp32Group.position.x + 0.32, 0.06, esp32Group.position.z + 0.14),
+            new THREE.Vector3(rfidGroup.position.x - 0.3, 0.05, rfidGroup.position.z),
+            w2
+          );
+          updateWireBetween(
+            wires[2],
+            new THREE.Vector3(esp32Group.position.x + 0.1, 0.06, esp32Group.position.z + 0.18),
+            new THREE.Vector3(ledGroup.position.x, 0.04, ledGroup.position.z - 0.12),
+            w3
+          );
+
+          // Red character & Blue players watching under the tree
+          redCharacter.root.position.set(-2.3, 0, 2.2);
+          redCharacter.root.rotation.y = 0.65;
+          animateCharacterPose(redCharacter, 'idle', clampedT);
+
+          bluePlayers[0].root.position.set(-1.1, 0, 2.5);
+          bluePlayers[0].root.rotation.y = 0.25;
+          animateCharacterPose(bluePlayers[0], 'idle', clampedT);
+
+          bluePlayers[1].root.position.set(0.3, 0, 2.6);
+          bluePlayers[1].root.rotation.y = -0.2;
+          animateCharacterPose(bluePlayers[1], 'idle', clampedT);
+
+          bluePlayers[2].root.position.set(1.6, 0, 2.3);
+          bluePlayers[2].root.rotation.y = -0.5;
+          animateCharacterPose(bluePlayers[2], 'idle', clampedT);
+
+          // RFID tag rests nearby on ground
+          rfidTagGroup.visible = true;
+          rfidTagGroup.position.set(1.65, 0.02, 0.55);
+          rfidTagGroup.rotation.set(0, 0.4, 0);
+
+          for (const m of mark1Meshes) m.group.visible = false;
+          for (const m of mark0Meshes) m.group.visible = false;
+
+          setLED(0x22c55e, w3 > 0.9 ? 0.35 : 0);
+          updateDecoderHUD([], 'off', 'कनेक्शन जारी...', '--s');
+
+          storyCaption.textContent =
+            'शुरुआत में ESP32, पावर बैंक, RFID मॉड्यूल और LED अलग हैं। फिर सबके तार जुड़ते हैं और सेटअप तैयार दिखता है।';
+
+          // Cinematic camera sweep over hardware
+          const pan = Math.sin(clampedT * 0.35) * 1.4;
+          camPos.set(pan, 2.75, 5.4);
+          camLook.set(-0.1, 0.35, 0.1);
+        }
+
+        // =====================================================================
+        // ACT 2 (12.5s - 25s): Red character brings RFID tag -> LED blinks Green/Blue ->
+        // Blue player writes '1 0 1 0' on dirt with a stick -> decodes to 10 -> Host confirms
+        // =====================================================================
+        else if (clampedT < 25.0) {
+          const localT = clampedT - 12.5;
+          actPill.textContent = 'अंक 2/5 • RFID टैग व बाइनरी 1-0-1-0';
+          subStatus.textContent = 'रेड कैरेक्टर टैग लाया — हरा (1) व नीला (0) पैटर्न ज़मीन पर लिखा जा रहा है';
+
+          // Keep wires connected
+          updateWireBetween(wires[0], new THREE.Vector3(-1.09, 0.08, -0.35), new THREE.Vector3(-0.59, 0.06, -0.45), 1);
+          updateWireBetween(wires[1], new THREE.Vector3(0.07, 0.06, -0.31), new THREE.Vector3(0.65, 0.05, -0.35), 1);
+          updateWireBetween(wires[2], new THREE.Vector3(-0.15, 0.06, -0.27), new THREE.Vector3(0.15, 0.04, 0.3), 1);
+
+          // Red character moves to kneel near RFID module and holds tag over it
+          const approachP = THREE.MathUtils.clamp(localT / 2.0, 0, 1);
+          redCharacter.root.position.set(
+            THREE.MathUtils.lerp(-2.3, 1.35, approachP),
+            0,
+            THREE.MathUtils.lerp(2.2, 0.45, approachP)
+          );
+          redCharacter.root.rotation.y = 0.75;
+          animateCharacterPose(redCharacter, approachP >= 0.95 ? 'kneel' : 'walk', clampedT, localT);
+
+          // Tag moves with red character's hand over RFID module
+          rfidTagGroup.visible = true;
+          if (approachP < 0.95) {
+            rfidTagGroup.position.lerpVectors(
+              new THREE.Vector3(1.65, 0.02, 0.55),
+              new THREE.Vector3(0.95, 0.42, -0.15),
+              approachP
+            );
+          } else {
+            rfidTagGroup.position.set(0.95, 0.42 + Math.sin(localT * 4) * 0.03, -0.15);
+          }
+          rfidTagGroup.rotation.set(0.25, 0.3, 0.1);
+
+          // Sequence of 4 blinks starting at localT = 2.2s:
+          // Bit 0: Green (1) at 2.2s - 3.6s
+          // Bit 1: Blue  (0) at 3.8s - 5.2s
+          // Bit 2: Green (1) at 5.4s - 6.8s
+          // Bit 3: Blue  (0) at 7.0s - 8.4s
+          const blinkSchedule = [
+            { start: 2.2, end: 3.6, bit: 1, color: 0x22c55e, mode: 'green' },
+            { start: 3.8, end: 5.2, bit: 0, color: 0x3b82f6, mode: 'blue' },
+            { start: 5.4, end: 6.8, bit: 1, color: 0x22c55e, mode: 'green' },
+            { start: 7.0, end: 8.4, bit: 0, color: 0x3b82f6, mode: 'blue' }
+          ];
+
+          let activeLedMode = 'off';
+          const shownBits = [];
+
+          for (let i = 0; i < blinkSchedule.length; i++) {
+            const b = blinkSchedule[i];
+            if (localT >= b.start && localT <= b.end) {
+              const pulse = 0.5 + 0.5 * Math.sin((localT - b.start) * Math.PI * 5);
+              setLED(b.color, 0.4 + pulse * 0.6);
+              activeLedMode = b.mode;
+            }
+            if (localT >= b.start + 0.55) {
+              shownBits.push(b.bit);
             }
           }
+          if (activeLedMode === 'off') {
+            setLED(0x22c55e, 0.15);
+          }
+
+          // Blue Player 0 kneels and writes '1', '0', '1', '0' with a wooden stick on ground
+          bluePlayers[0].root.position.set(-0.65, 0, 2.25);
+          bluePlayers[0].root.rotation.y = 0.45;
+
+          const isWritingNow = localT >= 2.6 && localT <= 9.2;
+          animateCharacterPose(bluePlayers[0], isWritingNow ? 'write' : 'kneel', clampedT, localT);
+
+          const slotsX = [-0.7, 0.0, 0.7, 1.4];
+          for (let i = 0; i < 4; i++) {
+            const b = blinkSchedule[i];
+            const written = localT >= b.start + 0.6;
+            mark1Meshes[i].group.visible = written && b.bit === 1;
+            mark0Meshes[i].group.visible = written && b.bit === 0;
+
+            if (localT >= b.start + 0.25 && localT <= b.end + 0.35) {
+              stickGroup.visible = true;
+              const prog = THREE.MathUtils.clamp((localT - (b.start + 0.25)) / 0.6, 0, 1);
+              stickGroup.position.set(
+                slotsX[i] + (prog - 0.5) * 0.25,
+                0.18,
+                1.55 + Math.sin(prog * Math.PI * 2) * 0.12
+              );
+            }
+          }
+
+          bluePlayers[1].root.position.set(1.1, 0, 2.4);
+          bluePlayers[1].root.rotation.y = -0.35;
+          animateCharacterPose(bluePlayers[1], 'kneel', clampedT);
+
+          bluePlayers[2].root.position.set(2.1, 0, 1.8);
+          bluePlayers[2].root.rotation.y = -0.6;
+          animateCharacterPose(bluePlayers[2], 'idle', clampedT);
+
+          // After 9.0s, decode '1010' (binary) -> 10 (decimal) and tell White Jersey & Black Jeans host
+          let decodedStr = shownBits.length > 0 ? shownBits.join(' ') : 'पैटर्न बन रहा है...';
+          if (localT >= 9.0) {
+            decodedStr = '10 (बाइनरी 1010 = 10)';
+            // Player 1 steps toward host to give password
+            const tellP = THREE.MathUtils.clamp((localT - 9.0) / 1.5, 0, 1);
+            bluePlayers[1].root.position.lerpVectors(
+              new THREE.Vector3(1.1, 0, 2.4),
+              new THREE.Vector3(2.45, 0, -0.35),
+              tellP
+            );
+            bluePlayers[1].root.rotation.y = 0.85;
+            animateCharacterPose(bluePlayers[1], tellP < 0.95 ? 'walk' : 'idle', clampedT, localT);
+          }
+
+          updateDecoderHUD(shownBits, activeLedMode, decodedStr, 'सही!');
+          storyCaption.textContent =
+            localT < 9.0
+              ? 'रेड कैरेक्टर ने RFID टैग मॉड्यूल के पास रखा। हरा = 1 और नीला = 0 चमकने पर खिलाड़ी लकड़ी से ज़मीन पर 1 0 1 0 लिख रहे हैं।'
+              : 'पैटर्न 1010 डिकोड होकर नंबर 10 बना! वाइट जर्सी और ब्लैक जीन्स वाले व्यक्ति ने सही पासवर्ड की पुष्टि की।';
+
+          camPos.set(0.35, 3.2, 5.8);
+          camLook.set(0.35, 0.45, 0.95);
         }
-      });
-    };
 
-    function syncMusicPlayback() {
-      updateVinylUI();
-      if (!ytReady || !ytPlayer) return;
-      try {
-        if (musicEnabled) {
-          ytPlayer.playVideo();
-        } else {
-          ytPlayer.pauseVideo();
-        }
-      } catch (e) {}
-    }
-
-    function nextTrack() {
-      currentTrackIdx = (currentTrackIdx + 1) % PLAYLIST.length;
-      const vid = PLAYLIST[currentTrackIdx];
-      updateVinylUI();
-      if (ytReady && ytPlayer) {
-        try {
-          ytPlayer.loadVideoById({ videoId: vid });
-          if (musicEnabled) ytPlayer.playVideo();
-        } catch (e) {}
-      }
-      vinylDiscEl.style.transform = 'scale(1.18)';
-      setTimeout(() => { vinylDiscEl.style.transform = ''; }, 160);
-    }
-
-    document.getElementById('vinylWidget').addEventListener('click', (e) => {
-      e.stopPropagation();
-      ensureAudioContext();
-      if (!musicEnabled) {
-        musicEnabled = true;
-        btnMusic.textContent = 'MUSIC: ON';
-        btnMusic.classList.remove('off');
-      }
-      nextTrack();
-    });
-
-    /*************************************************************************
-     * 3. HEAVY BOXING SFX ENGINE
-     *************************************************************************/
-    let sfxEnabled = true;
-    let audioCtx = null;
-
-    function ensureAudioContext() {
-      if (!audioCtx) {
-        const AC = window.AudioContext || window.webkitAudioContext;
-        if (AC) audioCtx = new AC();
-      }
-      if (audioCtx && audioCtx.state === 'suspended') {
-        audioCtx.resume().catch(() => {});
-      }
-    }
-
-    function createNoiseBuffer(duration = 0.3) {
-      const sampleRate = audioCtx.sampleRate;
-      const length = Math.floor(sampleRate * duration);
-      const buffer = audioCtx.createBuffer(1, length, sampleRate);
-      const data = buffer.getChannelData(0);
-      for (let i = 0; i < length; i++) data[i] = Math.random() * 2 - 1;
-      return buffer;
-    }
-
-    const SFX = {
-      heavyPunch() {
-        if (!sfxEnabled || !audioCtx) return;
-        const now = audioCtx.currentTime;
-        const pitch = 0.85 + Math.random() * 0.25;
-
-        const sub = audioCtx.createOscillator();
-        const subGain = audioCtx.createGain();
-        sub.type = 'sine';
-        sub.frequency.setValueAtTime(185 * pitch, now);
-        sub.frequency.exponentialRampToValueAtTime(22, now + 0.28);
-        subGain.gain.setValueAtTime(1.0, now);
-        subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
-        sub.connect(subGain).connect(audioCtx.destination);
-        sub.start(now);
-        sub.stop(now + 0.32);
-
-        const thwack = audioCtx.createBufferSource();
-        thwack.buffer = createNoiseBuffer(0.2);
-        const filter = audioCtx.createBiquadFilter();
-        filter.type = 'bandpass';
-        filter.frequency.setValueAtTime(1650 * pitch, now);
-        filter.frequency.exponentialRampToValueAtTime(210, now + 0.18);
-        filter.Q.value = 0.9;
-        const tGain = audioCtx.createGain();
-        tGain.gain.setValueAtTime(0.88, now);
-        tGain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
-        thwack.connect(filter).connect(tGain).connect(audioCtx.destination);
-        thwack.start(now);
-
-        const snap = audioCtx.createOscillator();
-        const sGain = audioCtx.createGain();
-        snap.type = 'triangle';
-        snap.frequency.setValueAtTime(540 * pitch, now);
-        snap.frequency.exponentialRampToValueAtTime(55, now + 0.11);
-        sGain.gain.setValueAtTime(0.68, now);
-        sGain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
-        snap.connect(sGain).connect(audioCtx.destination);
-        snap.start(now);
-        snap.stop(now + 0.13);
-      },
-
-      doubleSlam() {
-        if (!sfxEnabled || !audioCtx) return;
-        this.heavyPunch();
-        const now = audioCtx.currentTime;
-        const boom = audioCtx.createOscillator();
-        const bGain = audioCtx.createGain();
-        boom.type = 'sine';
-        boom.frequency.setValueAtTime(125, now);
-        boom.frequency.exponentialRampToValueAtTime(20, now + 0.42);
-        bGain.gain.setValueAtTime(1.0, now);
-        bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.44);
-        boom.connect(bGain).connect(audioCtx.destination);
-        boom.start(now);
-        boom.stop(now + 0.45);
-      },
-
-      error() {
-        if (!sfxEnabled || !audioCtx) return;
-        const now = audioCtx.currentTime;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(118, now);
-        osc.frequency.linearRampToValueAtTime(48, now + 0.18);
-        const filter = audioCtx.createBiquadFilter();
-        filter.type = 'lowpass';
-        filter.frequency.value = 300;
-        gain.gain.setValueAtTime(0.45, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
-        osc.connect(filter).connect(gain).connect(audioCtx.destination);
-        osc.start(now);
-        osc.stop(now + 0.21);
-      },
-
-      collision() {
-        if (!sfxEnabled || !audioCtx) return;
-        const now = audioCtx.currentTime;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(135, now);
-        osc.frequency.exponentialRampToValueAtTime(20, now + 0.36);
-        gain.gain.setValueAtTime(0.95, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
-        osc.connect(gain).connect(audioCtx.destination);
-        osc.start(now);
-        osc.stop(now + 0.4);
-      },
-
-      thak() {
-        if (!sfxEnabled || !audioCtx) return;
-        const now = audioCtx.currentTime;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = 'square';
-        osc.frequency.setValueAtTime(180, now);
-        osc.frequency.exponentialRampToValueAtTime(36, now + 0.15);
-        const filter = audioCtx.createBiquadFilter();
-        filter.type = 'lowpass';
-        filter.frequency.value = 640;
-        gain.gain.setValueAtTime(0.7, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
-        osc.connect(filter).connect(gain).connect(audioCtx.destination);
-        osc.start(now);
-        osc.stop(now + 0.17);
-      },
-
-      levelUp() {
-        if (!sfxEnabled || !audioCtx) return;
-        const now = audioCtx.currentTime;
-        const notes = [146.83, 220.0, 293.66, 369.99];
-        notes.forEach((freq, idx) => {
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          osc.type = 'sawtooth';
-          osc.frequency.setValueAtTime(freq, now + idx * 0.06);
-          const filter = audioCtx.createBiquadFilter();
-          filter.type = 'lowpass';
-          filter.frequency.setValueAtTime(1950, now + idx * 0.06);
-          filter.frequency.exponentialRampToValueAtTime(280, now + 1.15);
-          gain.gain.setValueAtTime(0.001, now + idx * 0.06);
-          gain.gain.linearRampToValueAtTime(0.2, now + idx * 0.06 + 0.04);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 1.2);
-          osc.connect(filter).connect(gain).connect(audioCtx.destination);
-          osc.start(now + idx * 0.06);
-          osc.stop(now + 1.25);
-        });
-      }
-    };
-
-    /*************************************************************************
-     * 4. CANVAS SETUP & 3D PERSPECTIVE
-     *************************************************************************/
-    const canvas = document.getElementById('arenaCanvas');
-    const ctx = canvas.getContext('2d');
-    let W = window.innerWidth;
-    let H = window.innerHeight;
-
-    function resizeCanvas() {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      W = window.innerWidth;
-      H = window.innerHeight;
-      canvas.width = W * dpr;
-      canvas.height = H * dpr;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-    window.addEventListener('resize', resizeCanvas);
-    resizeCanvas();
-
-    function project(xNorm, z) {
-      const horizonY = H * 0.25;
-      const bottomY = H * 0.86;
-      const clampedZ = Math.max(-0.5, Math.min(1.25, z));
-      const persp = Math.pow(Math.max(0, clampedZ), 2.15);
-      const y = horizonY + (bottomY - horizonY) * persp;
-      const halfWidth = (W * 0.05) + (W * 0.42) * persp;
-      const x = W * 0.5 + xNorm * halfWidth;
-      const scale = 0.14 + 1.05 * persp;
-      return { x, y, scale, persp, halfWidth };
-    }
-
-    /*************************************************************************
-     * 5. GAME STATE & FX POOLS
-     *************************************************************************/
-    const IMPACT_WORDS = ['BLASTED!', 'KNOCKOUT!', 'SMASH!', 'CRACK!', 'POW!', 'KO!'];
-
-    let gameStarted = false;
-    let isTransitioning = false;
-    let sentenceIndex = 0;
-    let currentWords = [];
-    let currentWordIdx = 0;
-    let currentCharIdx = 0;
-    let awaitingMonsterShift = false;
-
-    let combo = 0;
-    let baseSpeed = 0.38;
-    let currentSpeed = 0.38;
-    let screenShake = 0;
-    let pulseBeat = 0;
-
-    const leftGlove = { punch: 0 };
-    const rightGlove = { punch: 0 };
-    let playerAction = 'idle';
-    let actionTimer = 0;
-
-    let activeTarget = null;
-    let flyingTargets = [];
-
-    let embers = [];
-    let sparks = [];
-    let shockwaves = [];
-    let popTexts = [];
-    let lightningBolts = [];
-
-    for (let i = 0; i < 85; i++) {
-      embers.push({
-        x: Math.random() * W,
-        y: Math.random() * H,
-        r: 1.2 + Math.random() * 2.8,
-        vy: 22 + Math.random() * 58,
-        vx: (Math.random() - 0.5) * 26,
-        alpha: 0.25 + Math.random() * 0.7,
-        phase: Math.random() * Math.PI * 2
-      });
-    }
-
-    const hudLevelEl = document.getElementById('hudLevel');
-    const comboDisplayEl = document.getElementById('comboDisplay');
-    const impactFlashEl = document.getElementById('impactFlash');
-    const errorFlashEl = document.getElementById('errorFlash');
-    const activeWordBarEl = document.getElementById('activeWordBar');
-    const slamBannerEl = document.getElementById('slamBanner');
-    const startOverlayEl = document.getElementById('startOverlay');
-    const startLevelLabelEl = document.getElementById('startLevelLabel');
-    const levelTransitionEl = document.getElementById('levelTransition');
-    const transitionTitleEl = document.getElementById('transitionTitle');
-    const transitionSubEl = document.getElementById('transitionSub');
-    const levelsModalEl = document.getElementById('levelsModal');
-    const levelsGridEl = document.getElementById('levelsGrid');
-    const btnLevels = document.getElementById('btnLevels');
-    const btnCloseLevels = document.getElementById('btnCloseLevels');
-    const btnMusic = document.getElementById('btnMusic');
-    const btnSfx = document.getElementById('btnSfx');
-
-    function focusArena() {
-      try {
-        window.focus();
-        if (document.activeElement && typeof document.activeElement.blur === 'function') {
-          document.activeElement.blur();
-        }
-      } catch (e) {}
-    }
-
-    function updateHud() {
-      hudLevelEl.textContent = String(LEVELS[currentLevelIndex].id);
-      startLevelLabelEl.textContent = `LEVEL ${LEVELS[currentLevelIndex].id} — ${LEVELS[currentLevelIndex].name.toUpperCase()}`;
-      comboDisplayEl.textContent = `x${combo}`;
-    }
-
-    function renderActiveWordBar() {
-      if (isTransitioning || currentWordIdx >= currentWords.length) {
-        activeWordBarEl.classList.add('hidden');
-        return;
-      }
-      activeWordBarEl.classList.remove('hidden');
-      const word = currentWords[currentWordIdx];
-      let html = word
-        .split('')
-        .map((ch, i) => {
-          let cls = 'char';
-          if (awaitingMonsterShift || i < currentCharIdx) cls += ' typed';
-          else if (i === currentCharIdx) cls += ' current';
-          return `<span class="${cls}">${ch}</span>`;
-        })
-        .join('');
-      if (awaitingMonsterShift) {
-        html += `<span class="char shift-prompt">SHIFT ×2 PUNCH</span>`;
-      }
-      activeWordBarEl.innerHTML = html;
-    }
-
-    function flashImpact() {
-      impactFlashEl.classList.add('active');
-      setTimeout(() => impactFlashEl.classList.remove('active'), 95);
-    }
-
-    function flashError() {
-      errorFlashEl.classList.add('active');
-      setTimeout(() => errorFlashEl.classList.remove('active'), 180);
-    }
-
-    function triggerLightning() {
-      const startX = W * (0.2 + Math.random() * 0.6);
-      const pts = [{ x: startX, y: 0 }];
-      let cx = startX;
-      let cy = 0;
-      while (cy < H * 0.55) {
-        cy += 38 + Math.random() * 35;
-        cx += (Math.random() - 0.5) * 90;
-        pts.push({ x: cx, y: cy });
-      }
-      lightningBolts.push({ pts, life: 0.16, maxLife: 0.16 });
-    }
-
-    function spawnSparks(x, y, count = 30, color = '#ffae42') {
-      for (let i = 0; i < count; i++) {
-        const angle = Math.random() * Math.PI * 2;
-        const speed = 170 + Math.random() * 520;
-        sparks.push({
-          x, y,
-          vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed - 110,
-          life: 0.35 + Math.random() * 0.38,
-          maxLife: 0.73,
-          r: 2.5 + Math.random() * 4.5,
-          color: Math.random() > 0.3 ? color : '#ffffff'
-        });
-      }
-    }
-
-    function launchTargetFar(target, x, y, r, isMonster = false) {
-      const dirX = isMonster
-        ? (Math.random() < 0.5 ? -1 : 1) * (680 + Math.random() * 380)
-        : (target.isLeft ? -720 : 720) + (Math.random() - 0.5) * 220;
-      flyingTargets.push({
-        type: target.type,
-        char: target.char,
-        color: target.color,
-        x,
-        y,
-        r,
-        vx: dirX,
-        vy: -540 - Math.random() * 260,
-        rot: 0,
-        vRot: (dirX > 0 ? 1 : -1) * (10 + Math.random() * 8),
-        scale: 1,
-        life: 0.85,
-        maxLife: 0.85
-      });
-    }
-
-    function spawnShockwave(x, y, color = '#ff5a1f', maxR = 210) {
-      shockwaves.push({ x, y, r: 22, maxR, alpha: 1, color });
-    }
-
-    function spawnPopText(x, y, text, color = '#ffae42') {
-      popTexts.push({ x, y, text, color, life: 0.65, maxLife: 0.65, scale: 0.55 });
-    }
-
-    function showSlamWord(word) {
-      slamBannerEl.innerHTML = '';
-      const span = document.createElement('span');
-      span.className = 'slam-word';
-      span.textContent = word;
-      slamBannerEl.appendChild(span);
-      setTimeout(() => { span.classList.add('go-up'); }, 420);
-    }
-
-    /*************************************************************************
-     * 6. LEVEL & TARGET SPAWNING
-     *************************************************************************/
-    function computeLevelBaseSpeed(lvlIndex) {
-      return Math.min(1.05, 0.38 + lvlIndex * 0.014);
-    }
-
-    function loadSentence() {
-      const level = LEVELS[currentLevelIndex];
-      const sentence = level.sentences[sentenceIndex % level.sentences.length];
-      currentWords = sentence.split(' ').filter(Boolean);
-      currentWordIdx = 0;
-      currentCharIdx = 0;
-      awaitingMonsterShift = false;
-      baseSpeed = computeLevelBaseSpeed(currentLevelIndex);
-      currentSpeed = baseSpeed;
-      renderActiveWordBar();
-      spawnNextTarget();
-    }
-
-    function spawnNextTarget() {
-      if (isTransitioning) {
-        activeTarget = null;
-        return;
-      }
-
-      if (currentWordIdx >= currentWords.length) {
-        triggerSentenceComplete();
-        return;
-      }
-
-      if (awaitingMonsterShift) {
-        activeTarget = {
-          type: 'monster',
-          z: 0.24,
-          laneX: 0,
-          bouncing: false,
-          bounceDir: 1,
-          color: '#ff2a1f'
-        };
-        return;
-      }
-
-      const word = currentWords[currentWordIdx];
-      const ch = word[currentCharIdx].toUpperCase();
-      const isLeft = Math.random() < 0.5;
-
-      activeTarget = {
-        type: 'letter',
-        char: ch,
-        isLeft,
-        z: 0.08,
-        laneX: isLeft ? -0.44 : 0.44,
-        bouncing: false,
-        bounceDir: 1,
-        color: isLeft ? '#ff5a1f' : '#f8f5f2'
-      };
-    }
-
-    function triggerSentenceComplete() {
-      isTransitioning = true;
-      activeTarget = null;
-      awaitingMonsterShift = false;
-      activeWordBarEl.classList.add('hidden');
-      slamBannerEl.innerHTML = '';
-
-      currentWords.forEach((word, idx) => {
-        setTimeout(() => {
-          const span = document.createElement('span');
-          span.className = 'slam-word sentence-pop';
-          span.textContent = word;
-          slamBannerEl.appendChild(span);
-          SFX.thak();
-          flashImpact();
-          triggerLightning();
-          screenShake = Math.max(screenShake, 16);
-          spawnSparks(W * 0.5, H * 0.25, 24, '#ffae42');
-        }, idx * 240);
-      });
-
-      const pauseDuration = currentWords.length * 240 + 1800;
-      setTimeout(() => {
-        Array.from(slamBannerEl.children).forEach(el => el.classList.add('go-up'));
-        setTimeout(() => {
-          slamBannerEl.innerHTML = '';
-          const nextIdx = (currentLevelIndex + 1) % LEVELS.length;
-          currentLevelIndex = nextIdx;
-          if (currentLevelIndex > unlockedLevelIndex) unlockedLevelIndex = currentLevelIndex;
-          sentenceIndex = 0;
-          saveProgress();
-          updateHud();
-          runLevelTransition();
-        }, 580);
-      }, pauseDuration);
-    }
-
-    function runLevelTransition() {
-      const lvl = LEVELS[currentLevelIndex];
-      transitionTitleEl.textContent = `LEVEL ${lvl.id}`;
-      transitionSubEl.textContent = lvl.name.toUpperCase();
-      levelTransitionEl.classList.add('active');
-      SFX.levelUp();
-
-      setTimeout(() => {
-        levelTransitionEl.classList.remove('active');
-        isTransitioning = false;
-        loadSentence();
-      }, 1500);
-    }
-
-    function fireDoublePunchOnMonster() {
-      playerAction = 'jump';
-      actionTimer = 0.38;
-      leftGlove.punch = 1.15;
-      rightGlove.punch = 1.15;
-
-      const p = project(0, activeTarget.z);
-      const r = Math.max(36, 76 * p.scale);
-      launchTargetFar(activeTarget, p.x, p.y - r * 0.4, r, true);
-      spawnShockwave(p.x, p.y, '#ffae42', 260);
-      spawnSparks(p.x, p.y, 44, '#ffae42');
-      triggerLightning();
-      spawnPopText(W * 0.5, H * 0.52, 'DOUBLE KO!', '#ffae42');
-
-      SFX.doubleSlam();
-      flashImpact();
-      screenShake = 28;
-      pulseBeat = 1.3;
-      combo += 2;
-      comboDisplayEl.textContent = `x${combo}`;
-      comboDisplayEl.classList.add('pop');
-      setTimeout(() => comboDisplayEl.classList.remove('pop'), 100);
-
-      awaitingMonsterShift = false;
-      currentWordIdx++;
-      currentCharIdx = 0;
-      currentSpeed = Math.min(1.45, currentSpeed + 0.035);
-      renderActiveWordBar();
-      spawnNextTarget();
-    }
-
-    /*************************************************************************
-     * 7. INPUT HANDLING (CAPTURE MODE + FOCUS RECOVERY)
-     *************************************************************************/
-    function startGame() {
-      focusArena();
-      if (gameStarted) return;
-      ensureAudioContext();
-      syncMusicPlayback();
-      gameStarted = true;
-      startOverlayEl.classList.add('hidden');
-      loadSentence();
-    }
-
-    function handleKeyDown(e) {
-      if (e.ctrlKey || e.altKey || e.metaKey) return;
-
-      if (levelsModalEl.classList.contains('open')) {
-        if (e.key === 'Escape') {
-          levelsModalEl.classList.remove('open');
-          focusArena();
-        }
-        return;
-      }
-
-      if (!gameStarted) {
-        e.preventDefault();
-        startGame();
-        return;
-      }
-
-      ensureAudioContext();
-
-      if (e.key === 'Shift' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
-        e.preventDefault();
-        leftGlove.punch = 1.05;
-        rightGlove.punch = 1.05;
-        pulseBeat = 1.0;
-
-        if (!musicEnabled) {
-          musicEnabled = true;
-          btnMusic.textContent = 'MUSIC: ON';
-          btnMusic.classList.remove('off');
-        }
-        nextTrack();
-
-        if (!isTransitioning && activeTarget && activeTarget.type === 'monster') {
-          fireDoublePunchOnMonster();
-        } else {
-          SFX.heavyPunch();
-          screenShake = Math.max(screenShake, 12);
-        }
-        return;
-      }
-
-      if (isTransitioning || !activeTarget) return;
-
-      if (e.code === 'Space') {
-        e.preventDefault();
-        if (activeTarget.type === 'monster') {
-          fireDoublePunchOnMonster();
-        } else {
-          flashError();
-          SFX.error();
-          screenShake = 8;
-        }
-        return;
-      }
-
-      if (typeof e.key !== 'string' || e.key.length !== 1 || !/[a-zA-Z]/.test(e.key)) return;
-
-      const pressed = e.key.toUpperCase();
-
-      if (activeTarget.type !== 'letter') {
-        flashError();
-        SFX.error();
-        return;
-      }
-
-      if (pressed === activeTarget.char) {
-        const isLeft = activeTarget.isLeft;
-        if (isLeft) leftGlove.punch = 1.05;
-        else rightGlove.punch = 1.05;
-
-        const p = project(activeTarget.laneX, activeTarget.z);
-        const r = Math.max(20, 56 * p.scale);
-        launchTargetFar(activeTarget, p.x, p.y - r * 0.4, r, false);
-        spawnShockwave(p.x, p.y, isLeft ? '#ff5a1f' : '#ffffff', 190 * p.scale + 70);
-        spawnSparks(p.x, p.y, 34, isLeft ? '#ff5a1f' : '#ffae42');
-        spawnPopText(p.x, p.y - 30, IMPACT_WORDS[Math.floor(Math.random() * IMPACT_WORDS.length)], isLeft ? '#ffae42' : '#ffffff');
-
-        SFX.heavyPunch();
-        flashImpact();
-        screenShake = 21;
-        pulseBeat = 1.15;
-        combo++;
-        comboDisplayEl.textContent = `x${combo}`;
-        comboDisplayEl.classList.add('pop');
-        setTimeout(() => comboDisplayEl.classList.remove('pop'), 100);
-
-        currentSpeed = Math.min(1.45, currentSpeed + 0.028);
-        currentCharIdx++;
-
-        if (currentCharIdx >= currentWords[currentWordIdx].length) {
-          const completedWord = currentWords[currentWordIdx];
-          showSlamWord(completedWord);
-          SFX.doubleSlam();
-          screenShake = 24;
-
-          if (currentWordIdx < currentWords.length - 1) {
-            awaitingMonsterShift = true;
+        // =====================================================================
+        // ACT 3 (25s - 40s): Forest Search — Tag is hidden in dense forest,
+        // 3 blue players search different trees, one finds tag while rival sneaks
+        // =====================================================================
+        else if (clampedT < 40.0) {
+          const localT = clampedT - 25.0;
+          actPill.textContent = 'अंक 3/5 • घने जंगल में टैग की खोज';
+          subStatus.textContent = 'टैग यहाँ नहीं है — तीनों ब्लू प्लेयर जंगल के अलग-अलग पेड़ों में ढूँढ रहे हैं';
+
+          // Hide ground marks & stick
+          for (const m of mark1Meshes) m.group.visible = false;
+          for (const m of mark0Meshes) m.group.visible = false;
+          setLED(0x000000, 0);
+
+          // Hidden RFID tag tucked near a distant forest tree at (-9.5, 0.25, -8.5)
+          const hiddenTagPos = new THREE.Vector3(-9.5, 0.25, -8.5);
+          const foundTime = 8.5;
+
+          if (localT < foundTime) {
+            rfidTagGroup.visible = true;
+            rfidTagGroup.position.copy(hiddenTagPos);
+            rfidTagGroup.rotation.set(0.2, localT * 1.5, 0);
           } else {
-            currentWordIdx++;
-            currentCharIdx = 0;
+            // Carried by Blue Player 0
+            rfidTagGroup.visible = true;
           }
+
+          // Player 0 searches left-back forest and finds the tag around localT = 8.5s
+          const p0Path = [
+            new THREE.Vector3(-1.2, 0, 2.5),
+            new THREE.Vector3(-5.5, 0, -2.5),
+            new THREE.Vector3(-9.2, 0, -7.8)
+          ];
+          if (localT < 4.5) {
+            const p = localT / 4.5;
+            bluePlayers[0].root.position.lerpVectors(p0Path[0], p0Path[1], p);
+            bluePlayers[0].root.rotation.y = Math.atan2(p0Path[1].x - p0Path[0].x, p0Path[1].z - p0Path[0].z);
+            animateCharacterPose(bluePlayers[0], 'walk', clampedT, localT);
+          } else if (localT < foundTime) {
+            const p = (localT - 4.5) / (foundTime - 4.5);
+            bluePlayers[0].root.position.lerpVectors(p0Path[1], p0Path[2], p);
+            bluePlayers[0].root.rotation.y = Math.atan2(p0Path[2].x - p0Path[1].x, p0Path[2].z - p0Path[1].z);
+            animateCharacterPose(bluePlayers[0], 'walk', clampedT, localT);
+          } else {
+            // Returning toward clearing carrying the tag
+            const retP = THREE.MathUtils.clamp((localT - foundTime) / 6.5, 0, 1);
+            bluePlayers[0].root.position.lerpVectors(
+              new THREE.Vector3(-9.2, 0, -7.8),
+              new THREE.Vector3(-1.5, 0, 1.8),
+              retP
+            );
+            bluePlayers[0].root.rotation.y = Math.atan2(7.7, 9.6);
+            animateCharacterPose(bluePlayers[0], 'walk', clampedT, localT);
+            rfidTagGroup.position.set(
+              bluePlayers[0].root.position.x + 0.35,
+              1.15,
+              bluePlayers[0].root.position.z + 0.25
+            );
+          }
+
+          // Player 1 searches right/back forest, then spots/sneaks behind Player 0 without being noticed!
+          if (localT < 6.5) {
+            const p = localT / 6.5;
+            bluePlayers[1].root.position.lerpVectors(
+              new THREE.Vector3(1.2, 0, 2.5),
+              new THREE.Vector3(7.2, 0, -5.5),
+              p
+            );
+            bluePlayers[1].root.rotation.y = Math.atan2(6.0, -8.0);
+            animateCharacterPose(bluePlayers[1], 'walk', clampedT, localT);
+          } else {
+            // Sneaking behind Player 0 after tag is found
+            const sneakP = THREE.MathUtils.clamp((localT - 6.5) / 8.5, 0, 1);
+            const targetFollow = bluePlayers[0].root.position.clone().add(new THREE.Vector3(-1.5, 0, -1.6));
+            bluePlayers[1].root.position.lerpVectors(new THREE.Vector3(7.2, 0, -5.5), targetFollow, sneakP);
+            bluePlayers[1].root.rotation.y = Math.atan2(
+              bluePlayers[0].root.position.x - bluePlayers[1].root.position.x,
+              bluePlayers[0].root.position.z - bluePlayers[1].root.position.z
+            );
+            animateCharacterPose(bluePlayers[1], 'walk', clampedT, localT * 1.15);
+          }
+
+          // Player 2 searches another section of the forest
+          const p2P = (localT % 7.5) / 7.5;
+          bluePlayers[2].root.position.set(
+            5.5 + Math.sin(localT * 0.5) * 3.5,
+            0,
+            2.0 - p2P * 7.5
+          );
+          bluePlayers[2].root.rotation.y = Math.sin(localT * 0.5) * 1.2;
+          animateCharacterPose(bluePlayers[2], 'walk', clampedT, localT);
+
+          // Red character watches from edge of clearing
+          redCharacter.root.position.set(-2.5, 0, 2.8);
+          redCharacter.root.rotation.y = 0.4;
+          animateCharacterPose(redCharacter, 'idle', clampedT);
+
+          updateDecoderHUD([1, 0, 1, 0], 'off', 'जंगल में टैग खोज जारी', `${Math.max(1, 15 - Math.floor(localT))}s`);
+          storyCaption.textContent =
+            localT < foundTime
+              ? 'RFID टैग अब नॉर्मली नहीं रखा है — घने जंगल के पेड़ों के बीच तीनों ब्लू प्लेयर अलग-अलग जगहों पर ढूँढ रहे हैं।'
+              : 'एक खिलाड़ी को टैग मिल गया, लेकिन दूसरा खिलाड़ी बिना पता चले चुपचाप उसके पीछे-पीछे आ रहा है!';
+
+          // Sweeping cinematic forest camera
+          const sweepAngle = (localT / 15.0) * 1.3 - 0.65;
+          camPos.set(Math.sin(sweepAngle) * 11.5, 5.2, Math.cos(sweepAngle) * 11.5);
+          camLook.set(-2.5, 1.1, -2.5);
         }
 
-        renderActiveWordBar();
-        spawnNextTarget();
-      } else {
-        flashError();
-        SFX.error();
-        screenShake = 8;
-        combo = 0;
-        comboDisplayEl.textContent = `x0`;
+        // =====================================================================
+        // ACT 4 (40s - 52s): Rival gets code earlier & answers first to become safe;
+        // Tag carrier has less decoding time left
+        // =====================================================================
+        else if (clampedT < 52.0) {
+          const localT = clampedT - 40.0;
+          actPill.textContent = 'अंक 4/5 • तेज़ डिकोडिंग व सेफ्टी रेस';
+          subStatus.textContent = 'दूसरे खिलाड़ी ने कोड जल्दी डिकोड कर सुरक्षित हुआ — टैग वाले का समय कम बचा है!';
+
+          for (const m of mark1Meshes) m.group.visible = false;
+          for (const m of mark0Meshes) m.group.visible = false;
+
+          // Player 1 (sneaky rival) sprints ahead to White Jersey & Black Jeans host to give decoded answer first
+          const sprint1 = THREE.MathUtils.clamp(localT / 4.2, 0, 1);
+          bluePlayers[1].root.position.lerpVectors(
+            new THREE.Vector3(-2.4, 0, 0.5),
+            new THREE.Vector3(2.35, 0, -0.4),
+            sprint1
+          );
+          bluePlayers[1].root.rotation.y = 0.9;
+          animateCharacterPose(bluePlayers[1], sprint1 < 0.98 ? 'walk' : 'idle', clampedT, localT * 1.4);
+
+          // Player 0 (has RFID tag) struggles with low decoding time
+          const walk0 = THREE.MathUtils.clamp(localT / 6.0, 0, 1);
+          bluePlayers[0].root.position.lerpVectors(
+            new THREE.Vector3(-1.5, 0, 1.8),
+            new THREE.Vector3(0.4, 0, 1.4),
+            walk0
+          );
+          bluePlayers[0].root.rotation.y = 0.6;
+          animateCharacterPose(bluePlayers[0], walk0 < 0.95 ? 'walk' : 'kneel', clampedT, localT);
+
+          rfidTagGroup.visible = true;
+          rfidTagGroup.position.set(
+            bluePlayers[0].root.position.x + 0.3,
+            walk0 < 0.95 ? 1.1 : 0.65,
+            bluePlayers[0].root.position.z + 0.2
+          );
+
+          // Player 2 stays near clearing
+          bluePlayers[2].root.position.set(1.4, 0, 2.3);
+          bluePlayers[2].root.rotation.y = -0.35;
+          animateCharacterPose(bluePlayers[2], 'idle', clampedT);
+
+          redCharacter.root.position.set(-2.3, 0, 2.2);
+          redCharacter.root.rotation.y = 0.65;
+          animateCharacterPose(redCharacter, 'idle', clampedT);
+
+          const remainingTime = Math.max(0, (5.5 - localT)).toFixed(1);
+          const safeText = localT >= 4.2 ? 'प्लेयर-2 सेफ (पहले बताया)!' : 'डिकोडिंग जारी...';
+          setLED(localT >= 4.2 ? 0x22c55e : 0x3b82f6, 0.55);
+          updateDecoderHUD([1, 0, 1, 0], localT >= 4.2 ? 'green' : 'blue', safeText, `${remainingTime}s`);
+
+          storyCaption.textContent =
+            'पीछा करने वाले खिलाड़ी को कोड जल्दी मिल गया और उसने पहले बताकर खुद को सुरक्षित कर लिया; टैग वाले खिलाड़ी का डिकोडिंग टाइम कम बचा है।';
+
+          camPos.set(0.6, 3.4, 6.8);
+          camLook.set(0.8, 1.0, 0.2);
+        }
+
+        // =====================================================================
+        // ACT 5 (52s - 64s): Tag carrier runs out of decoding time -> Fails &
+        // gets Eliminated with a dramatic Cut Mark (X)
+        // =====================================================================
+        else {
+          const localT = clampedT - 52.0;
+          actPill.textContent = 'अंक 5/5 • एलिमिनेशन व कट मार्क';
+          subStatus.textContent = 'डिकोडिंग टाइम खत्म होने पर टैग वाला खिलाड़ी फेल — कट मार्क के साथ एलिमिनेट!';
+
+          for (const m of mark1Meshes) m.group.visible = false;
+          for (const m of mark0Meshes) m.group.visible = false;
+          setLED(0xef4444, localT < 2.0 ? 0.75 : 0.2);
+
+          // Safe player (Player 1) stands near host
+          bluePlayers[1].root.position.set(2.35, 0, -0.4);
+          bluePlayers[1].root.rotation.y = 0.9;
+          animateCharacterPose(bluePlayers[1], 'idle', clampedT);
+
+          // Player 2 stands on right
+          bluePlayers[2].root.position.set(1.5, 0, 2.2);
+          bluePlayers[2].root.rotation.y = -0.4;
+          animateCharacterPose(bluePlayers[2], 'idle', clampedT);
+
+          // Red character watches
+          redCharacter.root.position.set(-2.3, 0, 2.2);
+          redCharacter.root.rotation.y = 0.65;
+          animateCharacterPose(redCharacter, 'idle', clampedT);
+
+          // Eliminated player (Player 0, who took RFID tag with low decoding time)
+          bluePlayers[0].root.position.set(-0.5, 0, 1.35);
+          bluePlayers[0].root.rotation.y = 0.55;
+          animateCharacterPose(bluePlayers[0], 'eliminated', clampedT);
+
+          rfidTagGroup.visible = true;
+          rfidTagGroup.position.set(-0.15, 0.03, 1.55);
+          rfidTagGroup.rotation.set(Math.PI / 2, 0.3, 0);
+
+          // Dramatic Red Cut Mark (X) animates onto the eliminated player
+          cutMarkGroup.visible = true;
+          const cutScale = THREE.MathUtils.clamp(localT / 0.65, 0.05, 1.15);
+          cutMarkGroup.position.set(
+            bluePlayers[0].root.position.x,
+            1.15,
+            bluePlayers[0].root.position.z + 0.38
+          );
+          cutMarkGroup.scale.setScalar(cutScale);
+          cutMarkGroup.lookAt(camera.position);
+
+          updateDecoderHUD([1, 0, 1, 0], 'off', 'टाइम आउट — फेल!', '0.0s');
+          storyCaption.textContent =
+            'जिसके पास RFID टैग था, उसका डिकोडिंग टाइम कम पड़ गया — वह फेल हो गया और उस पर कट मार्क लगकर एलिमिनेशन पूरा हुआ!';
+
+          camPos.set(-0.2, 2.75, 5.1);
+          camLook.set(-0.35, 1.0, 1.1);
+        }
+
+        // Apply user pointer drag offset to camera smoothly
+        const offsetVec = camPos.clone().sub(camLook);
+        const spherical = new THREE.Spherical().setFromVector3(offsetVec);
+        spherical.theta += camYawOffset;
+        spherical.phi = Math.max(0.25, Math.min(Math.PI * 0.48, spherical.phi + camPitchOffset));
+        offsetVec.setFromSpherical(spherical);
+
+        camera.position.copy(camLook).add(offsetVec);
+        camera.lookAt(camLook);
+
+        // Sync UI scrubber & time display
+        timeCurrentEl.textContent = formatMMSS(clampedT);
+        if (document.activeElement !== scrubber) {
+          scrubber.value = String(clampedT);
+        }
+        highlightSceneButton(clampedT);
       }
-    }
 
-    window.addEventListener('keydown', handleKeyDown, true);
-    document.addEventListener('keydown', handleKeyDown, true);
-    canvas.addEventListener('click', () => {
-      focusArena();
-      if (!gameStarted) startGame();
-    });
+      function highlightSceneButton(t) {
+        const btns = document.querySelectorAll('.scene-btn');
+        let activeIdx = 0;
+        if (t >= 52) activeIdx = 4;
+        else if (t >= 40) activeIdx = 3;
+        else if (t >= 25) activeIdx = 2;
+        else if (t >= 12.5) activeIdx = 1;
 
-    startOverlayEl.addEventListener('click', startGame);
-
-    btnMusic.addEventListener('click', (e) => {
-      e.stopPropagation();
-      musicEnabled = !musicEnabled;
-      btnMusic.textContent = musicEnabled ? 'MUSIC: ON' : 'MUSIC: OFF';
-      btnMusic.classList.toggle('off', !musicEnabled);
-      syncMusicPlayback();
-      focusArena();
-    });
-
-    btnSfx.addEventListener('click', (e) => {
-      e.stopPropagation();
-      sfxEnabled = !sfxEnabled;
-      btnSfx.textContent = sfxEnabled ? 'SFX: ON' : 'SFX: OFF';
-      btnSfx.classList.toggle('off', !sfxEnabled);
-      focusArena();
-    });
-
-    function renderLevelsModal() {
-      levelsGridEl.innerHTML = '';
-      LEVELS.forEach((lvl, idx) => {
-        const tile = document.createElement('button');
-        tile.className = 'level-tile' + (idx === currentLevelIndex ? ' current' : '');
-        const statusText = idx === currentLevelIndex ? 'CURRENT' : (idx <= unlockedLevelIndex ? 'UNLOCKED' : 'PLAY');
-        tile.innerHTML = `
-          <div class="lvl-num">LEVEL ${lvl.id}</div>
-          <div class="lvl-name">${lvl.name}</div>
-          <div class="lvl-keys">${lvl.keysLabel}</div>
-          <div class="lvl-status">${statusText}</div>
-        `;
-        tile.addEventListener('click', () => {
-          ensureAudioContext();
-          syncMusicPlayback();
-          currentLevelIndex = idx;
-          if (idx > unlockedLevelIndex) unlockedLevelIndex = idx;
-          sentenceIndex = 0;
-          saveProgress();
-          updateHud();
-          levelsModalEl.classList.remove('open');
-          focusArena();
-          if (!gameStarted) {
-            gameStarted = true;
-            startOverlayEl.classList.add('hidden');
+        btns.forEach((btn, idx) => {
+          if (idx === activeIdx) {
+            btn.className = 'scene-btn px-2.5 py-1.5 rounded-xl text-xs font-semibold transition bg-sky-500 text-white';
+          } else {
+            btn.className = 'scene-btn px-2.5 py-1.5 rounded-xl text-xs font-semibold transition text-slate-300 hover:bg-white/10';
           }
-          isTransitioning = false;
-          slamBannerEl.innerHTML = '';
-          loadSentence();
         });
-        levelsGridEl.appendChild(tile);
-      });
-    }
-
-    btnLevels.addEventListener('click', (e) => {
-      e.stopPropagation();
-      renderLevelsModal();
-      levelsModalEl.classList.add('open');
-    });
-    btnCloseLevels.addEventListener('click', () => {
-      levelsModalEl.classList.remove('open');
-      focusArena();
-    });
-    levelsModalEl.addEventListener('click', (e) => {
-      if (e.target === levelsModalEl) {
-        levelsModalEl.classList.remove('open');
-        focusArena();
-      }
-    });
-
-    /*************************************************************************
-     * 8. RENDERING ENGINE
-     *************************************************************************/
-    function drawArenaBackground(time) {
-      const skyGrad = ctx.createLinearGradient(0, 0, 0, H * 0.55);
-      skyGrad.addColorStop(0, '#090304');
-      skyGrad.addColorStop(0.45, '#2b0904');
-      skyGrad.addColorStop(0.85, '#661a06');
-      skyGrad.addColorStop(1, '#120505');
-      ctx.fillStyle = skyGrad;
-      ctx.fillRect(0, 0, W, H);
-
-      const hx = W * 0.5;
-      const hy = H * 0.25;
-      const pulseWave = Math.sin(time * 9) * 0.04 + pulseBeat * 0.1;
-      const flareR = Math.min(W, H) * (0.32 + pulseWave);
-      const flare = ctx.createRadialGradient(hx, hy, 6, hx, hy, flareR);
-      flare.addColorStop(0, 'rgba(255, 220, 120, 0.95)');
-      flare.addColorStop(0.32, 'rgba(255, 85, 20, 0.55)');
-      flare.addColorStop(0.7, 'rgba(220, 30, 0, 0.2)');
-      flare.addColorStop(1, 'rgba(255, 40, 0, 0)');
-      ctx.fillStyle = flare;
-      ctx.beginPath();
-      ctx.arc(hx, hy, flareR, 0, Math.PI * 2);
-      ctx.fill();
-
-      const floorGrad = ctx.createLinearGradient(0, hy, 0, H);
-      floorGrad.addColorStop(0, '#2a0d06');
-      floorGrad.addColorStop(0.35, '#120605');
-      floorGrad.addColorStop(1, '#050202');
-      ctx.fillStyle = floorGrad;
-      ctx.fillRect(0, hy, W, H - hy);
-
-      ctx.save();
-      for (let c = -2; c <= 2; c++) {
-        if (c === 0) continue;
-        const pStart = project(c * 0.35, 0.12);
-        const pMid = project(c * 0.65 + Math.sin(time * 3 + c) * 0.06, 0.55);
-        const pEnd = project(c * 1.15, 1.05);
-        ctx.beginPath();
-        ctx.moveTo(pStart.x, pStart.y);
-        ctx.lineTo(pMid.x, pMid.y);
-        ctx.lineTo(pEnd.x, pEnd.y);
-        ctx.strokeStyle = `rgba(255, 120, 30, ${0.22 + Math.sin(time * 7 + c) * 0.12})`;
-        ctx.lineWidth = 2.5;
-        ctx.shadowColor = '#ff5a1f';
-        ctx.shadowBlur = 14;
-        ctx.stroke();
-      }
-      ctx.restore();
-
-      const lanes = [-1.0, -0.5, 0, 0.5, 1.0];
-      lanes.forEach((lx) => {
-        const p0 = project(lx, 0);
-        const p1 = project(lx, 1.15);
-        ctx.beginPath();
-        ctx.moveTo(p0.x, p0.y);
-        ctx.lineTo(p1.x, p1.y);
-        ctx.strokeStyle = Math.abs(lx) === 1.0 ? 'rgba(255, 110, 35, 0.92)' : (lx === 0 ? 'rgba(255, 190, 90, 0.32)' : 'rgba(255, 150, 60, 0.34)');
-        ctx.lineWidth = Math.abs(lx) === 1.0 ? 4.5 : 2;
-        ctx.stroke();
-      });
-
-      const scrollOffset = (time * currentSpeed * 2.5) % 1;
-      for (let i = 0; i < 10; i++) {
-        const z = ((i / 10) + scrollOffset / 10) % 1;
-        const pL = project(-1.0, z);
-        const pR = project(1.0, z);
-        ctx.beginPath();
-        ctx.moveTo(pL.x, pL.y);
-        ctx.lineTo(pR.x, pR.y);
-        ctx.strokeStyle = `rgba(255, 115, 40, ${0.08 + z * 0.28})`;
-        ctx.lineWidth = 1 + z * 2.4;
-        ctx.stroke();
       }
 
-      const leftRing = project(-0.44, 0.9);
-      const rightRing = project(0.44, 0.9);
-      drawHitRing(leftRing.x, leftRing.y, 58, '#ff5a1f', leftGlove.punch > 0.2);
-      drawHitRing(rightRing.x, rightRing.y, 58, '#f8f5f2', rightGlove.punch > 0.2);
-    }
+      // Animation Loop
+      function animate(now) {
+        requestAnimationFrame(animate);
 
-    function drawHitRing(x, y, r, color, lit) {
-      ctx.save();
-      ctx.beginPath();
-      ctx.ellipse(x, y, r, r * 0.42, 0, 0, Math.PI * 2);
-      ctx.strokeStyle = color;
-      ctx.lineWidth = lit ? 6 : 3;
-      ctx.globalAlpha = lit ? 0.95 : 0.45;
-      ctx.shadowColor = color;
-      ctx.shadowBlur = lit ? 26 : 12;
-      ctx.stroke();
-      ctx.restore();
-    }
+        const dt = Math.min(0.1, (now - lastFrameTime) / 1000);
+        lastFrameTime = now;
 
-    function drawBurningPillars(time) {
-      const zPositions = [0.22, 0.42, 0.64, 0.85];
-      zPositions.forEach((z, idx) => {
-        [-1.18, 1.18].forEach((lx) => {
-          const p = project(lx, z);
-          const shakePillar = Math.sin(time * 24 + idx * 3 + lx) * 2.2 * p.scale;
-          const pw = 25 * p.scale;
-          const ph = 152 * p.scale;
-
-          const bodyGrad = ctx.createLinearGradient(p.x - pw * 0.5, 0, p.x + pw * 0.5, 0);
-          bodyGrad.addColorStop(0, '#1e0804');
-          bodyGrad.addColorStop(0.35, '#ff4d12');
-          bodyGrad.addColorStop(0.65, '#ff8d26');
-          bodyGrad.addColorStop(1, '#180603');
-          ctx.fillStyle = bodyGrad;
-          ctx.beginPath();
-          ctx.roundRect(p.x - pw * 0.5 + shakePillar, p.y - ph, pw, ph, pw * 0.25);
-          ctx.fill();
-
-          const flicker = Math.sin(time * 16 + idx * 2.1 + lx) * 8 * p.scale;
-          const flameY = p.y - ph;
-          const fGrad = ctx.createRadialGradient(p.x + shakePillar, flameY, 2, p.x + shakePillar, flameY - 14 * p.scale, 34 * p.scale);
-          fGrad.addColorStop(0, '#fff7cc');
-          fGrad.addColorStop(0.4, '#ffae42');
-          fGrad.addColorStop(0.8, 'rgba(255, 65, 10, 0.7)');
-          fGrad.addColorStop(1, 'rgba(255, 30, 0, 0)');
-          ctx.fillStyle = fGrad;
-          ctx.beginPath();
-          ctx.arc(p.x + shakePillar, flameY - 10 * p.scale + flicker * 0.4, 28 * p.scale, 0, Math.PI * 2);
-          ctx.fill();
-        });
-      });
-    }
-
-    function drawMonsterShape(ctx, r, isBouncing, time) {
-      const breathe = Math.sin(time * 12) * (r * 0.06);
-      ctx.save();
-      ctx.shadowColor = '#ff1e1e';
-      ctx.shadowBlur = 34;
-
-      ctx.fillStyle = '#2d0b08';
-      ctx.strokeStyle = '#ff6a26';
-      ctx.lineWidth = Math.max(2, r * 0.06);
-      [-1, 1].forEach((side) => {
-        ctx.beginPath();
-        ctx.moveTo(side * r * 0.55, -r * 0.65);
-        ctx.quadraticCurveTo(side * r * 1.15, -r * 1.25, side * r * 0.85, -r * 0.25);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-      });
-
-      const bodyGrad = ctx.createRadialGradient(-r * 0.25, -r * 0.25, r * 0.1, 0, 0, r * 1.1);
-      bodyGrad.addColorStop(0, isBouncing ? '#ff4433' : '#4a120d');
-      bodyGrad.addColorStop(0.6, '#1f0706');
-      bodyGrad.addColorStop(1, '#090303');
-      ctx.fillStyle = bodyGrad;
-      ctx.beginPath();
-      ctx.ellipse(0, breathe * 0.5, r * 1.05, r * 0.92, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.lineWidth = Math.max(2.5, r * 0.08);
-      ctx.strokeStyle = isBouncing ? '#ff1e1e' : '#ff5a1f';
-      ctx.stroke();
-
-      ctx.shadowColor = '#ffae42';
-      ctx.shadowBlur = 18;
-      ctx.fillStyle = '#ffae42';
-      [-1, 1].forEach((side) => {
-        ctx.beginPath();
-        ctx.moveTo(side * r * 0.18, -r * 0.18);
-        ctx.lineTo(side * r * 0.58, -r * 0.32);
-        ctx.lineTo(side * r * 0.48, -r * 0.05);
-        ctx.closePath();
-        ctx.fill();
-      });
-
-      ctx.shadowBlur = 0;
-      ctx.fillStyle = '#fff5e0';
-      for (let i = -2; i <= 2; i++) {
-        ctx.beginPath();
-        ctx.moveTo(i * r * 0.22 - r * 0.08, r * 0.22);
-        ctx.lineTo(i * r * 0.22, r * 0.52);
-        ctx.lineTo(i * r * 0.22 + r * 0.08, r * 0.22);
-        ctx.closePath();
-        ctx.fill();
-      }
-
-      ctx.fillStyle = '#ffae42';
-      ctx.font = `900 ${Math.max(12, r * 0.38)}px "Barlow Condensed", sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.fillText('SHIFT', 0, -r * 0.52);
-
-      ctx.restore();
-    }
-
-    function drawActiveTarget(time) {
-      if (!activeTarget) return;
-
-      if (activeTarget.type === 'letter') {
-        const p = project(activeTarget.laneX, activeTarget.z);
-        const r = Math.max(18, 54 * p.scale);
-
-        ctx.save();
-        ctx.translate(p.x, p.y - r * 0.4);
-        ctx.shadowColor = activeTarget.bouncing ? '#ff1e1e' : activeTarget.color;
-        ctx.shadowBlur = 28;
-
-        const grad = ctx.createRadialGradient(-r * 0.25, -r * 0.25, r * 0.1, 0, 0, r);
-        grad.addColorStop(0, activeTarget.bouncing ? '#ff6b6b' : '#2a1814');
-        grad.addColorStop(1, '#090505');
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.arc(0, 0, r, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.lineWidth = Math.max(2, 6 * p.scale);
-        ctx.strokeStyle = activeTarget.bouncing ? '#ff1e1e' : activeTarget.color;
-        ctx.stroke();
-
-        ctx.shadowBlur = 0;
-        ctx.fillStyle = '#ffffff';
-        ctx.font = `900 ${Math.max(18, r * 1.18)}px "Barlow Condensed", sans-serif`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(activeTarget.char, 0, 2 * p.scale);
-        ctx.restore();
-      } else if (activeTarget.type === 'monster') {
-        const p = project(0, activeTarget.z);
-        const r = Math.max(30, 74 * p.scale);
-        ctx.save();
-        ctx.translate(p.x, p.y - r * 0.55);
-        drawMonsterShape(ctx, r, activeTarget.bouncing, time);
-        ctx.restore();
-      }
-    }
-
-    function drawFlyingTargets(dt) {
-      for (let i = flyingTargets.length - 1; i >= 0; i--) {
-        const ft = flyingTargets[i];
-        ft.x += ft.vx * dt;
-        ft.y += ft.vy * dt;
-        ft.vy += 520 * dt;
-        ft.rot += ft.vRot * dt;
-        ft.scale = Math.max(0.35, ft.scale - 0.65 * dt);
-        ft.life -= dt;
-        if (ft.life <= 0) {
-          flyingTargets.splice(i, 1);
-          continue;
-        }
-
-        ctx.save();
-        ctx.translate(ft.x, ft.y);
-        ctx.rotate(ft.rot);
-        ctx.scale(ft.scale, ft.scale);
-        ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
-
-        if (ft.type === 'monster') {
-          drawMonsterShape(ctx, ft.r, false, performance.now() / 1000);
-        } else {
-          ctx.shadowColor = ft.color;
-          ctx.shadowBlur = 24;
-          ctx.fillStyle = '#2a1814';
-          ctx.strokeStyle = ft.color;
-          ctx.lineWidth = 5;
-          ctx.beginPath();
-          ctx.arc(0, 0, ft.r, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-
-          ctx.shadowBlur = 0;
-          ctx.fillStyle = '#ffffff';
-          ctx.font = `900 ${Math.max(18, ft.r * 1.15)}px "Barlow Condensed", sans-serif`;
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(ft.char, 0, 2);
-        }
-        ctx.restore();
-      }
-    }
-
-    function drawGlove(x, y, side, punchAmount, bobOffset, actionOffsetY) {
-      const isLeft = side === 'left';
-      const scale = Math.min(1.18, Math.max(0.75, W / 1080)) * (1 + punchAmount * 0.46);
-      const px = x + (isLeft ? punchAmount * 74 : -punchAmount * 74);
-      const py = y + bobOffset + actionOffsetY - punchAmount * 185;
-
-      ctx.save();
-      ctx.translate(px, py);
-      ctx.rotate((isLeft ? 0.18 : -0.18) * (1 - punchAmount * 0.78));
-      ctx.scale(scale, scale);
-
-      ctx.shadowColor = isLeft ? 'rgba(255, 70, 0, 0.75)' : 'rgba(255, 255, 255, 0.55)';
-      ctx.shadowBlur = punchAmount > 0.2 ? 44 : 14;
-
-      ctx.fillStyle = '#140c0a';
-      ctx.strokeStyle = isLeft ? '#ff5a1f' : '#e0e0e0';
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.roundRect(-48, 36, 96, 56, 16);
-      ctx.fill();
-      ctx.stroke();
-
-      const gGrad = ctx.createRadialGradient(isLeft ? -22 : 22, -26, 8, 0, 0, 82);
-      if (isLeft) {
-        gGrad.addColorStop(0, '#ffae42');
-        gGrad.addColorStop(0.45, '#ff4d12');
-        gGrad.addColorStop(1, '#5e1400');
-      } else {
-        gGrad.addColorStop(0, '#ffffff');
-        gGrad.addColorStop(0.55, '#d4d4d8');
-        gGrad.addColorStop(1, '#4b4b52');
-      }
-      ctx.fillStyle = gGrad;
-      ctx.beginPath();
-      ctx.ellipse(0, -10, 68, 62, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.lineWidth = 5;
-      ctx.strokeStyle = '#090505';
-      ctx.stroke();
-
-      ctx.shadowBlur = 0;
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.32)';
-      ctx.beginPath();
-      ctx.ellipse(isLeft ? -18 : 18, -32, 22, 11, isLeft ? -0.4 : 0.4, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = isLeft ? '#ffae42' : '#f8f5f2';
-      ctx.font = '900 18px "Barlow Condensed", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(isLeft ? 'LEFT' : 'RIGHT', 0, 70);
-      ctx.restore();
-    }
-
-    function drawParticles(dt) {
-      embers.forEach((e) => {
-        e.y -= e.vy * dt;
-        e.x += (e.vx + Math.sin(e.phase) * 18) * dt;
-        e.phase += dt * 2.2;
-        if (e.y < -10) {
-          e.y = H + 10;
-          e.x = Math.random() * W;
-        }
-        ctx.fillStyle = `rgba(255, 145, 50, ${e.alpha})`;
-        ctx.beginPath();
-        ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2);
-        ctx.fill();
-      });
-
-      for (let i = lightningBolts.length - 1; i >= 0; i--) {
-        const lb = lightningBolts[i];
-        lb.life -= dt;
-        if (lb.life <= 0) {
-          lightningBolts.splice(i, 1);
-          continue;
-        }
-        ctx.save();
-        ctx.beginPath();
-        lb.pts.forEach((pt, idx) => {
-          if (idx === 0) ctx.moveTo(pt.x, pt.y);
-          else ctx.lineTo(pt.x, pt.y);
-        });
-        ctx.strokeStyle = '#fff5cc';
-        ctx.lineWidth = 4 * (lb.life / lb.maxLife);
-        ctx.shadowColor = '#ffae42';
-        ctx.shadowBlur = 24;
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      for (let i = shockwaves.length - 1; i >= 0; i--) {
-        const s = shockwaves[i];
-        s.r += (s.maxR - s.r) * 12 * dt;
-        s.alpha -= 2.8 * dt;
-        if (s.alpha <= 0) {
-          shockwaves.splice(i, 1);
-          continue;
-        }
-        ctx.save();
-        ctx.strokeStyle = s.color;
-        ctx.globalAlpha = Math.max(0, s.alpha);
-        ctx.lineWidth = 10 * s.alpha;
-        ctx.beginPath();
-        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      for (let i = sparks.length - 1; i >= 0; i--) {
-        const sp = sparks[i];
-        sp.x += sp.vx * dt;
-        sp.y += sp.vy * dt;
-        sp.vy += 420 * dt;
-        sp.life -= dt;
-        if (sp.life <= 0) {
-          sparks.splice(i, 1);
-          continue;
-        }
-        ctx.save();
-        ctx.globalAlpha = Math.max(0, sp.life / sp.maxLife);
-        ctx.fillStyle = sp.color;
-        ctx.beginPath();
-        ctx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      }
-
-      for (let i = popTexts.length - 1; i >= 0; i--) {
-        const pt = popTexts[i];
-        pt.y -= 58 * dt;
-        pt.life -= dt;
-        pt.scale += (1.25 - pt.scale) * 14 * dt;
-        if (pt.life <= 0) {
-          popTexts.splice(i, 1);
-          continue;
-        }
-        ctx.save();
-        ctx.translate(pt.x, pt.y);
-        ctx.scale(pt.scale, pt.scale);
-        ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
-        ctx.font = '900 48px "Bangers", cursive';
-        ctx.textAlign = 'center';
-        ctx.strokeStyle = '#120604';
-        ctx.lineWidth = 9;
-        ctx.strokeText(pt.text, 0, 0);
-        ctx.fillStyle = pt.color;
-        ctx.fillText(pt.text, 0, 0);
-        ctx.restore();
-      }
-    }
-
-    /*************************************************************************
-     * 9. MAIN GAME LOOP
-     *************************************************************************/
-    let lastTime = performance.now();
-
-    function gameLoop(now) {
-      const dt = Math.min(0.05, (now - lastTime) / 1000);
-      lastTime = now;
-      const timeSec = now / 1000;
-
-      screenShake = Math.max(0, screenShake - 38 * dt);
-      pulseBeat = Math.max(0, pulseBeat - 4 * dt);
-      leftGlove.punch = Math.max(0, leftGlove.punch - 6.8 * dt);
-      rightGlove.punch = Math.max(0, rightGlove.punch - 6.8 * dt);
-
-      if (actionTimer > 0) {
-        actionTimer -= dt;
-        if (actionTimer <= 0) playerAction = 'idle';
-      }
-
-      if (gameStarted && !isTransitioning && activeTarget) {
-        currentSpeed = Math.min(1.45, currentSpeed + 0.012 * dt);
-
-        if (activeTarget.bouncing) {
-          activeTarget.z += activeTarget.bounceDir * (currentSpeed * 1.15) * dt;
-          if (activeTarget.z <= 0.24) {
-            activeTarget.z = 0.24;
-            activeTarget.bouncing = false;
-          }
-        } else {
-          activeTarget.z += currentSpeed * dt;
-          if (activeTarget.z >= 0.94) {
-            activeTarget.z = 0.94;
-            activeTarget.bouncing = true;
-            activeTarget.bounceDir = -1;
-            combo = 0;
-            comboDisplayEl.textContent = 'x0';
-            screenShake = 22;
-            flashError();
-            SFX.collision();
-            spawnPopText(W * 0.5, H * 0.62, 'BOUNCE!', '#ff1e1e');
-            spawnSparks(W * 0.5, H * 0.72, 26, '#ff1e1e');
+        if (isPlaying) {
+          currentTime += dt * playbackSpeed;
+          if (currentTime >= TOTAL_DURATION) {
+            currentTime = TOTAL_DURATION;
+            isPlaying = false;
+            playIcon.textContent = '▶';
+            playLabel.textContent = 'चलाएं';
           }
         }
 
-        activeTarget.z = Math.max(0.08, Math.min(0.95, activeTarget.z));
+        evaluateStoryAt(currentTime);
+        if (renderer && scene && camera) {
+          renderer.render(scene, camera);
+        }
       }
 
-      ctx.save();
-      if (screenShake > 0.2) {
-        const sx = (Math.random() - 0.5) * screenShake;
-        const sy = (Math.random() - 0.5) * screenShake;
-        ctx.translate(sx, sy);
-      }
+      // Controls Wiring
+      btnPlayPause.addEventListener('click', () => {
+        if (currentTime >= TOTAL_DURATION) {
+          currentTime = 0;
+        }
+        isPlaying = !isPlaying;
+        playIcon.textContent = isPlaying ? '❚❚' : '▶';
+        playLabel.textContent = isPlaying ? 'रोकें' : 'चलाएं';
+      });
 
-      drawArenaBackground(timeSec);
-      drawBurningPillars(timeSec);
-      drawActiveTarget(timeSec);
-      drawFlyingTargets(dt);
+      btnRestart.addEventListener('click', () => {
+        currentTime = 0;
+        isPlaying = true;
+        playIcon.textContent = '❚❚';
+        playLabel.textContent = 'रोकें';
+        evaluateStoryAt(0);
+      });
 
-      const bob = Math.sin(timeSec * 6.5) * 6;
-      const actionY = playerAction === 'jump' ? -105 : 0;
+      scrubber.addEventListener('input', (e) => {
+        currentTime = parseFloat(e.target.value) || 0;
+        evaluateStoryAt(currentTime);
+      });
 
-      drawGlove(W * 0.26, H * 0.88, 'left', leftGlove.punch, bob, actionY);
-      drawGlove(W * 0.74, H * 0.88, 'right', rightGlove.punch, -bob, actionY);
+      document.querySelectorAll('.scene-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const jumpSec = parseFloat(btn.getAttribute('data-jump')) || 0;
+          currentTime = jumpSec;
+          evaluateStoryAt(currentTime);
+        });
+      });
 
-      drawParticles(dt);
-      ctx.restore();
+      document.querySelectorAll('.speed-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          playbackSpeed = parseFloat(btn.getAttribute('data-speed')) || 1.0;
+          document.querySelectorAll('.speed-btn').forEach((b) => {
+            b.className = 'speed-btn px-2 py-0.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white';
+          });
+          btn.className = 'speed-btn px-2 py-0.5 rounded-lg text-xs font-semibold bg-slate-700 text-white';
+        });
+      });
 
-      requestAnimationFrame(gameLoop);
-    }
+      // Download HTML File helper
+      btnDownload.addEventListener('click', () => {
+        try {
+          const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+          const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'esp32-rfid-forest-puzzle-3d.html';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+        } catch (_) {
+          // Ignore if sandbox blocks download
+        }
+      });
 
-    window.onload = function () {
-      updateHud();
-      updateVinylUI();
-      focusArena();
-      requestAnimationFrame(gameLoop);
-    };
+      window.onload = function () {
+        initScene();
+        lastFrameTime = performance.now();
+        evaluateStoryAt(0);
+        requestAnimationFrame(animate);
+      };
+    })();
   </script>
 </body>
 </html>
